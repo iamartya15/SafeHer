@@ -23,19 +23,16 @@ export const AppDownloadBadges = () => {
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4">
-            {/* Google Play Store Badge Link */}
+            {/* SafeHer is a web app: there is no Play Store / App Store app.
+                This button opens the real web app instead of a store link. */}
             <a
-              href="https://play.google.com/store/apps/details?id=live.safeher.app"
-              target="_blank"
-              rel="noreferrer"
+              href="/register"
               className="inline-flex items-center gap-3 bg-slate-900 hover:bg-slate-800 border border-white/20 text-white font-bold py-3 px-6 rounded-2xl transition-all shadow-lg hover:scale-105 group"
             >
-              <svg className="w-7 h-7 fill-current text-emerald-400" viewBox="0 0 24 24">
-                <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.5,12.92 20.16,13.19L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-              </svg>
+              <Globe className="w-7 h-7 text-emerald-400" />
               <div className="text-left">
-                <div className="text-[10px] text-slate-400 uppercase font-semibold leading-none">Get it on</div>
-                <div className="text-base font-extrabold leading-tight">Google Play</div>
+                <div className="text-[10px] text-slate-400 uppercase font-semibold leading-none">No download needed</div>
+                <div className="text-base font-extrabold leading-tight">Open Web App</div>
               </div>
             </a>
 
@@ -58,19 +55,19 @@ export const AppDownloadBadges = () => {
           <div className="space-y-3">
             <div className="flex justify-between items-center text-slate-300">
               <span>Instant Guest SOS (No Login)</span>
-              <span className="font-bold text-emerald-400 flex items-center gap-1"><Check className="w-3.5 h-3.5"/> Web & App</span>
+              <span className="font-bold text-emerald-400 flex items-center gap-1"><Check className="w-3.5 h-3.5"/> Web</span>
             </div>
             <div className="flex justify-between items-center text-slate-300 border-t border-white/5 pt-2">
               <span>Live GPS WhatsApp Share</span>
-              <span className="font-bold text-emerald-400 flex items-center gap-1"><Check className="w-3.5 h-3.5"/> Web & App</span>
+              <span className="font-bold text-emerald-400 flex items-center gap-1"><Check className="w-3.5 h-3.5"/> Web</span>
             </div>
             <div className="flex justify-between items-center text-slate-300 border-t border-white/5 pt-2">
               <span>Offline Shake-to-SOS (SMS)</span>
-              <span className="font-bold text-fuchsia-400 flex items-center gap-1"><Smartphone className="w-3.5 h-3.5"/> Android Only</span>
+              <span className="font-bold text-amber-400 flex items-center gap-1">Planned</span>
             </div>
             <div className="flex justify-between items-center text-slate-300 border-t border-white/5 pt-2">
               <span>Background Bluetooth Mesh</span>
-              <span className="font-bold text-fuchsia-400 flex items-center gap-1"><Smartphone className="w-3.5 h-3.5"/> Android Only</span>
+              <span className="font-bold text-amber-400 flex items-center gap-1">Planned</span>
             </div>
           </div>
         </div>

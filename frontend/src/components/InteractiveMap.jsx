@@ -109,8 +109,10 @@ export const InteractiveMap = ({
       maxZoom: 18
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    // CARTO's free basemap CDN now stamps an "API KEY REQUIRED" watermark,
+    // so use Esri's keyless World Dark Gray canvas tiles instead.
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ; Data &copy; OpenStreetMap contributors'
     }).addTo(map);
 
     mapInstanceRef.current = map;

@@ -33,8 +33,8 @@ export const Security = () => {
             When an Emergency SOS is triggered:
           </p>
           <ul className="list-disc pl-6 space-y-1 text-slate-300">
-            <li>GPS location coordinates are broadcasted via TLS encrypted WebSockets directly to authorized guardians.</li>
-            <li>In low-connectivity environments, fallback SMS alert channels are utilized to ensure delivery reliability.</li>
+            <li>Your alert and GPS coordinates are sent over encrypted HTTPS to the SafeHer server, which creates notifications for your authorized guardians.</li>
+            <li>SafeHer does not currently send automatic SMS alerts. If data connectivity fails, use the Call 112 button or the Guest SOS WhatsApp share, which opens your own WhatsApp with a pre-written help message.</li>
             <li>No location data is ever sold or commercialized to third-party ad networks.</li>
           </ul>
         </section>

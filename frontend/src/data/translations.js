@@ -59,8 +59,8 @@ export const translations = {
     step4Desc: "Use real-time community reports, street lighting data, and safe place directories to navigate with peace of mind.",
 
     // App Download
-    appDownloadTitle: "Get SafeHer on Android & Web",
-    appDownloadSubtitle: "Use our full-featured web app anywhere, or install the official Android App for offline emergency SMS triggers.",
+    appDownloadTitle: "Get SafeHer on the Web",
+    appDownloadSubtitle: "SafeHer is a web app: it runs in your phone browser anywhere, with no download and no app store. There is no Android app yet.",
     btnGooglePlay: "Get it on Google Play",
     webVsAppTitle: "Web Platform vs Android Mobile App",
 
@@ -144,8 +144,8 @@ export const translations = {
     step4Desc: "सामुदायिक रिपोर्टों और सुरक्षा रेटिंग के साथ निश्चिंत होकर यात्रा करें।",
 
     // App Download
-    appDownloadTitle: "SafeHer ऐप Android और वेब पर प्राप्त करें",
-    appDownloadSubtitle: "हमारी वेब ऐप का उपयोग कहीं भी करें या ऑफ़लाइन SMS SOS के लिए Android ऐप डाउनलोड करें।",
+    appDownloadTitle: "SafeHer वेब पर प्राप्त करें",
+    appDownloadSubtitle: "SafeHer एक वेब ऐप है: यह आपके फ़ोन के ब्राउज़र में कहीं भी चलती है, बिना डाउनलोड के। अभी कोई Android ऐप नहीं है।",
     btnGooglePlay: "गूगल प्ले स्टोर से डाउनलोड करें",
     webVsAppTitle: "वेब प्लेटफॉर्म बनाम Android ऐप",
 

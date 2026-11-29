@@ -90,14 +90,27 @@ export const MissingDashboard = () => {
                  })}
                </div>
                
-               {/* Map Placeholder Graphic */}
-               <div className="flex flex-col items-center justify-center text-center p-8 border border-white/5 bg-white/5 rounded-2xl h-full relative overflow-hidden">
-                  <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&q=80&w=800')] opacity-10 bg-cover bg-center mix-blend-overlay" />
-                  <MapIcon className="w-16 h-16 text-slate-500 mb-4 opacity-50" />
-                  <h4 className="text-lg font-bold text-slate-300 mb-2">Interactive GIS Map</h4>
-                  <p className="text-xs text-slate-500 max-w-sm">
-                    Version 1.2 will introduce a fully interactive WebGL heatmap featuring district-level drill-downs and predictive cluster analysis.
-                  </p>
+               {/* Highest-burden states summary (real data, replaces the old
+                   GIS placeholder: a district-level interactive map is
+                   planned, not yet available, so we show the top states
+                   from the same verified dataset instead). */}
+               <div className="p-8 border border-white/5 bg-white/5 rounded-2xl h-full relative overflow-hidden">
+                  <h4 className="text-lg font-bold text-slate-200 mb-1 flex items-center gap-2">
+                    <MapIcon className="w-5 h-5 text-fuchsia-400" /> Highest Reported Cases
+                  </h4>
+                  <p className="text-xs text-slate-500 mb-6">States with the most missing women and girls in this dataset.</p>
+                  <div className="space-y-5">
+                    {[...MISSING_WOMEN_STATS.stateWise].sort((a, b) => b.missing - a.missing).slice(0, 3).map((st, i) => (
+                      <div key={i} className="flex items-center justify-between gap-4 border-b border-white/5 pb-4 last:border-0 last:pb-0">
+                        <div>
+                          <p className="font-bold text-slate-100">{st.state}</p>
+                          <p className="text-[11px] text-slate-500">{Math.round((st.recovered / st.missing) * 100)}% recovered</p>
+                        </div>
+                        <p className="text-xl font-black text-red-400">{st.missing.toLocaleString()}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-6">A district-level interactive map is planned for a future version. The figures above are from the verified dataset shown on this page, not live data.</p>
                </div>
              </div>
           )}

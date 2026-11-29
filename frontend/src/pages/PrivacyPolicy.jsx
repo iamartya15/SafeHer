@@ -71,8 +71,8 @@ export const PrivacyPolicy = () => {
             We integrate with essential, verified third-party infrastructure providers to deliver mapping and messaging services:
           </p>
           <ul className="list-disc pl-6 space-y-1">
-            <li>Google Maps APIs (for safe route plotting and location coordinates visualization)</li>
-            <li>Twilio / MSG91 (for automated emergency SMS alerts)</li>
+            <li>OpenStreetMap and Esri map tiles (for map display and location visualization)</li>
+            <li>Guardian alerts are delivered as in-app notifications and email. SafeHer does not currently operate an automated SMS gateway, and no SMS provider receives your data.</li>
             <li>Official Public Datasets (NCRB, NCW, and MHA records for national statistics)</li>
           </ul>
         </section>

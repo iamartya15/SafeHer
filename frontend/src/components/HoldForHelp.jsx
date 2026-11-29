@@ -63,6 +63,7 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
   const [holding, setHolding] = useState(false);
   const [fired, setFired] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [confirmAlt, setConfirmAlt] = useState(false);
   const rafRef = useRef(null);
   const startRef = useRef(0);
 
@@ -88,6 +89,13 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
     return () => clearInterval(id);
   }, [activeSos]);
 
+  const fireSos = () => {
+    setConfirmAlt(false);
+    setFired(true);
+    if (navigator.vibrate) navigator.vibrate(200);
+    Promise.resolve(onTrigger?.(mode)).finally(() => setTimeout(() => setFired(false), 4000));
+  };
+
   const startHold = () => {
     if (activeSos || fired) return;
     setHolding(true);
@@ -98,9 +106,7 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
       if (p >= 1) {
         rafRef.current = null;
         setHolding(false);
-        setFired(true);
-        if (navigator.vibrate) navigator.vibrate(200);
-        Promise.resolve(onTrigger?.(mode)).finally(() => setTimeout(() => setFired(false), 4000));
+        fireSos();
         return;
       }
       rafRef.current = requestAnimationFrame(tick);
@@ -267,6 +273,36 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
                 {accuracyText && locationUpdatedAt ? ' · ' : ''}
                 {locationUpdatedAt ? `Updated ${formatClock(locationUpdatedAt)}` : ''}
               </p>
+            )}
+            {/* Accessible alternative to press-and-hold (motor disabilities,
+                screen readers, or a hand that cannot hold steadily). */}
+            {!holding && !fired && (
+              confirmAlt ? (
+                <div className="mt-3 flex items-center gap-2" role="group" aria-label="Confirm SOS">
+                  <button
+                    type="button"
+                    onClick={fireSos}
+                    className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold transition-colors"
+                  >
+                    Send SOS now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAlt(false)}
+                    className="px-4 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 text-xs font-bold transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmAlt(true)}
+                  className="mt-3 text-[11px] font-semibold text-slate-400 underline decoration-dotted underline-offset-4 hover:text-slate-200"
+                >
+                  Can&apos;t press and hold? Tap here to send SOS with a confirmation instead
+                </button>
+              )
             )}
           </div>
 
