@@ -50,7 +50,27 @@ exports.getGdacsData = async (req, res, next) => {
       return res.status(200).json({ success: true, cached: true, data: cache.gdacs.data });
     }
 
-    const data = await fetchWithRetry('https://www.gdacs.org/datareport/resources/JRC/gdacs_geojson.json', { timeout: 25000 }, 1);
+    // The old datareport geojson URL sits behind a WAF that rejects
+    // datacenter requests (403 / HTML "Request Rejected"), and caches that
+    // HTML as if it were data. The gdacsapi MAP endpoint answers properly,
+    // one event type per call, so fetch all types and merge the features.
+    const fmt = (d) => d.toISOString().slice(0, 10);
+    const toDate = new Date();
+    const fromDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const eventTypes = ['EQ', 'TC', 'FL', 'VO', 'WF', 'DR', 'TS'];
+    const results = await Promise.allSettled(eventTypes.map((t) =>
+      fetchWithRetry(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtype=${t}&fromdate=${fmt(fromDate)}&todate=${fmt(toDate)}`, { timeout: 20000 }, 1)
+    ));
+    const features = [];
+    results.forEach((r) => {
+      if (r.status === 'fulfilled' && r.value && r.value.type === 'FeatureCollection' && Array.isArray(r.value.features)) {
+        features.push(...r.value.features);
+      }
+    });
+    if (features.length === 0 && results.every((r) => r.status !== 'fulfilled')) {
+      throw new Error('All GDACS event-type requests failed');
+    }
+    const data = { type: 'FeatureCollection', features };
     cache.gdacs = { data, timestamp: now };
     
     res.status(200).json({ success: true, cached: false, data });
