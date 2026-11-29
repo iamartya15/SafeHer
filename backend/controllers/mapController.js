@@ -157,10 +157,33 @@ exports.getSafePlaces = async (req, res, next) => {
       if (!r.data || !Array.isArray(r.data.elements)) throw new Error(`Invalid Overpass response from ${endpoint}`);
       return r.data;
     });
+    // Some mirrors are regional extracts (osm.ch = Switzerland,
+    // openstreetmap.fr = France) and answer instantly with zero elements
+    // for an Indian bbox, so an empty result must not win the race: take
+    // the first NON-empty answer; only if every mirror answers empty is
+    // the area genuinely empty.
+    const raceNonEmpty = (eps) => new Promise((resolve, reject) => {
+      let settled = 0;
+      let emptyData = null;
+      const errs = [];
+      eps.forEach((ep) => {
+        fetchOne(ep).then((d) => {
+          if (d.elements.length > 0) return resolve(d);
+          emptyData = d;
+          if (++settled === eps.length) resolve(emptyData);
+        }).catch((e) => {
+          errs.push(e);
+          if (++settled === eps.length) {
+            if (emptyData) resolve(emptyData);
+            else reject(new Error(errs.map((x) => x.message).join(' | ')));
+          }
+        });
+      });
+    });
     let data = null;
     let lastErr = null;
     try {
-      data = await Promise.any(endpoints.map(fetchOne));
+      data = await raceNonEmpty(endpoints);
     } catch (raceErr) {
       lastErr = raceErr;
       console.error('Overpass race failed on all mirrors:', raceErr.errors ? raceErr.errors.map((e) => e.message).join(' | ') : raceErr.message);
@@ -254,23 +277,46 @@ exports.getWeatherData = async (req, res, next) => {
       85: ['Snow', 'Snow showers'], 86: ['Snow', 'Snow showers'],
       95: ['Thunderstorm', 'Thunderstorm'], 96: ['Thunderstorm', 'Thunderstorm with hail'], 99: ['Thunderstorm', 'Thunderstorm with hail']
     };
-    const om = await fetchWithRetry(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,pressure_msl&timezone=auto`, { timeout: 15000 }, 1);
-    if (!om || !om.current) throw new Error('Invalid Open-Meteo response');
-    const c = om.current;
-    const [wMain, wDesc] = WMO[c.weather_code] || ['Unknown', 'Unknown conditions'];
-    const data = {
-      coord: { lat: om.latitude, lon: om.longitude },
-      weather: [{ main: wMain, description: wDesc, code: c.weather_code }],
-      main: {
-        temp: c.temperature_2m,
-        feels_like: c.apparent_temperature,
-        humidity: c.relative_humidity_2m,
-        pressure: c.pressure_msl
-      },
-      wind: { speed: Math.round((c.wind_speed_10m / 3.6) * 100) / 100 },
-      timezone: om.timezone,
-      source: 'open-meteo'
-    };
+    let data = null;
+    try {
+      const om = await fetchWithRetry(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,pressure_msl&timezone=auto`, { timeout: 15000 }, 1);
+      if (!om || !om.current) throw new Error('Invalid Open-Meteo response');
+      const c = om.current;
+      const [wMain, wDesc] = WMO[c.weather_code] || ['Unknown', 'Unknown conditions'];
+      data = {
+        coord: { lat: om.latitude, lon: om.longitude },
+        weather: [{ main: wMain, description: wDesc, code: c.weather_code }],
+        main: {
+          temp: c.temperature_2m,
+          feels_like: c.apparent_temperature,
+          humidity: c.relative_humidity_2m,
+          pressure: c.pressure_msl
+        },
+        wind: { speed: Math.round((c.wind_speed_10m / 3.6) * 100) / 100 },
+        timezone: om.timezone,
+        source: 'open-meteo'
+      };
+    } catch (omErr) {
+      // Open-Meteo's CDN rejects some datacenter egress (seen live from
+      // Render), so fall back to keyless wttr.in.
+      console.error('Open-Meteo failed, trying wttr.in:', omErr.message);
+      const wt = await fetchWithRetry(`https://wttr.in/${lat},${lon}?format=j1`, { timeout: 20000 }, 1);
+      const cc = wt && wt.current_condition && wt.current_condition[0];
+      if (!cc) throw new Error('Invalid wttr.in response');
+      const desc = (cc.weatherDesc && cc.weatherDesc[0] && cc.weatherDesc[0].value) || 'Unknown conditions';
+      data = {
+        coord: { lat: Number(lat), lon: Number(lon) },
+        weather: [{ main: desc, description: desc }],
+        main: {
+          temp: Number(cc.temp_C),
+          feels_like: Number(cc.FeelsLikeC),
+          humidity: Number(cc.humidity),
+          pressure: Number(cc.pressure)
+        },
+        wind: { speed: Math.round((Number(cc.windspeedKmph) / 3.6) * 100) / 100 },
+        source: 'wttr.in'
+      };
+    }
 
     cache.weather[cacheKey] = { data, timestamp: now };
     res.status(200).json({ success: true, cached: false, data });
