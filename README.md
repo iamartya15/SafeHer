@@ -12,162 +12,327 @@
 
 <br />
 
-## 🌟 Overview
+**Live website:** https://safeher.live
+**Backend API:** https://safeher-uugm.onrender.com
+**Repository:** https://github.com/iamartya15/SafeHer
 
-**SafeHer AI** is an enterprise-grade, location-aware emergency companion designed to provide immediate safety assistance, predictive alerts, and a real-time guardian monitoring network. By combining community-reported incidents, real-time disaster alerts (GDACS), local infrastructure data (OpenStreetMap Overpass API), and Google's Gemini AI, SafeHer creates a comprehensive safety shield.
+SafeHer AI is a full-stack (MERN) women-safety web application. A woman in danger can press-and-hold one button to send an SOS with her live location to her trusted guardians, find the nearest police station / hospital / pharmacy on a live map, see real disaster and earthquake alerts around her, report unsafe incidents for the community, and get safety guidance from an AI assistant. There is also a **Guest SOS** mode that works without any account.
 
-## ✨ Core Features
+This README documents **everything** in the project, page by page and feature by feature, **including what works and what does not work**, with screenshots of every page. Status last verified live on **29 November 2026**.
 
-### 🚨 Real-Time SOS System
-- **1-Tap Emergency Trigger**: Instantly alerts all assigned Guardians via email and in-app notifications.
-- **Live Location Tracking**: Continuously updates backend with high-accuracy GPS coordinates during active SOS.
-- **Guardian Dashboard**: Real-time map displaying the exact location, battery status, and route of the monitored user.
-
-### 🧠 Location-Aware AI Assistant (Gemini)
-- **Contextual Intelligence**: Reverses geocodes user location using Nominatim.
-- **Nearby Intelligence**: Suggests nearby Safe Places (Police, Hospitals, Shelters) using the Overpass API.
-- **Privacy-First**: Never accesses location without explicit browser permission. Caches data to prevent API abuse.
-
-### 🗺️ Live Safety Map (Triple-Layer Integration)
-- **User Incidents**: Crowdsourced incident reports (harassment, unsafe areas, accidents) stored in MongoDB using `2dsphere` geospatial indexing.
-- **GDACS Disasters**: Live global disaster alerts (Earthquakes, Floods, Cyclones) integrated dynamically via GeoJSON.
-- **Verified Safe Places**: Real-time extraction of nearby Police Stations, Hospitals, and Pharmacies via OSM Overpass API.
-
-### 🎨 Premium AMOLED UI
-- Custom Dark Mode optimized for OLED screens (`#0B0F19` deep backgrounds).
-- Glassmorphism UI with smooth micro-animations.
-- Highly responsive Mobile Drawer and Navigation structure.
+**Status legend:** ✅ Working (verified live) · ⚠️ Partial / with conditions · ❌ Not working / not available
 
 ---
 
-## 🏗️ Architecture
+## Table of contents
 
-The application follows a standard MERN stack architecture with MVC design patterns on the backend.
-
-### Tech Stack
-- **Frontend**: React (Vite), TailwindCSS, Leaflet (Maps), React Hook Form, Zustand/Context API, React Router v6.
-- **Backend**: Node.js, Express.js, Mongoose (MongoDB), JSON Web Tokens (JWT).
-- **External APIs**: Google OAuth 2.0, Gemini AI (Generative Language), GDACS (Disaster), Overpass API (OSM), Nominatim.
-- **Security**: Helmet, Rate Limiting, express-mongo-sanitize, sanitize-html.
-
-### Folder Structure
-```text
-📦 safeher-ai
- ┣ 📂 backend
- ┃ ┣ 📂 config       # DB, Cloudinary configuration
- ┃ ┣ 📂 controllers  # Request handling logic (auth, sos, map)
- ┃ ┣ 📂 middlewares  # Auth (JWT), XSS, Error Handling
- ┃ ┣ 📂 models       # Mongoose Schemas (User, SOS, Incident)
- ┃ ┣ 📂 routes       # API Route definitions
- ┃ ┣ 📂 services     # External APIs (Gemini, Email, Notifications)
- ┃ ┗ 📜 server.js    # Entry point & Express setup
- ┗ 📂 frontend
- ┃ ┣ 📂 src
- ┃ ┃ ┣ 📂 components # Reusable UI components
- ┃ ┃ ┣ 📂 context    # AuthProvider, ThemeProvider
- ┃ ┃ ┣ 📂 hooks      # Custom hooks (useGeolocation)
- ┃ ┃ ┣ 📂 layouts    # MainLayout, DashboardLayout
- ┃ ┃ ┣ 📂 pages      # Page views (Dashboard, SOS, Maps)
- ┃ ┃ ┗ 📂 services   # Axios API wrappers
- ┃ ┗ 📜 vite.config.js
-```
+1. [Screenshots — every page](#screenshots--every-page)
+2. [What works (verified live)](#what-works-verified-live-29-nov-2026)
+3. [What does NOT work / partial](#what-does-not-work--partial-honest-list)
+4. [Feature list A–Z](#feature-list-az)
+5. [Pages and routes](#pages-and-routes)
+6. [How the SOS flow works](#how-the-sos-flow-works)
+7. [API reference](#api-reference)
+8. [Tech stack](#tech-stack)
+9. [Live data sources](#live-data-sources)
+10. [Environment variables](#environment-variables)
+11. [Test accounts created during QA](#test-accounts-created-during-qa)
+12. [What changed on 29 Nov 2026](#what-changed-on-29-nov-2026)
 
 ---
 
-## 🛡️ Security Features
-- **NoSQL Injection Prevention**: `express-mongo-sanitize` strips prohibited characters.
-- **XSS Protection**: Custom `sanitize-html` middleware sanitizes payload inputs.
-- **Rate Limiting**: `express-rate-limit` prevents brute-force attacks on authentication endpoints.
-- **Anti-Enumeration Guard**: Strict zero-knowledge responses on Forgot Password endpoints.
-- **Token Security**: Cryptographically secure, SHA-256 hashed, one-time-use password reset tokens.
-- **Mass Assignment Protection**: Explicit field validation during user registration prevents privilege escalation.
-- **CORS Configuration**: Restricts access to allowed frontend origins only.
-- **JWT Authentication**: Implements short-lived access tokens and secure refresh token rotation via HTTP-only cookies.
-- **Role-Based Access Control (RBAC)**: Strict separation between `user`, `guardian`, and `admin` roles.
+## Screenshots — every page
+
+*Screenshots captured from the live site (safeher.live) on 29 Nov 2026, logged in with a QA test account where needed. They show the mobile view, which is the primary way SafeHer is used.*
+
+### Home — `/`
+Landing page: hero, features, how it works, helplines and app overview. ✅
+![Home](docs/screenshots/01-home.jpg)
+
+### Guest SOS — `/guest-sos`
+Emergency help **without an account**: WhatsApp alert compose, siren, 112 and helpline cards, copyable location message. In the test browser GPS was unavailable, so the page honestly showed "GPS access denied — fallback alert prepared". ✅
+![Guest SOS](docs/screenshots/02-guest-sos.jpg)
+
+### Missing Women & Children — `/missing-women`
+Official statistics dashboard (2,73,562 missing women, 89,452 missing girls, 1,52,431 recovered, 41.9% recovery rate) with state-wise and yearly views, from a verified data file shipped with the app. ⚠️ The "Interactive GIS Map" block on this page is still a placeholder that says it will arrive in version 1.2.
+![Missing Women](docs/screenshots/03-missing-women.jpg)
+
+### Community Reports — `/reports`
+Public awareness reports and safety statistics cards. ✅ (Minor cosmetic issue: the WHO estimates card uses an unrelated stock photo.)
+![Reports](docs/screenshots/04-reports.jpg)
+
+### Awareness — `/awareness`
+Safety awareness and guidance content. ✅
+![Awareness](docs/screenshots/05-awareness.jpg)
+
+### About — `/about`
+What SafeHer is, its mission and feature overview. ✅
+![About](docs/screenshots/06-about.jpg)
+
+### Security — `/security`
+How the app protects accounts and data. ✅
+![Security](docs/screenshots/07-security-page.jpg)
+
+### Accessibility — `/accessibility`
+Accessibility statement and options. ✅
+![Accessibility](docs/screenshots/08-accessibility.jpg)
+
+### Privacy Policy — `/privacy`
+Full privacy policy (last updated 14 Aug 2026). ✅
+![Privacy](docs/screenshots/09-privacy.jpg)
+
+### Terms of Service — `/terms`
+Full terms (last updated 14 Aug 2026). ✅
+![Terms](docs/screenshots/10-terms.jpg)
+
+### Login — `/login`
+Email + password login and Google sign-in option. Email login fully verified live. ✅
+![Login](docs/screenshots/12-login.jpg)
+
+### Register — `/register`
+New account registration. Verified live (201 response). ✅
+![Register](docs/screenshots/13-register.jpg)
+
+### Forgot Password — `/forgot-password`
+Password reset request page. ⚠️ The flow exists, but reset-email delivery to a real inbox is not verified yet.
+![Forgot Password](docs/screenshots/14-forgot-password.jpg)
+
+### Dashboard — `/dashboard` (login required)
+The main screen: the **Hold for help** panel with Unsafe / Threat / Police modes, Call 112 button, Safe Trip and Contacts cards, GPS telemetry (source, coordinates, accuracy), Safety Overview, Quick Actions, recent community reports, profile card and SOS history. ✅
+![Dashboard](docs/screenshots/15-dashboard.jpg)
+
+### SOS Alerts — `/sos` (login required)
+The same Hold-for-help panel plus full SOS history. The screenshot shows the earlier test alert as RESOLVED with its battery level. ✅
+![SOS](docs/screenshots/16-sos-hold.jpg)
+
+### Safety Map — `/map` (login required)
+Leaflet map with 253 incident markers, 126 safe shelters and 379 active safety reports, plus GDACS / USGS / weather / safe-place layers. ⚠️ **Known visual bug:** the CARTO dark basemap tiles currently render with a diagonal "API KEY REQUIRED — carto.com/basemaps/apikey" watermark; markers and data layers load correctly on top of it. The same watermark appears on the small map inside Report Incident.
+![Map](docs/screenshots/17-map.jpg)
+
+### Nearby Safe Places — `/nearby` (login required)
+Nearest police, hospitals, pharmacies, fire stations and fuel around the user, with distance and directions. Uses the phone's GPS; without GPS permission it falls back to approximate IP location and says so in a banner (that fallback state is what the test-browser screenshot shows). Backend API verified separately: 113 real places for a Lucknow area in ~2 s. ✅ on a real phone with GPS · ⚠️ approximate without it
+![Nearby](docs/screenshots/18-nearby-safe-places.jpg)
+
+### Report Incident — `/report-incident` (login required)
+Report an unsafe area or incident with category, description, photo and map pin. Reports feed the community reports and the safety map. ✅ (mini-map has the same CARTO watermark noted above)
+![Report Incident](docs/screenshots/19-report-incident.jpg)
+
+### AI Safety Assistant — `/ai` (login required)
+Chat assistant for safety guidance. The live page shows **GEMINI ACTIVE**, i.e. the Gemini model is configured on the server; a rule-based fallback answers if the key is ever removed. Chat history is saved per user. ✅
+![AI Assistant](docs/screenshots/20-ai-assistant.jpg)
+
+### Guardian / Trusted Contacts — `/guardian` (login required)
+Add up to 5 trusted contacts who get alerted on SOS, with masked phone numbers and "X of 5 people will be alerted". The guardian monitoring view (wards, their alerts) is empty until someone adds you as their guardian, which is why the test account shows 0 wards and no emergency logs. ✅
+![Guardian](docs/screenshots/21-guardian.jpg)
+
+### Profile — `/profile` (login required)
+Account details, phone status and edit profile. ✅
+![Profile](docs/screenshots/22-profile.jpg)
+
+### Settings — `/settings` (login required)
+Theme, notification preferences (Guardian/SOS alerts, system updates, email digest) and account settings. ✅
+![Settings](docs/screenshots/23-settings.jpg)
+
+### Admin Dashboard — `/admin` (admin role only)
+⚠️ Exists and is role-protected, with admin APIs for stats, users, guardians, reports and SOS logs. Not screenshot-tested because no admin test account was used.
+
 
 ---
 
-## ⚡ Performance Optimizations
-- **React Lazy Loading & Suspense**: Heavy map and dashboard components are dynamically imported, drastically reducing the initial Vite bundle size (`index.js` reduced from ~750kB to ~476kB).
-- **Geospatial Indexing**: MongoDB `2dsphere` indexes allow lightning-fast distance sorting for nearby incidents.
-- **API Caching**: Safe places and reverse geocoding results are cached to prevent redundant Overpass/Nominatim API calls.
+## What works (verified live, 29 Nov 2026)
+
+| # | Feature | Evidence |
+|---|---------|----------|
+| 1 | Website loads | safeher.live HTTP 200, new UI bundle live |
+| 2 | Register | API returned 201 "Registration successful" |
+| 3 | Login (email + password) | API 200, access token issued; wrong password returns a clean 401 "Invalid credentials" (an earlier crash on password-less accounts is fixed) |
+| 4 | Login through the UI | Browser login with the QA account reached the dashboard and every protected page |
+| 5 | SOS trigger | API 201, alert saved with location, battery level and **alert type** |
+| 6 | SOS alert types | Unsafe / Threat / Police mode is saved with the alert and shown in history |
+| 7 | SOS active + resolve ("I'm Safe") | Active alert visible via API; resolve returned 200; history shows the alert as resolved |
+| 8 | Hold-for-help UI | 2-second press-and-hold with progress ring, per-mode colours, Call 112 button, live timer + radar + "Alert sent" screen after triggering |
+| 9 | Safe places (backend API) | Lucknow map area returned **113 real places** (80 hospitals, 15 police, 11 fuel, 7 pharmacies) with real names, in ~2 seconds |
+| 10 | Safe places (in-app page) | The Nearby page queries OpenStreetMap directly from the phone/browser |
+| 11 | Weather layer | Real current weather returned (Lucknow 17 °C at test time), no API key needed any more |
+| 12 | GDACS disaster alerts | 40 real disaster events (earthquake, flood, drought, wildfire…) as GeoJSON |
+| 13 | USGS earthquake layer | 74 real earthquake features |
+| 14 | Guardians / trusted contacts | API responds; page shows "X of 5 people will be alerted" with masked phone numbers |
+| 15 | Notifications | API responds 200 |
+| 16 | Incident reporting + community reports | APIs respond; reports page lists community incidents (253 reports seen in testing) |
+| 17 | AI safety assistant | Chat API responds 200 and keeps history; the live AI page shows GEMINI ACTIVE (Gemini configured), with a built-in rule-based fallback if the key is removed |
+| 18 | Guest SOS (no account) | WhatsApp / siren / helpline actions work fully in the browser, no backend needed |
+| 19 | Missing Women dashboard | Static verified statistics (NCRB-based data file shipped with the app) render with state-wise and yearly views |
+| 20 | Profile, Settings pages | Load for logged-in users |
+
+## What does NOT work / partial (honest list)
+
+| # | Item | Status | Detail |
+|---|------|--------|--------|
+| 1 | NASA FIRMS fire layer on the map | ❌ | Needs a free NASA FIRMS MAP_KEY, which can only be created with the project owner's own NASA account signup. The API honestly returns "API key not configured" and shows no fake fire data. |
+| 2 | Email delivery (verification mail, password-reset mail, SOS email to guardians) | ⚠️ | The mail code (Nodemailer/SMTP) exists, but delivery to a real inbox was **not verified** in testing. Until SMTP credentials on the server are confirmed, treat email as unproven. In-app notifications for SOS do get created. |
+| 3 | SMS / WhatsApp auto-alerts to guardians | ⚠️ | SOS creates in-app notifications and email attempts. There is no paid SMS gateway integrated; the Guest SOS WhatsApp share works because it opens the user's own WhatsApp. |
+| 4 | Direct police alerting | ❌ | SafeHer cannot dispatch police. The app gives a one-tap **Call 112** button instead, and says so honestly. |
+| 5 | Per-contact alert ON/OFF toggle | ❌ | The Trusted Contacts screen shows who will be alerted, but the backend has no per-contact toggle field, so no fake toggle is shown. All added guardians are alerted. |
+| 6 | Admin dashboard | ⚠️ | Exists (`/admin`, role-protected, admin APIs for stats/users/guardians/reports/SOS logs). Not screenshot-tested because no admin test account was used. |
+| 7 | Google sign-in | ⚠️ | The `/auth/google` endpoint and button exist; a full live Google login round-trip was not re-tested on 29 Nov. Email login is fully verified. |
+| 8 | Safe places speed on a cold server | ⚠️ | First request after the free server sleeps can take longer (server wake-up + map data fetch). Results are then cached for 30 minutes. |
+| 9 | Push notifications | ❌ | No web-push/FCM integration. Notifications are in-app only. |
+| 10 | Native mobile app | ❌ | SafeHer is a mobile-friendly web app only; there is no Android/iOS app. |
+| 11 | Map basemap tiles | ⚠️ | The CARTO dark basemap currently renders with an "API KEY REQUIRED" watermark (visible in the Map screenshot). Markers, clusters and all data layers work; only the background tiles are affected. Fix = move to a keyless tile source or add a CARTO key. |
+| 12 | Missing Women GIS map | ❌ | The page's "Interactive GIS Map" is a placeholder announcing version 1.2; the statistics tables and charts on the same page work. |
+| 13 | Nearby page without GPS | ⚠️ | With no GPS permission the page uses approximate IP location (can be a different city) and results load slowly. On a phone with location allowed it uses real GPS. |
+
+## Feature list A–Z
+
+- **Accessibility page** — accessibility statement and options. ✅ page live
+- **AI Assistant** — chat for safety advice; Gemini-powered when configured, rule-based fallback otherwise; chat history saved. ✅
+- **Alert types** — every SOS is tagged Unsafe, Threat or Police. ✅
+- **Auth** — register, login, logout, refresh-token rotation, forgot/reset password, email verification, Google login. ✅ (email delivery ⚠️, see above)
+- **Awareness page** — safety awareness content. ✅
+- **Call 112** — one-tap emergency call button on the SOS panel. ✅
+- **Community reports** — public page of reported incidents. ✅
+- **Dashboard** — home screen after login with the Hold-for-help panel, location status and quick actions. ✅
+- **Disaster alerts (GDACS)** — global disaster events on the map. ✅
+- **Earthquakes (USGS)** — live earthquake feed on the map. ✅
+- **Fire layer (NASA FIRMS)** — satellite fire detections. ❌ key not configured
+- **Forgot password** — reset flow exists; mail delivery unverified. ⚠️
+- **Guardian / Trusted Contacts** — add up to 5 guardians, masked numbers, "X of 5 will be alerted". ✅ (per-contact toggle ❌)
+- **Guest SOS** — no-login emergency screen: WhatsApp alert compose, siren, helpline numbers, copy-location. ✅
+- **Hold for help** — press-and-hold 2 s SOS button (prevents accidental taps), mode-wise colours, ripple + progress ring. ✅
+- **I'm Safe** — resolves the active SOS and closes the alert. ✅
+- **Incident reporting** — report an unsafe place/incident with photo upload; appears in community reports and on the map. ✅
+- **Live location** — browser GPS with accuracy (metres) and last-updated time shown on the SOS screen; a warning appears if only an approximate fallback location is available. ✅
+- **Map** — Leaflet map with layers: incidents, SOS, guardians, GDACS, USGS, FIRMS, weather, safe places. ✅ (FIRMS layer empty, see ❌ above)
+- **Missing Women dashboard** — official statistics visualised (static verified data file, not a live API). ✅
+- **Notifications** — in-app notification list, mark read / mark all read, delete. ✅
+- **Privacy Policy / Terms / Security / About pages** — ✅ live
+- **Profile** — view and update profile, avatar upload. ✅
+- **Safe places / Nearby** — nearest police, hospital, pharmacy, fire station, fuel from OpenStreetMap, with distance and directions. ✅
+- **Settings** — account and app settings. ✅ page loads
+- **SOS history** — every past alert with type, status, time. ✅
+- **Weather** — current weather for the map area from keyless sources (Open-Meteo, wttr.in fallback). ✅
+
+## Pages and routes
+
+**Public**
+
+| Route | Page | Status |
+|-------|------|--------|
+| `/` | Home | ✅ |
+| `/guest-sos` | Guest SOS (no login) | ✅ |
+| `/missing-women` | Missing Women & Children dashboard | ✅ |
+| `/reports` | Community reports | ✅ |
+| `/awareness` | Awareness | ✅ |
+| `/about` | About us | ✅ |
+| `/security` | Security | ✅ |
+| `/accessibility` | Accessibility | ✅ |
+| `/privacy` | Privacy policy | ✅ |
+| `/terms` | Terms of service | ✅ |
+| `/coming-soon` | Coming soon | ✅ |
+| `/login` | Login | ✅ |
+| `/register` | Register | ✅ |
+| `/forgot-password` | Forgot password | ⚠️ mail unverified |
+| `/reset-password` | Reset password | ⚠️ mail unverified |
+| `/verify-email` | Verify email | ⚠️ mail unverified |
+
+**Logged-in (user)**
+
+| Route | Page | Status |
+|-------|------|--------|
+| `/dashboard` | Dashboard with Hold-for-help | ✅ |
+| `/sos` | SOS alerts (Hold panel + history) | ✅ |
+| `/map` | Live safety map | ✅ (fire layer ❌) |
+| `/nearby` | Nearby safe places | ✅ |
+| `/report-incident` | Report an incident | ✅ |
+| `/ai` | AI safety assistant | ✅ |
+| `/guardian` | Trusted contacts / guardian view | ✅ |
+| `/profile` | Profile | ✅ |
+| `/settings` | Settings | ✅ |
+| `/admin` | Admin dashboard (admin role only) | ⚠️ not screenshot-tested |
+
+## How the SOS flow works
+
+1. The user picks a mode: **Unsafe** (pink), **Threat** (amber) or **Police** (blue).
+2. She presses and **holds the button for 2 seconds**. The ring fills with a percentage; releasing early cancels, so a pocket touch cannot fire an alert.
+3. On completion the app sends `POST /api/sos/trigger` with live GPS coordinates, battery level and the alert type.
+4. The backend saves the alert, creates notifications for all her guardians and attempts email alerts.
+5. The screen switches to the active-alert view: live timer, radar card, GPS accuracy and update time, and a green "Alert sent to N contacts" card.
+6. **Call 112** stays one tap away the whole time.
+7. When she is safe, **I'm Safe** resolves the alert (`PUT /api/sos/resolve/:id`); the alert moves to history with its final status.
+
+If GPS permission is denied, the app warns that only an approximate location is available before the SOS is sent. It never silently sends a wrong location without telling the user.
+
+## API reference
+
+Base URL: `https://safeher-uugm.onrender.com/api`
+
+**Auth** — `/auth`
+`POST /register` · `POST /login` · `POST /google` · `POST /refresh-token` · `POST /logout` · `POST /forgot-password` · `POST /reset-password` · `GET /verify-email` · `GET /me` · `PUT /profile` · `PUT /avatar`
+
+**SOS** — `/sos`
+`POST /trigger` · `PUT /resolve/:id` · `GET /active` · `GET /history`
+
+**Guardians** — `/guardians`
+`POST /add` · `GET /` · `GET /requests` · `POST /requests/respond` · `GET /monitored-users` · `DELETE /:id`
+
+**Incidents** — `/incidents`
+`POST /` (with photo) · `GET /` · `GET /:id` · `PUT /:id` · `DELETE /:id`
+
+**Map data** — `/map`
+`GET /gdacs` (disasters) · `GET /usgs` (earthquakes) · `GET /safe-places?bbox=` (police/hospital/pharmacy/fire/fuel) · `GET /weather?lat=&lon=` · `GET /firms?bbox=` (❌ key not configured)
+
+**AI chat** — `/chat`
+`POST /message` · `GET /history` · `DELETE /history`
+
+**Notifications** — `/notifications`
+`GET /` · `PUT /mark-all-read` · `PUT /:id/read` · `DELETE /:id`
+
+**Admin** — `/admin` (admin role only)
+`GET /stats` · `GET /users` · `PUT /users/role` · `PUT /users/:id/block` · `DELETE /users/:id` · `GET /guardians` · `DELETE /guardians/:id` · `DELETE /reports/:id` · `GET /sos-logs`
+
+**System**
+`GET /health` · `GET /status` (database connection state)
+
+51 REST endpoints in total across 9 route modules. Protected routes use JWT access tokens with a rotating refresh-token cookie; passwords are hashed with bcrypt.
+
+## Tech stack
+
+- **Frontend:** React + Vite, Tailwind CSS, React Router, Leaflet + marker clustering (map), Framer Motion, Lucide icons, Axios, React Hot Toast, Sentry.
+- **Backend:** Node.js + Express, MongoDB + Mongoose, JWT (access + refresh), bcrypt, Multer (photo/avatar uploads), Nodemailer, express-validator, Morgan logging, CORS + security middleware.
+- **Hosting:** Render — static site for the frontend (safeher.live) and a web service for the backend; MongoDB Atlas database. Push to GitHub `main` auto-deploys both services.
+- **AI:** Google Gemini (when `GEMINI_API_KEY` is set) with a built-in rule-based safety fallback.
+
+## Live data sources
+
+| Data | Source | Key needed |
+|------|--------|-----------|
+| Safe places | OpenStreetMap Overpass API (5 public mirrors raced in parallel; first non-empty answer wins) | No |
+| Disasters | GDACS (gdacsapi, per-event-type merge) | No |
+| Earthquakes | USGS GeoJSON feed | No |
+| Weather | Open-Meteo, wttr.in fallback | No |
+| Fire detections | NASA FIRMS | **Yes — not configured** |
+| Missing women stats | Verified statistics file shipped in the frontend | n/a (static) |
+
+## Environment variables
+
+Backend (Render): `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `GEMINI_API_KEY` (optional, AI falls back without it), SMTP settings for mail (delivery unverified), `NASA_FIRMS_KEY` (**missing** — fire layer off), `OPENWEATHER_KEY` (no longer needed; weather is keyless now).
+
+## Test accounts created during QA
+
+Two throwaway QA accounts exist in the production database from live testing on 29 Nov 2026 (`safeherqa2911@gmail.com` and `safeherqa.deploy2911@gmail.com`). They hold no real user data and can be deleted from the admin panel or database at any time.
+
+## What changed on 29 Nov 2026
+
+- New **Hold-for-help** SOS panel (reel-inspired UI): 2-second hold, Unsafe/Threat/Police modes with their own colours, Call 112 button, live timer/radar/accuracy active-alert screen, I'm Safe resolve.
+- SOS alerts now store an **alert type** end to end (database, API, notifications, history).
+- Guardian page rebuilt as **Trusted Contacts** (avatar stack, "X of 5 people will be alerted", masked numbers).
+- Fixed: login crash for password-less (Google) accounts; wrong password now returns a clean 401.
+- Fixed: GDACS layer (the old feed URL was WAF-blocked and its HTML error page was being cached as data; now uses the official gdacsapi).
+- Fixed: safe places (the old code invented fake places when the map service failed — removed; the backend now races 5 Overpass mirrors and the page shows an honest "Live Data Unavailable" state instead of fake locations).
+- Fixed: weather (was dead waiting for an API key; now keyless).
+- Fixed: SOS now warns the user when only an approximate (fallback) location is available.
+- Fixed: Guest SOS copy button only claims "copied" when the copy actually succeeds.
 
 ---
 
-## 🚀 Installation & Setup
-
-### 1. Clone the repository
-```bash
-git clone https://github.com/iamartya15/SafeHer.git
-cd SafeHer
-```
-
-### 2. Backend Setup
-```bash
-cd backend
-npm install
-```
-Create a `.env` file in the `backend` directory:
-```env
-PORT=5000
-NODE_ENV=development
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-JWT_EXPIRE=30d
-ADMIN_EMAIL=your_admin_email@example.com
-
-# Email (Nodemailer)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your_email@gmail.com
-SMTP_PASS=your_app_password
-
-# Gemini AI
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
-
-# Google OAuth
-GOOGLE_CLIENT_ID=your_google_client_id
-```
-Start the backend server:
-```bash
-npm run dev
-```
-
-### 3. Frontend Setup
-```bash
-cd ../frontend
-npm install
-```
-Create a `.env` file in the `frontend` directory:
-```env
-VITE_API_URL=http://localhost:5000/api
-VITE_GOOGLE_CLIENT_ID=your_google_client_id
-```
-Start the Vite development server:
-```bash
-npm run dev
-```
-
----
-
-## 🧪 Testing & Validation
-The project includes a comprehensive backend sanity verification script.
-```bash
-cd backend
-node verify_backend.js
-```
-This script checks all routes, controllers, database models, and service configurations to ensure production readiness.
-
----
-
-## 🗺️ Roadmap
-- [ ] Push Notifications via Firebase Cloud Messaging (FCM).
-- [ ] Offline-first capability using Service Workers (PWA).
-- [ ] Background Geolocation Tracking for continuous Guardian updates while phone is locked.
-- [ ] Voice-activated SOS trigger using browser Web Speech API.
-
----
-
-## 📄 License
-This project is licensed under the MIT License. See the `LICENSE` file for details.
+*Screenshots in this README were captured from the live site on 29 Nov 2026. Feature status was verified against the live API the same day; anything not verified is marked ⚠️ or ❌ above instead of being claimed as working.*
