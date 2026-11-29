@@ -43,95 +43,95 @@ This README documents **everything** in the project, page by page and feature by
 
 ## Screenshots — every page
 
-*Screenshots captured from the live site (safeher.live) on 29 Nov 2026, logged in with a QA test account where needed. They show the mobile view, which is the primary way SafeHer is used.*
+*Screenshots captured from the live site (safeher.live) on 29 Nov 2026, logged in with a QA test account where needed. They show the mobile view, which is the primary way SafeHer is used. The 22 screenshot files (named below, e.g. `01-home.jpg`) are kept with this README in the project docs package, since this repo's upload path does not accept image binaries.*
 
 ### Home — `/`
 Landing page: hero, features, how it works, helplines and app overview. ✅
-![Home](docs/screenshots/01-home.jpg)
+*Screenshot file: `docs/screenshots/01-home.jpg`*
 
 ### Guest SOS — `/guest-sos`
 Emergency help **without an account**: WhatsApp alert compose, siren, 112 and helpline cards, copyable location message. In the test browser GPS was unavailable, so the page honestly showed "GPS access denied — fallback alert prepared". ✅
-![Guest SOS](docs/screenshots/02-guest-sos.jpg)
+*Screenshot file: `docs/screenshots/02-guest-sos.jpg`*
 
 ### Missing Women & Children — `/missing-women`
 Official statistics dashboard (2,73,562 missing women, 89,452 missing girls, 1,52,431 recovered, 41.9% recovery rate) with state-wise and yearly views, from a verified data file shipped with the app. ⚠️ The "Interactive GIS Map" block on this page is still a placeholder that says it will arrive in version 1.2.
-![Missing Women](docs/screenshots/03-missing-women.jpg)
+*Screenshot file: `docs/screenshots/03-missing-women.jpg`*
 
 ### Community Reports — `/reports`
 Public awareness reports and safety statistics cards. ✅ (Minor cosmetic issue: the WHO estimates card uses an unrelated stock photo.)
-![Reports](docs/screenshots/04-reports.jpg)
+*Screenshot file: `docs/screenshots/04-reports.jpg`*
 
 ### Awareness — `/awareness`
 Safety awareness and guidance content. ✅
-![Awareness](docs/screenshots/05-awareness.jpg)
+*Screenshot file: `docs/screenshots/05-awareness.jpg`*
 
 ### About — `/about`
 What SafeHer is, its mission and feature overview. ✅
-![About](docs/screenshots/06-about.jpg)
+*Screenshot file: `docs/screenshots/06-about.jpg`*
 
 ### Security — `/security`
 How the app protects accounts and data. ✅
-![Security](docs/screenshots/07-security-page.jpg)
+*Screenshot file: `docs/screenshots/07-security-page.jpg`*
 
 ### Accessibility — `/accessibility`
 Accessibility statement and options. ✅
-![Accessibility](docs/screenshots/08-accessibility.jpg)
+*Screenshot file: `docs/screenshots/08-accessibility.jpg`*
 
 ### Privacy Policy — `/privacy`
 Full privacy policy (last updated 14 Aug 2026). ✅
-![Privacy](docs/screenshots/09-privacy.jpg)
+*Screenshot file: `docs/screenshots/09-privacy.jpg`*
 
 ### Terms of Service — `/terms`
 Full terms (last updated 14 Aug 2026). ✅
-![Terms](docs/screenshots/10-terms.jpg)
+*Screenshot file: `docs/screenshots/10-terms.jpg`*
 
 ### Login — `/login`
 Email + password login and Google sign-in option. Email login fully verified live. ✅
-![Login](docs/screenshots/12-login.jpg)
+*Screenshot file: `docs/screenshots/12-login.jpg`*
 
 ### Register — `/register`
 New account registration. Verified live (201 response). ✅
-![Register](docs/screenshots/13-register.jpg)
+*Screenshot file: `docs/screenshots/13-register.jpg`*
 
 ### Forgot Password — `/forgot-password`
 Password reset request page. ⚠️ The flow exists, but reset-email delivery to a real inbox is not verified yet.
-![Forgot Password](docs/screenshots/14-forgot-password.jpg)
+*Screenshot file: `docs/screenshots/14-forgot-password.jpg`*
 
 ### Dashboard — `/dashboard` (login required)
 The main screen: the **Hold for help** panel with Unsafe / Threat / Police modes, Call 112 button, Safe Trip and Contacts cards, GPS telemetry (source, coordinates, accuracy), Safety Overview, Quick Actions, recent community reports, profile card and SOS history. ✅
-![Dashboard](docs/screenshots/15-dashboard.jpg)
+*Screenshot file: `docs/screenshots/15-dashboard.jpg`*
 
 ### SOS Alerts — `/sos` (login required)
 The same Hold-for-help panel plus full SOS history. The screenshot shows the earlier test alert as RESOLVED with its battery level. ✅
-![SOS](docs/screenshots/16-sos-hold.jpg)
+*Screenshot file: `docs/screenshots/16-sos-hold.jpg`*
 
 ### Safety Map — `/map` (login required)
 Leaflet map with 253 incident markers, 126 safe shelters and 379 active safety reports, plus GDACS / USGS / weather / safe-place layers. ⚠️ **Known visual bug:** the CARTO dark basemap tiles currently render with a diagonal "API KEY REQUIRED — carto.com/basemaps/apikey" watermark; markers and data layers load correctly on top of it. The same watermark appears on the small map inside Report Incident.
-![Map](docs/screenshots/17-map.jpg)
+*Screenshot file: `docs/screenshots/17-map.jpg`*
 
 ### Nearby Safe Places — `/nearby` (login required)
 Nearest police, hospitals, pharmacies, fire stations and fuel around the user, with distance and directions. Uses the phone's GPS; without GPS permission it falls back to approximate IP location and says so in a banner (that fallback state is what the test-browser screenshot shows). Backend API verified separately: 113 real places for a Lucknow area in ~2 s. ✅ on a real phone with GPS · ⚠️ approximate without it
-![Nearby](docs/screenshots/18-nearby-safe-places.jpg)
+*Screenshot file: `docs/screenshots/18-nearby-safe-places.jpg`*
 
 ### Report Incident — `/report-incident` (login required)
 Report an unsafe area or incident with category, description, photo and map pin. Reports feed the community reports and the safety map. ✅ (mini-map has the same CARTO watermark noted above)
-![Report Incident](docs/screenshots/19-report-incident.jpg)
+*Screenshot file: `docs/screenshots/19-report-incident.jpg`*
 
 ### AI Safety Assistant — `/ai` (login required)
 Chat assistant for safety guidance. The live page shows **GEMINI ACTIVE**, i.e. the Gemini model is configured on the server; a rule-based fallback answers if the key is ever removed. Chat history is saved per user. ✅
-![AI Assistant](docs/screenshots/20-ai-assistant.jpg)
+*Screenshot file: `docs/screenshots/20-ai-assistant.jpg`*
 
 ### Guardian / Trusted Contacts — `/guardian` (login required)
 Add up to 5 trusted contacts who get alerted on SOS, with masked phone numbers and "X of 5 people will be alerted". The guardian monitoring view (wards, their alerts) is empty until someone adds you as their guardian, which is why the test account shows 0 wards and no emergency logs. ✅
-![Guardian](docs/screenshots/21-guardian.jpg)
+*Screenshot file: `docs/screenshots/21-guardian.jpg`*
 
 ### Profile — `/profile` (login required)
 Account details, phone status and edit profile. ✅
-![Profile](docs/screenshots/22-profile.jpg)
+*Screenshot file: `docs/screenshots/22-profile.jpg`*
 
 ### Settings — `/settings` (login required)
 Theme, notification preferences (Guardian/SOS alerts, system updates, email digest) and account settings. ✅
-![Settings](docs/screenshots/23-settings.jpg)
+*Screenshot file: `docs/screenshots/23-settings.jpg`*
 
 ### Admin Dashboard — `/admin` (admin role only)
 ⚠️ Exists and is role-protected, with admin APIs for stats, users, guardians, reports and SOS logs. Not screenshot-tested because no admin test account was used.
