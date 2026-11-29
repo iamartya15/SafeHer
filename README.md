@@ -178,8 +178,8 @@ Theme, notification preferences (Guardian/SOS alerts, system updates, email dige
 | 8 | Safe places speed on a cold server | ⚠️ | First request after the free server sleeps can take longer (server wake-up + map data fetch). Results are then cached for 30 minutes. |
 | 9 | Push notifications | ❌ | No web-push/FCM integration. Notifications are in-app only. |
 | 10 | Native mobile app | ❌ | SafeHer is a mobile-friendly web app only; there is no Android/iOS app. |
-| 11 | Map basemap tiles | ⚠️ | The CARTO dark basemap currently renders with an "API KEY REQUIRED" watermark (visible in the Map screenshot). Markers, clusters and all data layers work; only the background tiles are affected. Fix = move to a keyless tile source or add a CARTO key. |
-| 12 | Missing Women GIS map | ❌ | The page's "Interactive GIS Map" is a placeholder announcing version 1.2; the statistics tables and charts on the same page work. |
+| 11 | Map basemap tiles | ✅ Fixed 30 Nov | CARTO's free tiles started stamping an "API KEY REQUIRED" watermark, so the map now uses keyless Esri World Dark Gray tiles. Verified in the live bundle (no cartocdn reference remains). |
+| 12 | Missing Women GIS map | ⚠️ Partial | The old placeholder was replaced on 30 Nov with a "Highest Reported Cases" panel using the same verified dataset. A district-level interactive map is still planned, not built. |
 | 13 | Nearby page without GPS | ⚠️ | With no GPS permission the page uses approximate IP location (can be a different city) and results load slowly. On a phone with location allowed it uses real GPS. |
 
 ## Feature list A–Z
