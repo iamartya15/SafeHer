@@ -134,35 +134,44 @@ exports.getSafePlaces = async (req, res, next) => {
       out body;
     `;
 
-    // Overpass is slow (query allows 25s) and its POST endpoint rejects or
-    // stalls from datacenter IPs, while GET ?data= works. The main server
-    // is intermittent under load (fast 502s, then a ~30s success), and the
-    // public mirrors are often unreachable, so retry the main server a
-    // few times first, then try one mirror.
+    // Overpass public servers are overloaded and rate-limit datacenter IPs
+    // unevenly: the main server takes ~30s or 502s, kumi/nchc stall, while
+    // the FR and CH mirrors answer in ~3s (all measured live). POST is
+    // rejected from servers, GET ?data= works. Race every mirror in
+    // parallel and take the first valid answer; fall back to two retries
+    // of the main server only if the whole race fails fast.
     const encodedQuery = encodeURIComponent(overpassQuery);
+    const endpoints = [
+      'https://overpass.openstreetmap.fr/api/interpreter',
+      'https://overpass.osm.ch/api/interpreter',
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter'
+    ];
+    const fetchOne = (endpoint) => axios({
+      url: `${endpoint}?data=${encodedQuery}`,
+      method: 'GET',
+      timeout: 45000,
+      headers: { 'User-Agent': 'SafeHerAI/1.0 (amartyakushwaha30@gmail.com)' }
+    }).then((r) => {
+      if (!r.data || !Array.isArray(r.data.elements)) throw new Error(`Invalid Overpass response from ${endpoint}`);
+      return r.data;
+    });
     let data = null;
     let lastErr = null;
-    for (let attempt = 0; attempt < 3 && !data; attempt++) {
-      try {
-        data = await fetchWithRetry(`https://overpass-api.de/api/interpreter?data=${encodedQuery}`, {
-          method: 'GET',
-          timeout: 40000
-        }, 0);
-      } catch (err) {
-        lastErr = err;
-        console.error(`Overpass primary attempt ${attempt + 1} failed:`, err.message);
-        if (attempt < 2) await new Promise((res) => setTimeout(res, 2000));
-      }
-    }
-    if (!data) {
-      try {
-        data = await fetchWithRetry(`https://overpass.kumi.systems/api/interpreter?data=${encodedQuery}`, {
-          method: 'GET',
-          timeout: 40000
-        }, 0);
-      } catch (err) {
-        lastErr = err;
-        console.error('Overpass mirror failed:', err.message);
+    try {
+      data = await Promise.any(endpoints.map(fetchOne));
+    } catch (raceErr) {
+      lastErr = raceErr;
+      console.error('Overpass race failed on all mirrors:', raceErr.errors ? raceErr.errors.map((e) => e.message).join(' | ') : raceErr.message);
+      for (let attempt = 0; attempt < 2 && !data; attempt++) {
+        try {
+          data = await fetchOne('https://overpass-api.de/api/interpreter');
+        } catch (err) {
+          lastErr = err;
+          console.error(`Overpass primary retry ${attempt + 1} failed:`, err.message);
+          if (attempt < 1) await new Promise((res) => setTimeout(res, 2000));
+        }
       }
     }
     if (!data) throw lastErr || new Error('All Overpass endpoints failed');
@@ -220,11 +229,6 @@ exports.getFirmsData = async (req, res, next) => {
  */
 exports.getWeatherData = async (req, res, next) => {
   try {
-    const apiKey = process.env.OPENWEATHER_KEY;
-    if (!apiKey) {
-      return res.status(200).json({ success: false, message: 'API key not configured.' });
-    }
-
     const { lat, lon } = req.query;
     if (!lat || !lon) return res.status(400).json({ success: false, message: 'lat and lon parameters required' });
 
@@ -234,12 +238,44 @@ exports.getWeatherData = async (req, res, next) => {
       return res.status(200).json({ success: true, cached: true, data: cache.weather[cacheKey].data });
     }
 
-    const data = await fetchWithRetry(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`);
-    
+    // Open-Meteo is free and needs no API key, so the weather layer works
+    // without any dashboard configuration (the old OpenWeather path stayed
+    // dead because OPENWEATHER_KEY was never set). The response is shaped
+    // like OpenWeather's so existing consumers keep working.
+    const WMO = {
+      0: ['Clear', 'Clear sky'], 1: ['Clear', 'Mainly clear'], 2: ['Clouds', 'Partly cloudy'], 3: ['Clouds', 'Overcast'],
+      45: ['Fog', 'Fog'], 48: ['Fog', 'Depositing rime fog'],
+      51: ['Drizzle', 'Light drizzle'], 53: ['Drizzle', 'Drizzle'], 55: ['Drizzle', 'Dense drizzle'],
+      56: ['Drizzle', 'Freezing drizzle'], 57: ['Drizzle', 'Freezing drizzle'],
+      61: ['Rain', 'Slight rain'], 63: ['Rain', 'Moderate rain'], 65: ['Rain', 'Heavy rain'],
+      66: ['Rain', 'Freezing rain'], 67: ['Rain', 'Freezing rain'],
+      71: ['Snow', 'Slight snow'], 73: ['Snow', 'Moderate snow'], 75: ['Snow', 'Heavy snow'], 77: ['Snow', 'Snow grains'],
+      80: ['Rain', 'Slight rain showers'], 81: ['Rain', 'Rain showers'], 82: ['Rain', 'Violent rain showers'],
+      85: ['Snow', 'Snow showers'], 86: ['Snow', 'Snow showers'],
+      95: ['Thunderstorm', 'Thunderstorm'], 96: ['Thunderstorm', 'Thunderstorm with hail'], 99: ['Thunderstorm', 'Thunderstorm with hail']
+    };
+    const om = await fetchWithRetry(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,pressure_msl&timezone=auto`, { timeout: 15000 }, 1);
+    if (!om || !om.current) throw new Error('Invalid Open-Meteo response');
+    const c = om.current;
+    const [wMain, wDesc] = WMO[c.weather_code] || ['Unknown', 'Unknown conditions'];
+    const data = {
+      coord: { lat: om.latitude, lon: om.longitude },
+      weather: [{ main: wMain, description: wDesc, code: c.weather_code }],
+      main: {
+        temp: c.temperature_2m,
+        feels_like: c.apparent_temperature,
+        humidity: c.relative_humidity_2m,
+        pressure: c.pressure_msl
+      },
+      wind: { speed: Math.round((c.wind_speed_10m / 3.6) * 100) / 100 },
+      timezone: om.timezone,
+      source: 'open-meteo'
+    };
+
     cache.weather[cacheKey] = { data, timestamp: now };
     res.status(200).json({ success: true, cached: false, data });
   } catch (error) {
-    console.error('OpenWeather Fetch Error:', error.message);
+    console.error('Weather Fetch Error:', error.message);
     const { lat, lon } = req.query;
     const cacheKey = `${lat}_${lon}`;
     if (cache.weather[cacheKey]) {
