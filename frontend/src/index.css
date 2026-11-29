@@ -324,6 +324,29 @@ body.drawer-open { overflow: hidden; }
 .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
 
+/* ─── Hold-for-help SOS animations ────────────────────────────────── */
+@keyframes sosRipple {
+  0%   { transform: scale(0.82); opacity: 0.55; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+.sos-ripple {
+  animation: sosRipple 2.6s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+@keyframes sosSuccessPop {
+  0%   { transform: scale(0.6); opacity: 0; }
+  60%  { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.sos-success-pop { animation: sosSuccessPop 0.45s ease-out forwards; }
+@keyframes sosLiveDot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+  50%      { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+}
+.sos-live-dot { animation: sosLiveDot 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sos-ripple, .sos-live-dot { animation: none; }
+}
+
 /* ─── Theme toggle animation ──────────────────────────────────────── */
 @keyframes themeIconSpin {
   from { transform: rotate(0deg) scale(0.8); opacity: 0; }

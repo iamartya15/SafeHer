@@ -126,6 +126,13 @@ const login = async (req, res, next) => {
       return sendError(res, 'Invalid credentials', 401);
     }
 
+    // Google-only accounts have no password hash — bcrypt.compare throws
+    // "data and hash arguments required" and the login 500s. Treat as bad credentials.
+    if (!user.password) {
+      authLogger.warn(`Login failed: Password login attempted on password-less account ${email}`);
+      return sendError(res, 'Invalid credentials. This account uses Google sign-in.', 401);
+    }
+
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       authLogger.warn(`Login failed: Invalid password for ${email}`);

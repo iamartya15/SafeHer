@@ -344,13 +344,34 @@ export const GuardianDashboard = () => {
             <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <HeartHandshake className="w-5 h-5 text-purple-400" />
-                <h3 className="text-base font-bold text-white">Your Connected Guardians</h3>
+                <HeartHandshake className="w-5 h-5 text-pink-400" />
+                <h3 className="text-base font-bold text-white">Trusted Contacts</h3>
               </div>
-              <span className="text-xs px-2.5 py-0.5 rounded bg-purple-500/10 text-purple-400 font-bold">
+              <span className="text-xs px-2.5 py-0.5 rounded bg-pink-500/10 text-pink-400 font-bold">
                 {connectedGuardians.length} Active
               </span>
             </div>
+
+            {/* Reel-pattern summary: who gets alerted */}
+            {connectedGuardians.length > 0 && (
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-pink-500/[0.07] border border-pink-500/20">
+                <div className="flex -space-x-2.5">
+                  {connectedGuardians.slice(0, 5).map((g) => (
+                    <img
+                      key={g._id}
+                      src={getAvatarSrc(g.guardianId?.avatar, g.guardianEmail)}
+                      alt=""
+                      className="w-9 h-9 rounded-full object-cover border-2 border-[#12101f]"
+                      onError={(e) => { e.target.src = getAvatarSrc('', g.guardianEmail); }}
+                    />
+                  ))}
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-white">{connectedGuardians.length} of 5 people will be alerted</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">These contacts get your SOS with live location, by app alert and email.</p>
+                </div>
+              </div>
+            )}
 
             {loading ? (
               <div className="flex items-center justify-center py-12 text-slate-500">
@@ -385,7 +406,7 @@ export const GuardianDashboard = () => {
                             {guard.relationship}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-500 mt-0.5 font-mono">{guard.guardianId?.phone || 'No phone set'}</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5 font-mono">{guard.guardianId?.phone ? `••••••${String(guard.guardianId.phone).replace(/\D/g, '').slice(-4)}` : 'No phone set'}</p>
                       </div>
                     </div>
 

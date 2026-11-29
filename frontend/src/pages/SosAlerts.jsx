@@ -15,9 +15,12 @@ import {
 import { toast } from 'react-hot-toast';
 import { getAvatarSrc } from '../utils/avatar';
 import { formatDate } from '../utils/dateFormatter';
+import HoldForHelp from '../components/HoldForHelp';
 
 export const SosAlerts = () => {
-  const { latitude, longitude, isFallback, locationSource, loading: geoLoading, refresh: refreshGeo } = useGeolocation();
+  const { latitude, longitude, accuracy, isFallback, locationSource, loading: geoLoading, refresh: refreshGeo } = useGeolocation();
+  const [locationUpdatedAt, setLocationUpdatedAt] = useState(null);
+  useEffect(() => { if (latitude && longitude) setLocationUpdatedAt(new Date()); }, [latitude, longitude]);
 
   const [guardians, setGuardians] = useState([]);
   const [sosHistory, setSosHistory] = useState([]);
@@ -58,10 +61,13 @@ export const SosAlerts = () => {
     loadData();
   }, [loadData]);
 
-  const handleTriggerSOS = async () => {
+  const handleTriggerSOS = async (alertType = 'unsafe') => {
     if (!latitude || !longitude) {
       toast.error('Location is required. Please check GPS settings.');
       return;
+    }
+    if (isFallback) {
+      toast('GPS fix nahi mila — SOS approximate location ke saath jayega.', { icon: '⚠️', duration: 5000 });
     }
 
     setTriggering(true);
@@ -76,6 +82,7 @@ export const SosAlerts = () => {
       const res = await sosService.triggerSOS({
         latitude,
         longitude,
+        alertType,
         batteryLevel,
         browserInfo: {
           userAgent: navigator.userAgent,
@@ -126,17 +133,10 @@ export const SosAlerts = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
-        {/* Large SOS Button Widget */}
-        <div className="lg:col-span-2 flex flex-col justify-center items-center py-10 glass-card rounded-3xl border border-white/5 relative overflow-hidden bg-slate-900/30">
-          
-          {/* Pulse Glow Effect */}
-          {activeSos && (
-            <div className="absolute inset-0 bg-red-600/5 animate-pulse-slow pointer-events-none" />
-          )}
-
-          {/* Approximate location notice if fallback */}
+        {/* Hold-for-help SOS Widget (reel-style, same as Dashboard) */}
+        <div className="lg:col-span-2 space-y-4">
           {isFallback && (
-            <div className="max-w-md mx-auto mb-6 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-300 flex items-center justify-between gap-3">
+            <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-300 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>Using approximate location ({locationSource === 'ip' ? 'IP Geolocation' : 'Default Region'}).</span>
@@ -150,56 +150,26 @@ export const SosAlerts = () => {
             </div>
           )}
 
-          {/* SOS button */}
-          <div className="relative">
-            {activeSos ? (
-              // Active SOS Button (Resets Alert)
-              <button
-                onClick={handleResolveSOS}
-                disabled={geoLoading || triggering}
-                className="w-48 h-48 rounded-full border-4 border-red-500 bg-red-950/20 text-red-400 font-extrabold text-2xl shadow-2xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform z-10 relative cursor-pointer group"
-              >
-                <div className="sos-ring border-red-500" />
-                <ShieldAlert className="w-10 h-10 animate-bounce" />
-                <span className="text-sm uppercase tracking-wider block">RESOLVE</span>
-              </button>
-            ) : (
-              // Inactive SOS Button (Triggers Alert)
-              <button
-                onClick={handleTriggerSOS}
-                disabled={geoLoading || triggering}
-                className="w-48 h-48 rounded-full border-4 border-red-600 bg-gradient-to-tr from-red-700 to-rose-600 hover:from-red-600 hover:to-rose-500 text-white font-extrabold text-3xl shadow-2xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform z-10 relative cursor-pointer group"
-              >
-                <ShieldAlert className="w-10 h-10 group-hover:scale-110 transition-transform" />
-                <span className="text-base uppercase tracking-widest block font-bold">SOS</span>
-              </button>
-            )}
-          </div>
+          <HoldForHelp
+            onTrigger={handleTriggerSOS}
+            activeSos={activeSos}
+            onResolve={handleResolveSOS}
+            accuracy={accuracy}
+            locationUpdatedAt={locationUpdatedAt}
+            guardiansCount={guardians.length}
+          />
 
-          <div className="mt-8 text-center space-y-2">
-            <h3 className="text-lg font-bold text-white">
-              {activeSos ? '🚨 EMERGENCY ACTIVE ALERTS' : 'Press SOS in case of danger'}
-            </h3>
-            <p className="text-slate-400 text-xs max-w-sm px-4">
-              {activeSos 
-                ? 'Your location was dispatched to active guardians. Keep this window open or click RESOLVE once safe.'
-                : 'Clicking triggers immediate emails and in-app system alerts containing Google Maps routing link to your guardians.'
-              }
-            </p>
-          </div>
-
-          {/* Telemetry info */}
-          <div className="mt-6 flex gap-6 text-xs text-slate-400">
+          {/* Telemetry info — real values from useGeolocation */}
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-400 px-1">
             <span className="flex items-center gap-1">
               <MapPin className="w-4 h-4 text-purple-400" />
               {latitude && longitude ? `${latitude.toFixed(4)}, ${longitude.toFixed(4)}` : 'No GPS linked'}
             </span>
             <span className="flex items-center gap-1">
               <Battery className="w-4 h-4 text-emerald-400" />
-              100% telemetry accuracy
+              {accuracy ? `Location accuracy ~${accuracy >= 1000 ? `${(accuracy / 1000).toFixed(1)} km` : `${Math.round(accuracy)} m`}` : 'Location accuracy unknown'}
             </span>
           </div>
-
         </div>
 
         {/* Right Columns: Guardians to Notify & History logs */}

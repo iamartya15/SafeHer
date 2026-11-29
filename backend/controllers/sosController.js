@@ -11,10 +11,13 @@ const { formatDateTime } = require('../utils/dateFormatter');
  */
 const triggerSOS = async (req, res, next) => {
   const { latitude, longitude, batteryLevel, browserInfo } = req.body;
+  const alertType = ['unsafe', 'threat', 'police'].includes(req.body.alertType) ? req.body.alertType : 'unsafe';
+  const alertLabel = { unsafe: 'Feeling Unsafe', threat: 'Facing a Threat', police: 'Police Help Needed' }[alertType];
   try {
     // 1. Create SOS Alert Record
     const sos = await SOSAlert.create({
       userId: req.user.id,
+      alertType,
       location: {
         type: 'Point',
         coordinates: [parseFloat(longitude), parseFloat(latitude)] // [lng, lat]
@@ -46,6 +49,7 @@ const triggerSOS = async (req, res, next) => {
           </p>
           
           <div style="background-color: #fef2f2; padding: 15px; border-left: 4px solid #ef4444; border-radius: 4px; margin: 20px 0;">
+            <p style="margin: 5px 0;"><strong>Alert Type:</strong> ${alertLabel}</p>
             <p style="margin: 5px 0;"><strong>User:</strong> ${req.user.name}</p>
             <p style="margin: 5px 0;"><strong>Phone:</strong> ${req.user.phone || 'Not provided'}</p>
             <p style="margin: 5px 0;"><strong>Battery Level:</strong> ${batteryLevel || 'Unknown'}%</p>
@@ -68,7 +72,7 @@ const triggerSOS = async (req, res, next) => {
       await Notification.create({
         recipientId: guardianUser._id,
         title: `🚨 EMERGENCY: SOS Alert from ${req.user.name}`,
-        message: `${req.user.name} has triggered an SOS alert. Battery: ${batteryLevel}%. Check their location immediately.`,
+        message: `${req.user.name} has triggered an SOS alert (${alertLabel}). Battery: ${batteryLevel}%. Check their location immediately.`,
         type: 'sos'
       });
 

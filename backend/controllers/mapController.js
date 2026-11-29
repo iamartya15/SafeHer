@@ -49,7 +49,7 @@ exports.getGdacsData = async (req, res, next) => {
       return res.status(200).json({ success: true, cached: true, data: cache.gdacs.data });
     }
 
-    const data = await fetchWithRetry('https://www.gdacs.org/datareport/resources/JRC/gdacs_geojson.json');
+    const data = await fetchWithRetry('https://www.gdacs.org/datareport/resources/JRC/gdacs_geojson.json', { timeout: 25000 }, 1);
     cache.gdacs = { data, timestamp: now };
     
     res.status(200).json({ success: true, cached: false, data });
@@ -113,11 +113,25 @@ exports.getSafePlaces = async (req, res, next) => {
       out body;
     `;
 
-    const data = await fetchWithRetry('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      data: `data=${encodeURIComponent(overpassQuery)}`
-    });
+    // Overpass is slow (query allows 25s) — the shared 10s axios timeout killed
+    // every live request, so use a longer timeout and fall back to a mirror.
+    let data;
+    try {
+      data = await fetchWithRetry('https://overpass-api.de/api/interpreter', {
+        method: 'POST',
+        timeout: 30000,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        data: `data=${encodeURIComponent(overpassQuery)}`
+      }, 1);
+    } catch (primaryErr) {
+      console.error('Overpass primary failed, trying mirror:', primaryErr.message);
+      data = await fetchWithRetry('https://overpass.kumi.systems/api/interpreter', {
+        method: 'POST',
+        timeout: 30000,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        data: `data=${encodeURIComponent(overpassQuery)}`
+      }, 1);
+    }
 
     cache.safePlaces[bbox] = { data, timestamp: now };
     res.status(200).json({ success: true, cached: false, data });

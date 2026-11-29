@@ -19,6 +19,11 @@ const sosAlertSchema = new mongoose.Schema(
         required: true
       }
     },
+    alertType: {
+      type: String,
+      enum: ['unsafe', 'threat', 'police'],
+      default: 'unsafe'
+    },
     batteryLevel: {
       type: Number,
       default: 100

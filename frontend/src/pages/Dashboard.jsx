@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useGeolocation } from '../hooks/useGeolocation';
 import * as sosService from '../services/sosService';
 import * as incidentService from '../services/incidentService';
+import * as guardianService from '../services/guardianService';
 import {
   ShieldAlert,
   MapPin,
@@ -21,12 +22,20 @@ import { toast } from 'react-hot-toast';
 import { getAvatarSrc } from '../utils/avatar';
 import { formatDate, formatTime } from '../utils/dateFormatter';
 import { useNotifications } from '../context/NotificationContext';
+import HoldForHelp from '../components/HoldForHelp';
 
 export const Dashboard = () => {
   const { user } = useAuth();
   const { fetchNotifications } = useNotifications();
   
-  const { latitude, longitude, isFallback, locationSource, loading: geoLoading, refresh: refreshGeo } = useGeolocation();
+  const { latitude, longitude, accuracy, isFallback, locationSource, loading: geoLoading, refresh: refreshGeo } = useGeolocation();
+
+  const [locationUpdatedAt, setLocationUpdatedAt] = useState(null);
+  const [guardiansCount, setGuardiansCount] = useState(null);
+
+  useEffect(() => {
+    if (latitude && longitude) setLocationUpdatedAt(new Date());
+  }, [latitude, longitude]);
 
   const [sosHistory, setSosHistory] = useState([]);
   const [activeSos, setActiveSos] = useState(null);
@@ -56,6 +65,14 @@ export const Dashboard = () => {
         setActiveSos(null);
       }
 
+      try {
+        const guardData = await guardianService.getGuardians();
+        if (guardData.success && mountedRef.current) {
+          const list = guardData.data || guardData.guardians || [];
+          setGuardiansCount(list.filter((g) => g.status === 'approved').length);
+        }
+      } catch (e) { /* guardian count is optional UI info */ }
+
       const incidentData = await incidentService.getIncidents();
       if (incidentData.success && mountedRef.current) {
         const reportsList = incidentData.reports || incidentData.data || [];
@@ -72,10 +89,15 @@ export const Dashboard = () => {
     loadData();
   }, []);
 
-  const handleTriggerSOS = async () => {
+  const handleTriggerSOS = async (alertType = 'unsafe') => {
     if (!latitude || !longitude) {
       toast.error('Location is required to trigger SOS. Please enable GPS permissions.');
       return;
+    }
+    // useGeolocation always returns coordinates (IP/cache/Delhi default as fallback).
+    // Never block an emergency SOS, but warn honestly when it is not a real GPS fix.
+    if (isFallback) {
+      toast('GPS fix nahi mila — SOS approximate location ke saath jayega. GPS on karke retry karna behtar hoga.', { icon: '⚠️', duration: 5000 });
     }
 
     const loadToast = toast.loading('Sending emergency SOS alerts...');
@@ -90,6 +112,7 @@ export const Dashboard = () => {
       const res = await sosService.triggerSOS({
         latitude,
         longitude,
+        alertType,
         batteryLevel,
         browserInfo: {
           userAgent: navigator.userAgent,
@@ -149,13 +172,13 @@ export const Dashboard = () => {
             <span>Active SOS: Click to Resolve</span>
           </button>
         ) : (
-          <button
-            onClick={handleTriggerSOS}
+          <a
+            href="#hold-sos"
             className="flex items-center gap-2 px-6 py-3 rounded-xl border border-red-500 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold shadow-lg shadow-red-500/30 active:scale-95 transition-all text-sm group"
           >
             <ShieldAlert className="w-5 h-5 group-hover:scale-110 transition-transform" />
             <span>TRIGGER SOS EMERGENCY</span>
-          </button>
+          </a>
         )}
       </div>
 
@@ -163,7 +186,10 @@ export const Dashboard = () => {
         
         {/* 2. Left side columns */}
         <div className="lg:col-span-2 space-y-6">
-          
+
+          {/* Hold-for-help SOS (reel-style UI, 29 Nov 2026) */}
+          <HoldForHelp onTrigger={handleTriggerSOS} activeSos={activeSos} onResolve={handleResolveSOS} accuracy={accuracy} locationUpdatedAt={locationUpdatedAt} guardiansCount={guardiansCount} />
+
           {/* Location & Safety Status Summary */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             
@@ -271,13 +297,13 @@ export const Dashboard = () => {
           <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4">
             <h3 className="text-base font-bold text-white">Quick Actions</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <button
-                onClick={handleTriggerSOS}
+              <a
+                href="#hold-sos"
                 className="p-4 rounded-xl bg-red-950/20 border border-red-500/10 hover:border-red-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
               >
                 <div className="p-2.5 bg-red-500/10 rounded-lg text-red-400 group-hover:scale-105 transition-transform"><ShieldAlert className="w-5 h-5" /></div>
                 <span className="text-[11px] font-bold text-slate-200">SOS Alert</span>
-              </button>
+              </a>
 
               <Link
                 to="/report-incident"

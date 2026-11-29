@@ -69,14 +69,18 @@ export const GuestSOS = () => {
     );
   };
 
-  const copyLocation = () => {
-    const text = location 
+  const copyLocation = async () => {
+    const text = location
       ? `EMERGENCY! My location: ${getMapLink()}`
       : `EMERGENCY ALERT! I need immediate help. Contact me immediately.`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    toast.success('Alert text copied to clipboard!');
-    setTimeout(() => setCopied(false), 3000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      toast.success('Alert text copied to clipboard!');
+      setTimeout(() => setCopied(false), 3000);
+    } catch (e) {
+      toast.error('Copy failed — please copy the alert text manually.');
+    }
   };
 
   const toggleSiren = async () => {

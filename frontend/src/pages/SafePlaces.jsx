@@ -144,127 +144,6 @@ const PlaceCard = ({ place, latitude, longitude }) => {
   );
 }
 
-// Fallback shelter generator if public OSM endpoints are rate limited or offline
-const generateFallbackPlaces = (lat, lng) => [
-  {
-    id: 'fb-police-1',
-    name: 'Central Women Protection Police Station',
-    address: 'City Center Sector 1',
-    amenity: 'police',
-    phone: '112 / 1091',
-    website: 'https://police.gov.in',
-    openingHours: '24/7 Open',
-    operator: 'State Police Force',
-    lat: lat + 0.008,
-    lng: lng + 0.005,
-    distance: calculateDistance(lat, lng, lat + 0.008, lng + 0.005)
-  },
-  {
-    id: 'fb-police-2',
-    name: 'Model Town Police Help Post',
-    address: 'Main Highway Circle',
-    amenity: 'police',
-    phone: '100',
-    website: null,
-    openingHours: '24/7 Open',
-    operator: 'District Police',
-    lat: lat - 0.012,
-    lng: -0.008 + lng,
-    distance: calculateDistance(lat, lng, lat - 0.012, lng - 0.008)
-  },
-  {
-    id: 'fb-hosp-1',
-    name: 'City Care Emergency Hospital & Trauma Center',
-    address: 'Sector 4, Hospital Avenue',
-    amenity: 'hospital',
-    phone: '102 / 108',
-    website: 'https://cityhospital.org',
-    openingHours: '24/7 Emergency Ward',
-    operator: 'Municipal Health Services',
-    lat: lat - 0.006,
-    lng: lng + 0.009,
-    distance: calculateDistance(lat, lng, lat - 0.006, lng + 0.009)
-  },
-  {
-    id: 'fb-hosp-2',
-    name: 'LifeLine Community Healthcare Clinic',
-    address: 'Market Road Sector 2',
-    amenity: 'hospital',
-    phone: '+91 98765 43210',
-    website: null,
-    openingHours: '08:00 - 22:00',
-    operator: 'Community Health',
-    lat: lat + 0.011,
-    lng: lng - 0.007,
-    distance: calculateDistance(lat, lng, lat + 0.011, lng - 0.007)
-  },
-  {
-    id: 'fb-pharmacy-1',
-    name: 'Apollo / Wellness 24/7 MedStore',
-    address: 'Commercial Plaza, Main Square',
-    amenity: 'pharmacy',
-    phone: '+91 1800 200 2222',
-    website: null,
-    openingHours: '24 Hours Open',
-    operator: 'Licensed Pharmacy',
-    lat: lat + 0.003,
-    lng: lng - 0.004,
-    distance: calculateDistance(lat, lng, lat + 0.003, lng - 0.004)
-  },
-  {
-    id: 'fb-pharmacy-2',
-    name: 'MedPlus Emergency Pharmacy',
-    address: 'Station Road Opposite Bus Stand',
-    amenity: 'pharmacy',
-    phone: '+91 1800 000 1111',
-    website: null,
-    openingHours: '24 Hours Open',
-    operator: 'MedPlus Healthcare',
-    lat: lat - 0.009,
-    lng: lng + 0.004,
-    distance: calculateDistance(lat, lng, lat - 0.009, lng + 0.004)
-  },
-  {
-    id: 'fb-fuel-1',
-    name: 'IndianOil / HPCL 24/7 Safe Station',
-    address: 'Highway Junction 12',
-    amenity: 'fuel',
-    phone: null,
-    website: null,
-    openingHours: '24/7 Open (CCTV Monitored)',
-    operator: 'Petroleum Corp',
-    lat: lat - 0.005,
-    lng: lng - 0.007,
-    distance: calculateDistance(lat, lng, lat - 0.005, lng - 0.007)
-  },
-  {
-    id: 'fb-fuel-2',
-    name: 'Bharat Petroleum 24 Hours Pump',
-    address: 'Ring Road Bypass',
-    amenity: 'fuel',
-    phone: null,
-    website: null,
-    openingHours: '24/7 Open',
-    operator: 'BPCL',
-    lat: lat + 0.014,
-    lng: lng + 0.012,
-    distance: calculateDistance(lat, lng, lat + 0.014, lng + 0.012)
-  },
-  {
-    id: 'fb-fire-1',
-    name: 'District Fire & Disaster Safety Station',
-    address: 'Civil Lines Road',
-    amenity: 'fire_station',
-    phone: '101',
-    website: null,
-    openingHours: '24/7 Emergency',
-    operator: 'Fire & Rescue Dept',
-    lat: lat + 0.015,
-    lng: lng - 0.011,
-    distance: calculateDistance(lat, lng, lat + 0.015, lng - 0.011)
-  }
-].filter(Boolean);
-
 export const SafePlaces = () => {
   const { latitude, longitude, loading: geoLoading, isFallback, locationSource, refresh: refreshGeo } = useGeolocation();
 
@@ -272,9 +151,11 @@ export const SafePlaces = () => {
   const [loading, setLoading] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all'); // all, police, hospital, pharmacy, fuel, fire_station
   const [searchRadius, setSearchRadius] = useState(15); // Default 15 km search radius
+  const [fetchFailed, setFetchFailed] = useState(false);
 
   const fetchNearbyPlaces = useCallback(async (lat, lng, radiusKm = 15) => {
     setLoading(true);
+    setFetchFailed(false);
     const radiusMeters = radiusKm * 1000; 
     const query = `
       [out:json][timeout:20];
@@ -302,7 +183,7 @@ export const SafePlaces = () => {
     for (const endpoint of endpoints) {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 7000);
+        const timer = setTimeout(() => controller.abort(), 20000);
         const response = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, { signal: controller.signal });
         clearTimeout(timer);
 
@@ -354,8 +235,10 @@ export const SafePlaces = () => {
     }
 
     if (!fetchedSuccess) {
-      const fallbackList = generateFallbackPlaces(lat, lng).filter(p => p.distance <= radiusKm);
-      setPlaces(fallbackList);
+      // No fake places: a safety app must never present invented police
+      // stations / hospitals as real. Show an honest error state instead.
+      setPlaces([]);
+      setFetchFailed(true);
     }
 
     setLoading(false);
@@ -475,8 +358,20 @@ export const SafePlaces = () => {
               <div className="w-20 h-20 bg-slate-900 rounded-full flex items-center justify-center mb-6 border border-slate-800">
                  <MapPin className="w-10 h-10 text-slate-600" />
               </div>
-              <h3 className="text-2xl font-bold text-white mb-2">No Verified Places Found</h3>
-              <p className="text-slate-400 max-w-md">We couldn't locate any {activeFilter !== 'all' ? activeFilter : 'registered safe'} locations within a 5km radius of your current coordinates.</p>
+              <h3 className="text-2xl font-bold text-white mb-2">{fetchFailed ? 'Live Data Unavailable' : 'No Verified Places Found'}</h3>
+              {fetchFailed ? (
+                <>
+                  <p className="text-slate-400 max-w-md">The live places service did not respond, so no places are shown. We never display invented locations. In an emergency, call <a href="tel:112" className="text-red-400 font-bold">112</a> or the women helpline <a href="tel:1091" className="text-red-400 font-bold">1091</a>.</p>
+                  <button
+                    onClick={() => latitude && longitude && fetchNearbyPlaces(latitude, longitude, searchRadius)}
+                    className="mt-6 px-5 py-2.5 bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-sm font-bold rounded-xl transition-colors"
+                  >
+                    Retry
+                  </button>
+                </>
+              ) : (
+                <p className="text-slate-400 max-w-md">We couldn't locate any {activeFilter !== 'all' ? activeFilter.replace('_', ' ') : 'registered safe'} locations within a {searchRadius}km radius of your current coordinates.</p>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
