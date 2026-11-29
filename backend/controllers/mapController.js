@@ -135,26 +135,34 @@ exports.getSafePlaces = async (req, res, next) => {
     `;
 
     // Overpass is slow (query allows 25s) and its POST endpoint rejects or
-    // stalls from datacenter IPs, while GET ?data= works. One attempt per
-    // endpoint (45s each) so a failure cannot stack retries past the
-    // platform request timeout; fall through mirrors in order.
-    const endpoints = [
-      'https://overpass-api.de/api/interpreter',
-      'https://overpass.kumi.systems/api/interpreter',
-      'https://overpass.nchc.org.tw/api/interpreter'
-    ];
+    // stalls from datacenter IPs, while GET ?data= works. The main server
+    // is intermittent under load (fast 502s, then a ~30s success), and the
+    // public mirrors are often unreachable, so retry the main server a
+    // few times first, then try one mirror.
+    const encodedQuery = encodeURIComponent(overpassQuery);
     let data = null;
     let lastErr = null;
-    for (const endpoint of endpoints) {
+    for (let attempt = 0; attempt < 3 && !data; attempt++) {
       try {
-        data = await fetchWithRetry(`${endpoint}?data=${encodeURIComponent(overpassQuery)}`, {
+        data = await fetchWithRetry(`https://overpass-api.de/api/interpreter?data=${encodedQuery}`, {
           method: 'GET',
-          timeout: 45000
+          timeout: 40000
         }, 0);
-        break;
       } catch (err) {
         lastErr = err;
-        console.error(`Overpass endpoint failed (${endpoint}):`, err.message);
+        console.error(`Overpass primary attempt ${attempt + 1} failed:`, err.message);
+        if (attempt < 2) await new Promise((res) => setTimeout(res, 2000));
+      }
+    }
+    if (!data) {
+      try {
+        data = await fetchWithRetry(`https://overpass.kumi.systems/api/interpreter?data=${encodedQuery}`, {
+          method: 'GET',
+          timeout: 40000
+        }, 0);
+      } catch (err) {
+        lastErr = err;
+        console.error('Overpass mirror failed:', err.message);
       }
     }
     if (!data) throw lastErr || new Error('All Overpass endpoints failed');
