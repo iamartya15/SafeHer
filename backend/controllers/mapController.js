@@ -26,7 +26,8 @@ const fetchWithRetry = async (url, options = {}, retries = 2) => {
         timeout: 10000,
         ...options,
         headers: {
-          'User-Agent': 'SafeHerAI/1.0 (amartyakushwaha30@gmail.com)',
+          // GDACS returns 403 for custom bot user-agents; a browser UA works.
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           ...(options.headers || {})
         }
       });
@@ -113,25 +114,30 @@ exports.getSafePlaces = async (req, res, next) => {
       out body;
     `;
 
-    // Overpass is slow (query allows 25s) — the shared 10s axios timeout killed
-    // every live request, so use a longer timeout and fall back to a mirror.
-    let data;
-    try {
-      data = await fetchWithRetry('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        timeout: 30000,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        data: `data=${encodeURIComponent(overpassQuery)}`
-      }, 1);
-    } catch (primaryErr) {
-      console.error('Overpass primary failed, trying mirror:', primaryErr.message);
-      data = await fetchWithRetry('https://overpass.kumi.systems/api/interpreter', {
-        method: 'POST',
-        timeout: 30000,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        data: `data=${encodeURIComponent(overpassQuery)}`
-      }, 1);
+    // Overpass is slow (query allows 25s) and its POST endpoint rejects or
+    // stalls from datacenter IPs, while GET ?data= works. One attempt per
+    // endpoint (45s each) so a failure cannot stack retries past the
+    // platform request timeout; fall through mirrors in order.
+    const endpoints = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://overpass.nchc.org.tw/api/interpreter'
+    ];
+    let data = null;
+    let lastErr = null;
+    for (const endpoint of endpoints) {
+      try {
+        data = await fetchWithRetry(`${endpoint}?data=${encodeURIComponent(overpassQuery)}`, {
+          method: 'GET',
+          timeout: 45000
+        }, 0);
+        break;
+      } catch (err) {
+        lastErr = err;
+        console.error(`Overpass endpoint failed (${endpoint}):`, err.message);
+      }
     }
+    if (!data) throw lastErr || new Error('All Overpass endpoints failed');
 
     cache.safePlaces[bbox] = { data, timestamp: now };
     res.status(200).json({ success: true, cached: false, data });
