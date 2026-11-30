@@ -88,27 +88,51 @@ export const Settings = () => {
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
 
-  const [notifPrefs, setNotifPrefs] = useState({
-    guardianAlerts: true,
-    sosAlerts: true,
-    systemUpdates: false,
-    emailDigest: false,
-  });
+  // These preferences are device-only. They used to be plain useState,
+  // so they silently reset on every reload while the page claimed
+  // "saved locally". Now they are actually persisted to localStorage.
+  const loadPrefs = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+    } catch {
+      return fallback;
+    }
+  };
 
-  const [privacy, setPrivacy] = useState({
-    shareLocation: true,
-    allowAnalytics: false,
-    publicProfile: false,
-  });
+  const [notifPrefs, setNotifPrefs] = useState(() =>
+    loadPrefs('safeher_notif_prefs', {
+      guardianAlerts: true,
+      sosAlerts: true,
+      systemUpdates: false,
+      emailDigest: false,
+    })
+  );
+
+  const [privacy, setPrivacy] = useState(() =>
+    loadPrefs('safeher_privacy_prefs', {
+      shareLocation: true,
+      allowAnalytics: false,
+      publicProfile: false,
+    })
+  );
 
   const handleNotifToggle = (key) => {
-    setNotifPrefs((p) => ({ ...p, [key]: !p[key] }));
-    toast.success('Notification preference updated.');
+    setNotifPrefs((p) => {
+      const next = { ...p, [key]: !p[key] };
+      try { localStorage.setItem('safeher_notif_prefs', JSON.stringify(next)); } catch { /* storage unavailable */ }
+      return next;
+    });
+    toast.success('Notification preference saved on this device.');
   };
 
   const handlePrivacyToggle = (key) => {
-    setPrivacy((p) => ({ ...p, [key]: !p[key] }));
-    toast.success('Privacy setting updated.');
+    setPrivacy((p) => {
+      const next = { ...p, [key]: !p[key] };
+      try { localStorage.setItem('safeher_privacy_prefs', JSON.stringify(next)); } catch { /* storage unavailable */ }
+      return next;
+    });
+    toast.success('Privacy setting saved on this device.');
   };
 
   return (
@@ -136,6 +160,9 @@ export const Settings = () => {
 
       {/* 2. Notifications */}
       <SettingsSection icon={Bell} title="Notification Preferences" description="Control which alerts you receive.">
+        <p className="px-6 pt-4 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+          Saved on this device only. These switches do not change what the server sends: when you trigger SOS, alert records for your approved guardians are always created.
+        </p>
         <SettingsRow
           label="Guardian Alerts"
           description="Receive notifications when a guardian request is sent or accepted."
@@ -150,13 +177,13 @@ export const Settings = () => {
         </SettingsRow>
         <SettingsRow
           label="System Updates"
-          description="Product updates, announcements, and new feature releases."
+          description="Product update emails are not sent yet. This preference is saved on this device only."
         >
           <Toggle enabled={notifPrefs.systemUpdates} onChange={() => handleNotifToggle('systemUpdates')} />
         </SettingsRow>
         <SettingsRow
           label="Email Digest"
-          description="Weekly summary of your safety reports and guardian activity."
+          description="A weekly email digest does not exist yet. This preference is saved on this device only."
         >
           <Toggle enabled={notifPrefs.emailDigest} onChange={() => handleNotifToggle('emailDigest')} />
         </SettingsRow>
@@ -166,19 +193,19 @@ export const Settings = () => {
       <SettingsSection icon={Lock} title="Privacy & Security" description="Control your data and visibility.">
         <SettingsRow
           label="Share Location with Guardians"
-          description="Guardians can see your approximate location during active SOS events."
+          description="Important: SOS alerts always include your location for your approved guardians. This switch does not stop that; it is a device-only preference that is not yet connected to sharing."
         >
           <Toggle enabled={privacy.shareLocation} onChange={() => handlePrivacyToggle('shareLocation')} />
         </SettingsRow>
         <SettingsRow
           label="Allow Anonymous Analytics"
-          description="Help improve SafeHer AI by sharing anonymous usage data."
+          description="SafeHer does not collect usage analytics today. This preference is saved on this device for the future."
         >
           <Toggle enabled={privacy.allowAnalytics} onChange={() => handlePrivacyToggle('allowAnalytics')} />
         </SettingsRow>
         <SettingsRow
           label="Public Community Profile"
-          description="Allow your incident reports to show your display name on the community map."
+          description="Not connected yet: incident reports never show your name publicly today. This preference is saved on this device only."
         >
           <Toggle enabled={privacy.publicProfile} onChange={() => handlePrivacyToggle('publicProfile')} />
         </SettingsRow>

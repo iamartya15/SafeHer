@@ -244,10 +244,8 @@ export const SosAlerts = () => {
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className={`text-[9px] font-bold uppercase ${
-                        log.status === 'active' ? 'text-red-400' : 'text-slate-500'
-                      }`}>
-                        {log.status}
+                      <span className={`badge ${log.status === 'active' ? 'badge-danger' : 'badge-neutral'}`}>
+                        {log.status === 'active' ? 'Active' : 'Resolved'}
                       </span>
                       <span className="text-[9px] text-slate-500 block mt-0.5">
                         {formatDate(log.createdAt)}

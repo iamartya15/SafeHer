@@ -151,7 +151,7 @@ export const Login = () => {
               />
             </div>
             {errors.email && (
-              <span className="text-[10px] text-red-400 block">{errors.email.message}</span>
+              <span className="field-error">{errors.email.message}</span>
             )}
           </div>
 
@@ -186,7 +186,7 @@ export const Login = () => {
               </button>
             </div>
             {errors.password && (
-              <span className="text-[10px] text-red-400 block">{errors.password.message}</span>
+              <span className="field-error">{errors.password.message}</span>
             )}
           </div>
 

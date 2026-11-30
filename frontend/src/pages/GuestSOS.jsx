@@ -240,7 +240,7 @@ export const GuestSOS = () => {
               </p>
               {locError && (
                 <p className="text-[10px] text-amber-400">
-                  Fallback message prepared. WhatsApp & SMS sharing will send an emergency alert without coordinates.
+                  Fallback message prepared. The WhatsApp and SMS buttons open those apps with this message ready for you to send, without coordinates.
                 </p>
               )}
             </div>

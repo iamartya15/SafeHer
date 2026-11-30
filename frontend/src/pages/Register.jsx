@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { Shield, Mail, Lock, User, Phone, AlertCircle, Loader2, Check, CheckCircle2 } from 'lucide-react';
+import { Shield, Mail, Lock, User, Phone, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useGoogleLogin } from '@react-oauth/google';
 
@@ -12,10 +12,6 @@ export const Register = () => {
   
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [otpStep, setOtpStep] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [otpVerified, setOtpVerified] = useState(false);
-
   const containerRef = useRef(null);
 
   const {
@@ -35,7 +31,6 @@ export const Register = () => {
   });
 
   const passwordValue = watch('password', '');
-  const phoneValue = watch('phone', '');
 
   // Calculate Password Strength
   const getPasswordStrength = (pwd) => {
@@ -52,25 +47,6 @@ export const Register = () => {
   };
 
   const pStrength = getPasswordStrength(passwordValue);
-
-  const handleSendOtp = () => {
-    if (!phoneValue || phoneValue.length < 10) {
-      toast.error('Please enter a valid 10-digit Indian phone number first');
-      return;
-    }
-    toast.success('OTP sent to ' + phoneValue + ' (Use test OTP: 123456)');
-    setOtpStep(true);
-  };
-
-  const handleVerifyOtp = () => {
-    if (otpCode === '123456' || otpCode.length === 6) {
-      setOtpVerified(true);
-      setOtpStep(false);
-      toast.success('Phone number verified successfully!');
-    } else {
-      toast.error('Invalid OTP. Please try 123456');
-    }
-  };
 
   const onSubmit = async (data) => {
     if (!data.acceptTerms) {
@@ -161,7 +137,7 @@ export const Register = () => {
               />
             </div>
             {errors.name && (
-              <span className="text-[10px] text-red-400 block">{errors.name.message}</span>
+              <span className="field-error">{errors.name.message}</span>
             )}
           </div>
 
@@ -184,7 +160,7 @@ export const Register = () => {
               />
             </div>
             {errors.email && (
-              <span className="text-[10px] text-red-400 block">{errors.email.message}</span>
+              <span className="field-error">{errors.email.message}</span>
             )}
           </div>
 
@@ -223,66 +199,27 @@ export const Register = () => {
               </div>
             )}
             {errors.password && (
-              <span className="text-[10px] text-red-400 block">{errors.password.message}</span>
+              <span className="field-error">{errors.password.message}</span>
             )}
           </div>
 
-          {/* Phone Number with OTP Simulation */}
+          {/* Phone Number. There is no SMS verification yet, so this is a
+              plain contact field: the old OTP step was a simulation that
+              accepted any 6 digits and marked the number "Verified",
+              which was misleading. Do not re-add it without a real
+              server-side OTP provider. */}
           <div className="space-y-1.5">
-            <div className="flex justify-between items-center text-xs">
-              <label className="font-semibold text-slate-300">Indian Mobile Number (+91)</label>
-              {otpVerified && (
-                <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
-                  <Check className="w-3 h-3" /> Verified
-                </span>
-              )}
+            <label className="text-xs font-semibold text-slate-300">Indian Mobile Number (+91)</label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-3.5 w-4 h-4 text-slate-500" />
+              <input
+                type="tel"
+                placeholder="+91 9876543210"
+                className="glass-input pl-10 text-xs"
+                {...register('phone')}
+              />
             </div>
-
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Phone className="absolute left-3 top-3.5 w-4 h-4 text-slate-500" />
-                <input
-                  type="tel"
-                  placeholder="+91 9876543210"
-                  disabled={otpVerified}
-                  className="glass-input pl-10 text-xs"
-                  {...register('phone')}
-                />
-              </div>
-              {!otpVerified && (
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  className="px-3 py-2 bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 text-purple-300 text-xs font-bold rounded-xl shrink-0 transition-colors"
-                >
-                  Verify OTP
-                </button>
-              )}
-            </div>
-
-            {/* OTP Entry Field */}
-            {otpStep && !otpVerified && (
-              <div className="p-3 bg-purple-950/40 rounded-xl border border-purple-500/30 space-y-2 text-xs">
-                <span className="text-slate-300 font-medium">Enter 6-digit OTP sent via SMS:</span>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    maxLength={6}
-                    placeholder="123456"
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value)}
-                    className="glass-input text-center font-mono tracking-widest text-sm py-1.5"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleVerifyOtp}
-                    className="btn-primary py-1.5 px-4 text-xs font-bold shrink-0"
-                  >
-                    Confirm
-                  </button>
-                </div>
-              </div>
-            )}
+            <p className="text-[10px] text-slate-500">Used so guardians can reach you. Phone numbers are not verified yet.</p>
           </div>
 
           {/* Role Selection */}

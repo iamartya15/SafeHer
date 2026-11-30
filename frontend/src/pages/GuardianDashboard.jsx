@@ -602,16 +602,16 @@ export const GuardianDashboard = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className={`text-[8px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded ${
+                      <span className={`badge ${
                         g.status === 'pending'
-                          ? 'bg-yellow-500/10 text-yellow-400'
+                          ? 'badge-warning'
                           : g.status === 'rejected'
-                          ? 'bg-red-500/10 text-red-400'
+                          ? 'badge-danger'
                           : g.status === 'cancelled'
-                          ? 'bg-slate-500/10 text-slate-400'
-                          : 'bg-emerald-500/10 text-emerald-400'
+                          ? 'badge-neutral'
+                          : 'badge-success'
                       }`}>
-                        {g.status}
+                        {g.status.charAt(0).toUpperCase() + g.status.slice(1)}
                       </span>
                       
                       <button

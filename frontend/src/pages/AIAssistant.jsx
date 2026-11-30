@@ -226,6 +226,11 @@ export const AIAssistant = () => {
       {/* Main Chat Area */}
       <div className="flex-1 glass-card rounded-2xl border border-white/5 overflow-hidden flex flex-col relative bg-slate-900/30">
         
+        {/* Honest scope disclaimer: always visible, not dismissible. */}
+        <div className="alert-info border-x-0 border-t-0 rounded-none px-4 py-2 text-[11px]" role="note">
+          <span>SafeHer AI gives safety information only. It is not an emergency service and cannot contact police or guardians for you. In an emergency, call <a href="tel:112" className="font-bold underline">112</a>.</span>
+        </div>
+
         {/* Status Banner if Location Enabled */}
         {isLocationEnabled && locationDetails && (
           <div className="bg-purple-900/20 border-b border-purple-500/20 px-4 py-2 flex items-center justify-between">

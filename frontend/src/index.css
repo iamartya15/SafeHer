@@ -32,6 +32,15 @@
   --hover-bg:       rgba(255, 255, 255, 0.06);
   --badge-bg:       rgba(31, 41, 55, 0.8);
   --focus-ring-offset: #0B0F19;
+  /* SafeHer 2.0 semantic tokens */
+  --brand:          #d946ef;
+  --brand-strong:   #c026d3;
+  --danger:         #dc2626;
+  --danger-strong:  #b91c1c;
+  --success:        #34d399;
+  --warning:        #fbbf24;
+  --info:           #38bdf8;
+  --focus:          #a855f7;
 }
 
 [data-theme="light"] {
@@ -57,6 +66,15 @@
   --hover-bg:       rgba(0, 0, 0, 0.04);
   --badge-bg:       #f1f5f9;
   --focus-ring-offset: #f8fafc;
+  /* SafeHer 2.0 semantic tokens */
+  --brand:          #c026d3;
+  --brand-strong:   #a21caf;
+  --danger:         #dc2626;
+  --danger-strong:  #b91c1c;
+  --success:        #059669;
+  --warning:        #d97706;
+  --info:           #0284c7;
+  --focus:          #9333ea;
 }
 
 @layer base {
@@ -156,6 +174,62 @@
   .sos-ring {
     @apply absolute -inset-2 rounded-full bg-red-600/30 animate-ping-slow;
   }
+
+  /* ═══ SafeHer 2.0 design system additions ═══════════════════════
+     Shared, semantic building blocks. Prefer these over one-off
+     utility piles so pages stay consistent. Emergency red is
+     reserved for .btn-emergency and danger states only. */
+
+  /* Large primary emergency action: minimum 52px tall, bold, one
+     clear verb. Use for Call 112 / Get Help style actions. */
+  .btn-emergency {
+    @apply inline-flex items-center justify-center gap-2 text-white font-extrabold text-base px-6 rounded-2xl shadow-lg active:scale-[0.99] transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none;
+    min-height: 52px;
+    background-image: linear-gradient(to right, var(--danger), #e11d48);
+  }
+  .btn-emergency:hover { filter: brightness(1.1); }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 font-semibold px-4 py-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:pointer-events-none;
+    color: var(--text-secondary);
+    min-height: 44px;
+  }
+  .btn-ghost:hover { background: var(--hover-bg); color: var(--text-primary); }
+
+  /* Solid surface card (non-glass) for content that must stay
+     readable in bright light. */
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--card-shadow);
+    @apply rounded-2xl;
+  }
+
+  /* Status alerts: always pair colour with text, never colour alone. */
+  .alert {
+    @apply flex items-start gap-3 rounded-xl px-4 py-3 text-sm font-medium border;
+  }
+  .alert-success { background: rgba(52, 211, 153, 0.10); border-color: rgba(52, 211, 153, 0.35); color: var(--success); }
+  .alert-warning { background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.35); color: var(--warning); }
+  .alert-danger  { background: rgba(220, 38, 38, 0.10);  border-color: rgba(220, 38, 38, 0.40);  color: #f87171; }
+  .alert-info    { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.35); color: var(--info); }
+  [data-theme="light"] .alert-danger { color: #b91c1c; }
+
+  /* Status badges */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border;
+  }
+  .badge-success { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.35); color: var(--success); }
+  .badge-warning { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.35); color: var(--warning); }
+  .badge-danger  { background: rgba(220, 38, 38, 0.12);  border-color: rgba(220, 38, 38, 0.40);  color: #f87171; }
+  .badge-neutral { background: var(--badge-bg); border-color: var(--border-color); color: var(--text-secondary); }
+  [data-theme="light"] .badge-danger { color: #b91c1c; }
+
+  /* Form text roles */
+  .field-label { @apply block text-xs font-semibold mb-1.5; color: var(--text-secondary); }
+  .field-error { @apply block text-xs font-medium mt-1; color: #f87171; }
+  [data-theme="light"] .field-error { color: #b91c1c; }
+  .field-hint  { @apply block text-[11px] mt-1; color: var(--text-muted); }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -345,6 +419,10 @@ body.drawer-open { overflow: hidden; }
 .sos-live-dot { animation: sosLiveDot 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .sos-ripple, .sos-live-dot { animation: none; }
+  /* SafeHer 2.0: honour reduced motion globally, not just for SOS. */
+  html { scroll-behavior: auto; }
+  .fade-in, .animate-ping-slow, .sos-success-pop, .theme-icon-enter { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 
 /* ─── Theme toggle animation ──────────────────────────────────────── */

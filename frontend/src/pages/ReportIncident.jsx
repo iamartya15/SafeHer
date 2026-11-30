@@ -144,7 +144,7 @@ export const ReportIncident = () => {
             
             {/* Category Select */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Incident Category</label>
+              <label className="field-label">Incident Category</label>
               <select
                 className="glass-input text-xs"
                 {...register('category', { required: true })}
@@ -160,7 +160,7 @@ export const ReportIncident = () => {
 
             {/* Description */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Detailed Description</label>
+              <label className="field-label">Detailed Description</label>
               <textarea
                 rows={4}
                 placeholder="Please describe what happened, crowd conditions, or hazard levels..."
@@ -174,7 +174,7 @@ export const ReportIncident = () => {
 
             {/* Address */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Geographic Address</label>
+              <label className="field-label">Geographic Address</label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-500" />
                 <input
