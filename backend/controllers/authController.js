@@ -21,6 +21,35 @@ const generateTokens = (id) => {
   return { accessToken, refreshToken };
 };
 
+
+// Refresh-cookie options, defined once so login/register/refresh/Google
+// and logout always set and clear the cookie with identical attributes
+// (a mismatched clear can leave a stale cookie behind).
+//
+// Default (same-site API, e.g. api.safeher.live): SameSite=Strict.
+// Cross-site API (frontend and backend on different sites, e.g.
+// safeher.live + *.onrender.com): Strict cookies are never sent by the
+// browser on cross-site requests, so refresh cannot work. Setting
+// COOKIE_CROSS_SITE=true switches to SameSite=None + Secure, and the
+// Origin-check middleware in server.js provides CSRF protection for
+// state-changing requests in that mode.
+const clearRefreshCookie = (res) => {
+  const o = refreshCookieOptions();
+  delete o.maxAge;
+  res.clearCookie('refreshToken', o);
+};
+
+const refreshCookieOptions = () => {
+  const crossSite = process.env.COOKIE_CROSS_SITE === 'true';
+  const isProd = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: isProd || crossSite,
+    sameSite: crossSite ? 'none' : isProd ? 'strict' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+  };
+};
+
 /**
  * Register User
  */
@@ -55,17 +84,11 @@ const register = async (req, res, next) => {
     await user.save();
 
     // Set refresh token in cookie
-    res.cookie('refreshToken', tokens.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000
-    });
+    res.cookie('refreshToken', tokens.refreshToken, refreshCookieOptions());
 
     authLogger.info(`User registered successfully: ${user.email} with roles ${user.roles.join(', ')}`);
     return sendSuccess(res, 'Registration successful! Welcome to SafeHer AI.', {
       accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
       user: {
         id: user._id,
         name: user.name,
@@ -159,17 +182,11 @@ const login = async (req, res, next) => {
     await user.save();
 
     // Set refresh token in cookie
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-    });
+    res.cookie('refreshToken', refreshToken, refreshCookieOptions());
 
     authLogger.info(`User logged in successfully: ${user.email}`);
     return sendSuccess(res, 'Login successful', {
       accessToken,
-      refreshToken, 
       user: {
         id: user._id,
         name: user.name,
@@ -199,7 +216,7 @@ const refreshToken = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
-    const user = await User.findById(decoded.id);
+    const user = await User.findById(decoded.id).select('+refreshToken');
 
     if (!user || user.refreshToken !== token) {
       authLogger.warn(`Token refresh failed: Invalid refresh token provided`);
@@ -210,17 +227,11 @@ const refreshToken = async (req, res, next) => {
     user.refreshToken = tokens.refreshToken;
     await user.save();
 
-    res.cookie('refreshToken', tokens.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000
-    });
+    res.cookie('refreshToken', tokens.refreshToken, refreshCookieOptions());
 
     authLogger.info(`Token refreshed successfully for user ID: ${user._id}`);
     return sendSuccess(res, 'Token refreshed successfully', {
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken
+      accessToken: tokens.accessToken
     });
   } catch (error) {
     authLogger.error(`Token refresh error: ${error.message}`);
@@ -242,7 +253,7 @@ const logout = async (req, res, next) => {
       }
     }
 
-    res.clearCookie('refreshToken');
+    clearRefreshCookie(res);
     res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (error) {
     next(error);
@@ -512,17 +523,11 @@ const googleLogin = async (req, res, next) => {
       throw dbError;
     }
 
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000
-    });
+    res.cookie('refreshToken', refreshToken, refreshCookieOptions());
 
     return res.status(200).json({
       success: true,
       accessToken,
-      refreshToken,
       user: {
         id: user._id,
         name: user.name,

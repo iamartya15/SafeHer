@@ -23,6 +23,7 @@ import { getAvatarSrc } from '../utils/avatar';
 import { formatDate, formatTime } from '../utils/dateFormatter';
 import { useNotifications } from '../context/NotificationContext';
 import HoldForHelp from '../components/HoldForHelp';
+import { readBatteryLevel } from '../utils/mediaCapture';
 
 export const Dashboard = () => {
   const { user } = useAuth();
@@ -89,7 +90,7 @@ export const Dashboard = () => {
     loadData();
   }, []);
 
-  const handleTriggerSOS = async (alertType = 'unsafe') => {
+  const handleTriggerSOS = async (alertType = 'unsafe', media = {}) => {
     if (!latitude || !longitude) {
       toast.error('Location is required to trigger SOS. Please enable GPS permissions.');
       return;
@@ -102,18 +103,17 @@ export const Dashboard = () => {
 
     const loadToast = toast.loading('Sending emergency SOS alerts...');
     try {
-      // Grab battery level if browser supports battery API
-      let batteryLevel = 100;
-      if (navigator.getBattery) {
-        const battery = await navigator.getBattery();
-        batteryLevel = Math.round(battery.level * 100);
-      }
+      // Battery only when the browser actually reports it (null on
+      // iPhone Safari) — the field is then omitted, never faked.
+      const batteryLevel = await readBatteryLevel();
 
       const res = await sosService.triggerSOS({
         latitude,
         longitude,
         alertType,
-        batteryLevel,
+        ...(batteryLevel !== null ? { batteryLevel } : {}),
+        ...(media.photoData ? { photoData: media.photoData } : {}),
+        ...(media.videoData ? { videoData: media.videoData } : {}),
         browserInfo: {
           userAgent: navigator.userAgent,
           platform: navigator.platform,
@@ -157,9 +157,9 @@ export const Dashboard = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
-            Welcome back, <span className="bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent">{user?.name}</span>
+            {(() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })()}, <span className="bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent">{user?.name}</span>
           </h1>
-          <p className="text-slate-400 text-xs mt-1">Your personal safety shield is fully active.</p>
+          <p className="text-slate-400 text-xs mt-1">Your SOS, contacts and location.</p>
         </div>
         
         {/* Active SOS Panel */}
@@ -171,15 +171,7 @@ export const Dashboard = () => {
             <ShieldAlert className="w-5 h-5" />
             <span>Active SOS: Click to Resolve</span>
           </button>
-        ) : (
-          <a
-            href="#hold-sos"
-            className="flex items-center gap-2 px-6 py-3 rounded-xl border border-red-500 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold shadow-lg shadow-red-500/30 active:scale-95 transition-all text-sm group"
-          >
-            <ShieldAlert className="w-5 h-5 group-hover:scale-110 transition-transform" />
-            <span>TRIGGER SOS EMERGENCY</span>
-          </a>
-        )}
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -250,10 +242,10 @@ export const Dashboard = () => {
               <div className="mt-4">
                 <Link
                   to="/map"
-                  className="w-full btn-secondary text-xs py-2 flex items-center justify-center gap-1.5"
+                  className="w-full btn-secondary text-xs py-2.5 flex items-center justify-center gap-1.5"
                 >
-                  <Compass className="w-3.5 h-3.5" />
-                  <span>Open Maps Navigation</span>
+                  <Compass className="w-4 h-4" />
+                  <span>Open Map</span>
                 </Link>
               </div>
             </div>
@@ -261,8 +253,8 @@ export const Dashboard = () => {
             {/* Safety Overview Status Widget */}
             <div className="glass-card rounded-2xl p-6 border border-white/5 flex flex-col justify-between">
               <div>
-                <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">Shield Status</span>
-                <h3 className="text-lg font-bold text-white">Safety Overview</h3>
+                <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">Trusted Contacts</span>
+                <h3 className="text-lg font-bold text-white">Who gets your SOS</h3>
               </div>
 
               <div className="mt-4 p-4 rounded-xl bg-purple-500/5 border border-purple-500/10 flex items-center gap-4">
@@ -270,25 +262,15 @@ export const Dashboard = () => {
                   <Activity className="w-5 h-5 animate-pulse" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-white">SafeHer Active Shield</h4>
+                  <h4 className="text-xs font-bold text-white">Your safety setup</h4>
                   <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
-                    Guardians linked and Gemini safety advisor models primed to generate guides.
+                    {guardiansCount > 0
+                      ? `${guardiansCount} trusted contact${guardiansCount === 1 ? '' : 's'} will get your SOS alert.`
+                      : 'No trusted contacts yet. Add one so someone gets your SOS.'}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 text-center">
-                <div className="bg-slate-950/40 p-2.5 rounded-lg border border-white/5">
-                  <span className="text-[9px] text-slate-500 uppercase tracking-wider block">Reports Nearby</span>
-                  <span className="text-sm font-bold text-white">{incidents.length}</span>
-                </div>
-                <div className="bg-slate-950/40 p-2.5 rounded-lg border border-white/5">
-                  <span className="text-[9px] text-slate-500 uppercase tracking-wider block">Active Alerts</span>
-                  <span className={`text-sm font-bold ${activeSos ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
-                    {activeSos ? '1 Active SOS' : '0 Active Alerts'}
-                  </span>
-                </div>
-              </div>
             </div>
 
           </div>
@@ -297,19 +279,12 @@ export const Dashboard = () => {
           <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4">
             <h3 className="text-base font-bold text-white">Quick Actions</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <a
-                href="#hold-sos"
-                className="p-4 rounded-xl bg-red-950/20 border border-red-500/10 hover:border-red-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
-              >
-                <div className="p-2.5 bg-red-500/10 rounded-lg text-red-400 group-hover:scale-105 transition-transform"><ShieldAlert className="w-5 h-5" /></div>
-                <span className="text-[11px] font-bold text-slate-200">SOS Alert</span>
-              </a>
 
               <Link
                 to="/report-incident"
                 className="p-4 rounded-xl bg-purple-950/10 border border-purple-500/10 hover:border-purple-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
               >
-                <div className="p-2.5 bg-purple-500/10 rounded-lg text-purple-400 group-hover:scale-105 transition-transform"><PlusCircle className="w-5 h-5" /></div>
+                <div className="p-2.5 bg-purple-500/10 rounded-lg text-purple-400 group-hover:scale-105 transition-transform"><PlusCircle className="w-6 h-6" /></div>
                 <span className="text-[11px] font-bold text-slate-200">Report Incident</span>
               </Link>
 
@@ -317,7 +292,7 @@ export const Dashboard = () => {
                 to="/nearby"
                 className="p-4 rounded-xl bg-blue-950/10 border border-blue-500/10 hover:border-blue-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
               >
-                <div className="p-2.5 bg-blue-500/10 rounded-lg text-blue-400 group-hover:scale-105 transition-transform"><MapPin className="w-5 h-5" /></div>
+                <div className="p-2.5 bg-blue-500/10 rounded-lg text-blue-400 group-hover:scale-105 transition-transform"><MapPin className="w-6 h-6" /></div>
                 <span className="text-[11px] font-bold text-slate-200">Safe Places</span>
               </Link>
 
@@ -325,8 +300,16 @@ export const Dashboard = () => {
                 to="/ai"
                 className="p-4 rounded-xl bg-fuchsia-950/10 border border-fuchsia-500/10 hover:border-fuchsia-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
               >
-                <div className="p-2.5 bg-fuchsia-500/10 rounded-lg text-fuchsia-400 group-hover:scale-105 transition-transform"><HelpCircle className="w-5 h-5" /></div>
+                <div className="p-2.5 bg-fuchsia-500/10 rounded-lg text-fuchsia-400 group-hover:scale-105 transition-transform"><HelpCircle className="w-6 h-6" /></div>
                 <span className="text-[11px] font-bold text-slate-200">AI Safety Bot</span>
+              </Link>
+
+              <Link
+                to="/map"
+                className="p-4 rounded-xl bg-emerald-950/10 border border-emerald-500/10 hover:border-emerald-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
+              >
+                <div className="p-2.5 bg-emerald-500/10 rounded-lg text-emerald-400 group-hover:scale-105 transition-transform"><Compass className="w-6 h-6" /></div>
+                <span className="text-[11px] font-bold text-slate-200">Safety Map</span>
               </Link>
             </div>
           </div>
@@ -334,7 +317,7 @@ export const Dashboard = () => {
           {/* Recent Reports Map Panel */}
           <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4">
             <div className="flex justify-between items-center">
-              <h3 className="text-base font-bold text-white">Recent SafeHer Community Reports</h3>
+              <h3 className="text-base font-bold text-white">Recent Reports</h3>
               <Link to="/map" className="text-xs text-purple-400 hover:underline flex items-center gap-1">
                 <span>View Full Map</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -449,10 +432,12 @@ export const Dashboard = () => {
                       </div>
                       <div>
                         <span className="text-[10px] font-bold text-white block">SOS Alert Triggered</span>
-                        <div className="flex items-center gap-1 text-[9px] text-slate-400 mt-0.5">
-                          <Battery className="w-3 h-3 text-emerald-400" />
-                          <span>{log.batteryLevel}% battery</span>
-                        </div>
+                        {typeof log.batteryLevel === 'number' && (
+                          <div className="flex items-center gap-1 text-[9px] text-slate-400 mt-0.5">
+                            <Battery className="w-3 h-3 text-emerald-400" />
+                            <span>{log.batteryLevel}% battery</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="text-right">

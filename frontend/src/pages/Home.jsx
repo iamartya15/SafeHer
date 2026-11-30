@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { 
-  Shield, ChevronRight, Zap, Newspaper, TrendingUp, PhoneCall, 
-  ArrowRight, ExternalLink, ShieldCheck, Heart, User, AlertTriangle 
+import {
+  Shield, ChevronRight, ChevronDown, Zap, Newspaper, TrendingUp, PhoneCall,
+  ArrowRight, ExternalLink, ShieldCheck, Heart, User, AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../context/i18nContext';
@@ -25,6 +25,24 @@ export const Home = () => {
   const [newsPage, setNewsPage] = useState(1);
   const [hasMoreNews, setHasMoreNews] = useState(true);
   const [isLiveNewsApi, setIsLiveNewsApi] = useState(false);
+  const [openFaq, setOpenFaq] = useState(null);
+
+  // Light scroll-reveal: fade sections up as they enter the viewport.
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+      }),
+      { threshold: 0.08 }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
   const fetchNews = async (cat, page) => {
     setNewsLoading(true);
@@ -68,8 +86,15 @@ export const Home = () => {
     <div className="min-h-screen overflow-x-hidden">
       
       {/* 1. HERO SECTION */}
-      <section className="relative pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto flex flex-col items-center text-center">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] md:w-[700px] h-[400px] md:h-[700px] bg-purple-600/10 rounded-full blur-3xl -z-10" />
+      <section className="reveal relative pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto flex flex-col items-center text-center">
+        {/* Decorative backdrop photo (city street at dusk) — illustrative only */}
+        <img
+          src="/images/hero-street.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover opacity-[0.14] -z-10 rounded-[2.5rem] pointer-events-none"
+        />
+        <div className="hero-glow absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] md:w-[700px] h-[400px] md:h-[700px] bg-purple-600/10 rounded-full blur-3xl -z-10" />
         
         <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6 max-w-4xl z-10">
           <motion.div variants={itemVariants} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
@@ -88,8 +113,8 @@ export const Home = () => {
           </motion.p>
 
           <motion.div variants={itemVariants} className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link to="/guest-sos" className="btn-primary bg-red-600 hover:bg-red-500 border-red-400 text-white font-extrabold flex items-center gap-2 group py-3.5 px-8 text-base shadow-xl shadow-red-950/40">
-              <PhoneCall className="w-5 h-5" />
+            <Link to="/guest-sos" className="sos-pulse btn-primary bg-red-600 hover:bg-red-500 border-red-400 text-white font-extrabold flex items-center gap-2 group py-3.5 px-8 text-base shadow-xl shadow-red-950/40">
+              <PhoneCall className="w-6 h-6" />
               <span>{t('btnGuestSosNow')}</span>
             </Link>
 
@@ -105,30 +130,45 @@ export const Home = () => {
               </Link>
             )}
           </motion.div>
+
+          {/* Helpline strip: big tappable call chips */}
+          <motion.div variants={itemVariants} className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-2xl mx-auto">
+            {[
+              { number: '112', label: 'Emergency' },
+              { number: '1091', label: 'Women Helpline' },
+              { number: '181', label: 'Women Helpline' },
+              { number: '1098', label: 'Child Helpline' }
+            ].map((h) => (
+              <a
+                key={h.number}
+                href={`tel:${h.number}`}
+                className="card-lift glass-card rounded-2xl px-4 py-3.5 border border-red-500/20 bg-red-500/5 flex items-center justify-center gap-2.5 min-h-[60px]"
+              >
+                <PhoneCall className="w-6 h-6 text-red-400 shrink-0" />
+                <span className="text-left leading-tight">
+                  <span className="block text-lg font-black text-white">{h.number}</span>
+                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide">{h.label}</span>
+                </span>
+              </a>
+            ))}
+          </motion.div>
         </motion.div>
       </section>
 
       {/* 2. PLATFORM STATS VS GOVERNMENT STATS */}
-      <section className="pb-16 px-4 max-w-7xl mx-auto relative z-10">
-        <div className="text-center mb-6">
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-            SafeHer Web Platform Operational Metrics
-          </span>
-        </div>
-
+      <section className="reveal pb-16 px-4 max-w-7xl mx-auto relative z-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
           {[
-            { value: '24 / 7', label: 'Guest Emergency Access', desc: 'Instant 112 & SMS dispatch' },
-            { value: '100%', label: 'Public Directory Coverage', desc: 'Verified 8+ national helplines' },
-            { value: '< 2 sec', label: 'GPS Location Acquisition', desc: 'Browser Geolocation API' },
-            { value: 'Verified', label: 'Government Data Aggregation', desc: 'NCRB, NCW & MHA records' }
+            { value: '24 / 7', label: 'Guest Emergency Access' },
+            { value: '8+', label: 'National Helplines Listed' },
+            { value: 'Live', label: 'GPS Location Sharing' },
+            { value: 'Official', label: 'Government Statistics' }
           ].map((stat, i) => (
-            <div key={i} className="glass-card rounded-2xl p-6 text-center border border-white/5 shadow-xl relative overflow-hidden group hover:border-purple-500/30 transition-colors">
+            <div key={i} className="card-lift glass-card rounded-2xl p-6 text-center border border-white/5 shadow-xl relative overflow-hidden group hover:border-purple-500/30 transition-colors">
               <h3 className="text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent">
                 {stat.value}
               </h3>
               <p className="text-xs font-bold text-white mt-1.5">{stat.label}</p>
-              <p className="text-[10px] text-slate-400 mt-1">{stat.desc}</p>
             </div>
           ))}
         </div>
@@ -141,22 +181,34 @@ export const Home = () => {
       <AppDownloadBadges />
 
       {/* 5. COMMUNITY EXAMPLES & TESTIMONIALS */}
-      <section className="py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12 relative">
+      <section className="reveal py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12 relative">
          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-500/5 rounded-full blur-3xl -z-10" />
-         
+
          <div className="flex flex-col items-center text-center space-y-3">
             <div className="inline-flex items-center gap-2 text-indigo-400 font-bold uppercase tracking-wider text-xs">
               <Heart className="w-4 h-4" /> Community Scenarios
             </div>
             <h2 className="text-3xl md:text-4xl font-extrabold text-white">How Women Use SafeHer</h2>
             <p className="text-sm text-slate-400 max-w-2xl">
-              Representative community safety workflows demonstrating Guest SOS, Safe Places map, and emergency hotline features.
+              Example stories of using Guest SOS, Safe Places, and helplines.
             </p>
          </div>
 
+         <figure className="rounded-3xl overflow-hidden border border-white/5">
+           <img
+             src="/images/street-people.jpg"
+             alt="People walking on a city street at dusk (illustrative photo)"
+             loading="lazy"
+             className="w-full h-48 md:h-64 object-cover"
+           />
+           <figcaption className="text-[10px] text-slate-500 px-4 py-2 bg-slate-900/60 text-left">
+             Illustrative photo — not a SafeHer location.
+           </figcaption>
+         </figure>
+
          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {SUCCESS_STORIES.map((story, i) => (
-              <div key={i} className="glass-card rounded-3xl p-8 border border-white/5 hover:border-indigo-500/20 transition-all flex flex-col justify-between h-full relative group">
+              <div key={i} className="card-lift glass-card rounded-3xl p-8 border border-white/5 hover:border-indigo-500/20 transition-all flex flex-col justify-between h-full relative group">
                  <div className="absolute top-0 right-8 w-12 h-1 bg-indigo-500/50 rounded-b-md group-hover:bg-indigo-400 transition-colors" />
                  <p className="text-sm text-slate-300 italic leading-relaxed mb-6 flex-1 relative z-10">"{story.story}"</p>
                  <div className="flex items-center gap-3">
@@ -174,7 +226,7 @@ export const Home = () => {
       </section>
 
       {/* 6. LATEST NEWS & GOVERNMENT ADVISORIES */}
-      <section id="news" className="py-20 px-4 md:px-8 bg-slate-900/50 border-y border-white/5">
+      <section id="news" className="reveal py-20 px-4 md:px-8 bg-slate-900/50 border-y border-white/5">
         <div className="max-w-7xl mx-auto space-y-10">
           
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -252,7 +304,7 @@ export const Home = () => {
       </section>
 
       {/* 7. OFFICIAL GOVERNMENT STATISTICS */}
-      <section className="py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
+      <section className="reveal py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
         <div className="flex flex-col items-center text-center space-y-3">
           <div className="inline-flex items-center gap-2 text-indigo-400 font-bold uppercase tracking-wider text-xs">
             <TrendingUp className="w-4 h-4" /> Official Public Data
@@ -285,7 +337,7 @@ export const Home = () => {
       </section>
 
       {/* 8. EMERGENCY GUIDANCE & DIRECTORY */}
-      <section className="py-20 px-4 md:px-8 bg-gradient-to-r from-red-950/20 to-transparent border-y border-red-500/10">
+      <section className="reveal py-20 px-4 md:px-8 bg-gradient-to-r from-red-950/20 to-transparent border-y border-red-500/10">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div className="space-y-8">
             <div className="space-y-3">
@@ -312,9 +364,9 @@ export const Home = () => {
              <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center border border-green-500/20 mb-6">
                 <ShieldCheck className="w-10 h-10 text-green-400" />
              </div>
-             <h3 className="text-2xl font-bold text-white mb-4">Immediate Zero FIR Protection</h3>
+             <h3 className="text-2xl font-bold text-white mb-4">Zero FIR: Any Police Station</h3>
              <p className="text-slate-400 text-sm leading-relaxed max-w-md mb-8">
-               Did you know a Zero FIR can be filed at ANY police station in India regardless of jurisdiction? Learn your legal rights under Indian law.
+               A Zero FIR can be filed at ANY police station in India, whatever the jurisdiction.
              </p>
              <Link to="/awareness" className="text-sm font-bold uppercase tracking-widest text-green-400 hover:text-green-300 flex items-center gap-2">
                Learn Legal Rights <ArrowRight className="w-4 h-4" />
@@ -323,15 +375,43 @@ export const Home = () => {
         </div>
       </section>
 
+      {/* 8.5 FAQ — tap to open, one-line honest answers */}
+      <section className="reveal py-20 px-4 md:px-8 max-w-3xl mx-auto space-y-8">
+        <h2 className="text-3xl md:text-4xl font-extrabold text-white text-center">Common Questions</h2>
+        <div className="space-y-3">
+          {[
+            { q: 'Do I need an account to get help?', a: 'No. Guest SOS works without an account — call 112 or share your location.' },
+            { q: 'What happens when I send an SOS?', a: 'Your approved trusted contacts are alerted in SafeHer, with your location.' },
+            { q: 'Does SafeHer call the police for me?', a: 'No. SafeHer cannot call police or an ambulance. In an emergency, call 112.' },
+            { q: 'Are the safe places verified?', a: 'No. Places come from OpenStreetMap data and are not verified by SafeHer.' },
+            { q: 'Do I need to download an app?', a: 'No. SafeHer runs in your phone browser — no download needed.' }
+          ].map((item, i) => (
+            <div key={i} className="glass-card rounded-2xl border border-white/5 overflow-hidden">
+              <button
+                onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                aria-expanded={openFaq === i}
+                className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left min-h-[56px]"
+              >
+                <span className="text-sm font-bold text-white">{item.q}</span>
+                <ChevronDown className={`w-5 h-5 shrink-0 text-fuchsia-400 transition-transform ${openFaq === i ? 'rotate-180' : ''}`} />
+              </button>
+              {openFaq === i && (
+                <p className="px-5 pb-4 text-sm text-slate-400 leading-relaxed">{item.a}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* 9. UPCOMING FEATURES ROADMAP (v2.0) */}
-      <section className="py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
+      <section className="reveal py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold uppercase tracking-wider">
             Engineering Roadmap
           </div>
           <h2 className="text-3xl md:text-4xl font-extrabold text-white">Coming Soon in v2.0</h2>
           <p className="text-sm text-slate-400 leading-relaxed">
-            The features below represent hardware and deep AI integrations currently under development for version 2.0 release.
+            Under development. Not available yet.
           </p>
         </div>
         

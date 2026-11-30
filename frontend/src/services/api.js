@@ -7,6 +7,9 @@ const getBaseUrl = () => {
 const api = axios.create({
   baseURL: getBaseUrl(),
   withCredentials: true,
+  // A hung request (e.g. cold-starting backend) must never freeze the app
+  // on a loading screen forever; 30s is generous for a cold start.
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -92,12 +95,12 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const storedRefreshToken = localStorage.getItem('refreshToken');
-        
-        // Post request to refresh access token
+        // Refresh with the HttpOnly cookie only. Refresh tokens are
+        // never kept in localStorage (older builds did; see the purge
+        // on success below).
         const res = await axios.post(
           `${getBaseUrl()}/auth/refresh-token`,
-          { refreshToken: storedRefreshToken },
+          {},
           { withCredentials: true }
         );
 
@@ -105,14 +108,10 @@ api.interceptors.response.use(
         const dataPayload = resData.data;
         const success = resData.success;
         const accessToken = resData.accessToken || (dataPayload && dataPayload.accessToken);
-        const refreshToken = resData.refreshToken || (dataPayload && dataPayload.refreshToken);
 
         if (success && accessToken) {
           localStorage.setItem('accessToken', accessToken);
-          
-          if (refreshToken) {
-            localStorage.setItem('refreshToken', refreshToken);
-          }
+          localStorage.removeItem('refreshToken'); // purge legacy copies
           
           api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
           originalRequest.headers['Authorization'] = `Bearer ${accessToken}`;

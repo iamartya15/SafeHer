@@ -83,9 +83,8 @@ export const Profile = () => {
       {/* Header */}
       <div>
         <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-          Account Settings
+          My Profile
         </h1>
-        <p className="text-slate-400 text-xs mt-1">Manage your handle, avatar photo, and contact information.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
@@ -157,7 +156,7 @@ export const Profile = () => {
             
             {/* Email (Readonly) */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500">Email Address (Cannot change)</label>
+              <label className="text-xs font-semibold text-slate-500">Email (cannot change)</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-3.5 w-4 h-4 text-slate-600" />
                 <input
@@ -212,7 +211,7 @@ export const Profile = () => {
                 />
                 <div>
                   <span className="font-bold text-white block">Also act as a Safety Guardian</span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">Enabling this grants access to the Guardian Command Center to protect others and receive emergency alerts.</span>
+                  <span className="text-[10px] text-slate-400 block mt-0.5">Opens the Guardian view. You receive SOS alerts.</span>
                 </div>
               </label>
             </div>
@@ -226,10 +225,10 @@ export const Profile = () => {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Saving Updates...</span>
+                  <span>Saving...</span>
                 </>
               ) : (
-                <span>Save Profile Changes</span>
+                <span>Save</span>
               )}
             </button>
           </form>

@@ -25,8 +25,26 @@ const sosAlertSchema = new mongoose.Schema(
       default: 'unsafe'
     },
     batteryLevel: {
+      // Only stored when the triggering device actually reported it
+      // (navigator.getBattery). Never defaulted or fabricated.
       type: Number,
-      default: 100
+      min: 0,
+      max: 100,
+      default: null
+    },
+    photoData: {
+      // Optional one-tap photo, stored as a data URI (image/jpeg|png|webp,
+      // base64). Decoded size is capped at 300 KB in the controller.
+      // Known limitation: media lives on the alert document, not in
+      // object storage — fine for one small attachment per alert.
+      type: String,
+      default: null
+    },
+    videoData: {
+      // Optional short clip, data URI (video/mp4|webm|quicktime, base64),
+      // decoded size capped at 5 MB in the controller.
+      type: String,
+      default: null
     },
     browserInfo: {
       userAgent: String,

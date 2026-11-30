@@ -186,7 +186,7 @@ export const AIAssistant = () => {
               <Sparkles className="w-3 h-3" /> Gemini Active
             </span>
           </h1>
-          <p className="text-slate-400 text-xs mt-1">Get instant, actionable safety advice in safety distress scenarios.</p>
+          <p className="text-slate-400 text-xs mt-1">Ask for safety advice.</p>
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto">
@@ -237,7 +237,7 @@ export const AIAssistant = () => {
             <div className="flex items-center gap-2 text-[11px] text-purple-300">
               <MapPin className="w-3 h-3" />
               <span className="truncate max-w-[200px] md:max-w-md">
-                Aware of your location: {locationDetails.city}, {locationDetails.state}
+                Location: {locationDetails.city}, {locationDetails.state}
               </span>
             </div>
             <button onClick={fetchLocationData} className="text-[10px] text-purple-400 hover:text-purple-300 underline">
@@ -247,7 +247,7 @@ export const AIAssistant = () => {
         )}
         {isLocationEnabled && geoStatus === 'Error' && (
           <div className="bg-red-900/20 border-b border-red-500/20 px-4 py-2 flex items-center justify-between text-[11px] text-red-300">
-            <span>Location access is disabled or unavailable. AI cannot use nearby context.</span>
+            <span>Location is off or unavailable.</span>
             <button onClick={fetchLocationData} className="underline hover:text-red-200">Retry</button>
           </div>
         )}
@@ -256,7 +256,7 @@ export const AIAssistant = () => {
         <div className="flex-1 p-4 md:p-6 overflow-y-auto space-y-4">
           {fetchingHistory ? (
             <div className="h-full flex items-center justify-center text-slate-500 text-xs">
-              <Loader2 className="w-5 h-5 animate-spin mr-1.5" /> Synchronizing chats logs...
+              <Loader2 className="w-5 h-5 animate-spin mr-1.5" /> Loading chats...
             </div>
           ) : messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto space-y-4">
@@ -264,9 +264,9 @@ export const AIAssistant = () => {
                 <Bot className="w-8 h-8" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">Location-Aware AI Companion</h3>
+                <h3 className="text-sm font-bold text-white">AI Safety Helper</h3>
                 <p className="text-xs text-slate-400 leading-relaxed mt-1">
-                  Enable location for intelligent nearby safety recommendations, or ask general safety advice.
+                  Ask a question, or turn on location for nearby help.
                 </p>
               </div>
               
@@ -314,7 +314,7 @@ export const AIAssistant = () => {
                   </div>
                   <div className="p-4 rounded-2xl rounded-tl-none bg-slate-900/80 border border-white/5 flex items-center gap-1 text-[11px] text-slate-400">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-500 mr-1" />
-                    <span>Analyzing situation...</span>
+                    <span>Thinking...</span>
                   </div>
                 </div>
               )}
@@ -336,16 +336,16 @@ export const AIAssistant = () => {
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              placeholder="Tell SafeHer AI what is happening..."
+              placeholder="What's happening?"
               disabled={loading || fetchingHistory}
               className="flex-1 glass-input text-xs py-3 pr-10 focus:ring-purple-500 focus:border-purple-500"
             />
             <button
               type="submit"
               disabled={loading || fetchingHistory || !inputMessage.trim()}
-              className="btn-primary py-3 px-4 flex items-center justify-center shrink-0"
+              className="btn-primary py-3 px-5 flex items-center justify-center shrink-0"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-5 h-5" />
             </button>
           </form>
         </div>

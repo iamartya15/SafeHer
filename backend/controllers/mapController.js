@@ -1,4 +1,5 @@
 const axios = require('axios');
+const placesProvider = require('../services/placesProvider');
 
 // Simple memory cache
 const cache = {
@@ -111,103 +112,42 @@ exports.getUsgsData = async (req, res, next) => {
  * @query bbox=minLon,minLat,maxLon,maxLat
  */
 exports.getSafePlaces = async (req, res, next) => {
+  const { bbox } = req.query;
   try {
-    const { bbox } = req.query;
     if (!bbox) return res.status(400).json({ success: false, message: 'bbox parameter required' });
+    try {
+      placesProvider.parseBbox(bbox);
+    } catch (validationErr) {
+      return res.status(400).json({ success: false, message: 'Invalid bbox: expected west,south,east,north' });
+    }
 
     const now = Date.now();
     if (cache.safePlaces[bbox] && now - cache.safePlaces[bbox].timestamp < CACHE_DURATIONS.safePlaces) {
-      return res.status(200).json({ success: true, cached: true, data: cache.safePlaces[bbox].data });
+      const hit = cache.safePlaces[bbox];
+      return res.status(200).json({ success: true, cached: true, provider: hit.provider, ...(hit.fallback ? { fallback: hit.fallback } : {}), data: hit.data });
     }
 
-    const [s, w, n, e] = bbox.split(',').map(Number);
-    // Overpass takes (south, west, north, east)
-    const overpassQuery = `
-      [out:json][timeout:25];
-      (
-        node["amenity"="police"](${s},${w},${n},${e});
-        node["amenity"="hospital"](${s},${w},${n},${e});
-        node["amenity"="pharmacy"](${s},${w},${n},${e});
-        node["amenity"="fire_station"](${s},${w},${n},${e});
-        node["amenity"="fuel"](${s},${w},${n},${e});
-      );
-      out body;
-    `;
+    // 2.1.1: provider abstraction (services/placesProvider.js). Geoapify
+    // is used only when GEOAPIFY_API_KEY is configured; otherwise the
+    // best-effort public Overpass mirrors answer. Response contract is
+    // unchanged: { success, cached, data: { elements } }.
+    const { data, provider, fallback } = await placesProvider.getSafePlaces(bbox);
 
-    // Overpass public servers are overloaded and rate-limit datacenter IPs
-    // unevenly: the main server takes ~30s or 502s, kumi/nchc stall, while
-    // the FR and CH mirrors answer in ~3s (all measured live). POST is
-    // rejected from servers, GET ?data= works. Race every mirror in
-    // parallel and take the first valid answer; fall back to two retries
-    // of the main server only if the whole race fails fast.
-    const encodedQuery = encodeURIComponent(overpassQuery);
-    const endpoints = [
-      'https://overpass.openstreetmap.fr/api/interpreter',
-      'https://overpass.osm.ch/api/interpreter',
-      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-      'https://overpass-api.de/api/interpreter',
-      'https://overpass.kumi.systems/api/interpreter'
-    ];
-    const fetchOne = (endpoint) => axios({
-      url: `${endpoint}?data=${encodedQuery}`,
-      method: 'GET',
-      timeout: 45000,
-      headers: { 'User-Agent': 'SafeHerAI/1.0 (amartyakushwaha30@gmail.com)' }
-    }).then((r) => {
-      if (!r.data || !Array.isArray(r.data.elements)) throw new Error(`Invalid Overpass response from ${endpoint}`);
-      return r.data;
-    });
-    // Some mirrors are regional extracts (osm.ch = Switzerland,
-    // openstreetmap.fr = France) and answer instantly with zero elements
-    // for an Indian bbox, so an empty result must not win the race: take
-    // the first NON-empty answer; only if every mirror answers empty is
-    // the area genuinely empty.
-    const raceNonEmpty = (eps) => new Promise((resolve, reject) => {
-      let settled = 0;
-      let emptyData = null;
-      const errs = [];
-      eps.forEach((ep) => {
-        fetchOne(ep).then((d) => {
-          if (d.elements.length > 0) return resolve(d);
-          emptyData = d;
-          if (++settled === eps.length) resolve(emptyData);
-        }).catch((e) => {
-          errs.push(e);
-          if (++settled === eps.length) {
-            if (emptyData) resolve(emptyData);
-            else reject(new Error(errs.map((x) => x.message).join(' | ')));
-          }
-        });
-      });
-    });
-    let data = null;
-    let lastErr = null;
-    try {
-      data = await raceNonEmpty(endpoints);
-    } catch (raceErr) {
-      lastErr = raceErr;
-      console.error('Overpass race failed on all mirrors:', raceErr.errors ? raceErr.errors.map((e) => e.message).join(' | ') : raceErr.message);
-      for (let attempt = 0; attempt < 2 && !data; attempt++) {
-        try {
-          data = await fetchOne('https://overpass-api.de/api/interpreter');
-        } catch (err) {
-          lastErr = err;
-          console.error(`Overpass primary retry ${attempt + 1} failed:`, err.message);
-          if (attempt < 1) await new Promise((res) => setTimeout(res, 2000));
-        }
-      }
+    // Never cache an empty result: a rate-limited or whitelisted mirror
+    // answering empty would otherwise poison the area for 30 minutes.
+    // (Geoapify's terms permit caching; Overpass has no such grant, and
+    // the same non-empty-only rule is applied to both for consistency.)
+    if (data && Array.isArray(data.elements) && data.elements.length > 0) {
+      cache.safePlaces[bbox] = { data, provider, fallback, timestamp: now };
     }
-    if (!data) throw lastErr || new Error('All Overpass endpoints failed');
-
-    cache.safePlaces[bbox] = { data, timestamp: now };
-    res.status(200).json({ success: true, cached: false, data });
+    res.status(200).json({ success: true, cached: false, provider, ...(fallback ? { fallback } : {}), data });
   } catch (error) {
-    console.error('Overpass Fetch Error:', error.message);
-    const { bbox } = req.query;
-    if (cache.safePlaces[bbox]) {
-      return res.status(200).json({ success: true, cached: true, stale: true, data: cache.safePlaces[bbox].data });
+    console.error('SafePlaces provider error:', error.message);
+    if (bbox && cache.safePlaces[bbox]) {
+      const staleHit = cache.safePlaces[bbox];
+      return res.status(200).json({ success: true, cached: true, stale: true, provider: staleHit.provider, data: staleHit.data });
     }
-    res.status(502).json({ success: false, message: 'Failed to fetch safe places from OSM' });
+    res.status(502).json({ success: false, message: 'Failed to fetch safe places' });
   }
 };
 

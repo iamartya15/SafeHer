@@ -141,11 +141,11 @@ export const Settings = () => {
       {/* Header */}
       <div className="page-header">
         <h1>Settings</h1>
-        <p>Manage your theme, notifications, privacy, and account preferences.</p>
+        <p>Theme, notifications, privacy, account.</p>
       </div>
 
       {/* 1. Theme */}
-      <SettingsSection icon={Sun} title="Appearance" description="Choose how SafeHer AI looks for you.">
+      <SettingsSection icon={Sun} title="Appearance">
         <div className="px-6 py-5">
           <div className="grid grid-cols-3 gap-3">
             <ThemePill mode="dark"   label="Dark"   icon={Moon}    active={theme === 'dark'}   onClick={() => setTheme('dark')} />
@@ -153,69 +153,69 @@ export const Settings = () => {
             <ThemePill mode="system" label="System" icon={Monitor} active={theme === 'system'} onClick={() => setTheme('system')} />
           </div>
           <p className="text-[11px] mt-3" style={{ color: 'var(--text-muted)' }}>
-            "System" automatically follows your device's OS preference. Theme is saved across sessions.
+            "System" follows your device. Saved on this device.
           </p>
         </div>
       </SettingsSection>
 
       {/* 2. Notifications */}
-      <SettingsSection icon={Bell} title="Notification Preferences" description="Control which alerts you receive.">
+      <SettingsSection icon={Bell} title="Notifications">
         <p className="px-6 pt-4 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          Saved on this device only. These switches do not change what the server sends: when you trigger SOS, alert records for your approved guardians are always created.
+          Saved on this device only. SOS alerts to your approved guardians are always created.
         </p>
         <SettingsRow
           label="Guardian Alerts"
-          description="Receive notifications when a guardian request is sent or accepted."
+          description="When a guardian request is sent or accepted."
         >
           <Toggle enabled={notifPrefs.guardianAlerts} onChange={() => handleNotifToggle('guardianAlerts')} />
         </SettingsRow>
         <SettingsRow
           label="SOS Alerts"
-          description="Receive emergency SOS broadcasts from your wards (Guardian mode)."
+          description="SOS alerts from people you guard."
         >
           <Toggle enabled={notifPrefs.sosAlerts} onChange={() => handleNotifToggle('sosAlerts')} />
         </SettingsRow>
         <SettingsRow
           label="System Updates"
-          description="Product update emails are not sent yet. This preference is saved on this device only."
+          description="Update emails are not sent yet. Device only."
         >
           <Toggle enabled={notifPrefs.systemUpdates} onChange={() => handleNotifToggle('systemUpdates')} />
         </SettingsRow>
         <SettingsRow
           label="Email Digest"
-          description="A weekly email digest does not exist yet. This preference is saved on this device only."
+          description="No weekly digest yet. Device only."
         >
           <Toggle enabled={notifPrefs.emailDigest} onChange={() => handleNotifToggle('emailDigest')} />
         </SettingsRow>
       </SettingsSection>
 
       {/* 3. Privacy */}
-      <SettingsSection icon={Lock} title="Privacy & Security" description="Control your data and visibility.">
+      <SettingsSection icon={Lock} title="Privacy & Security">
         <SettingsRow
           label="Share Location with Guardians"
-          description="Important: SOS alerts always include your location for your approved guardians. This switch does not stop that; it is a device-only preference that is not yet connected to sharing."
+          description="SOS always shares your location with approved guardians. This switch does not change that."
         >
           <Toggle enabled={privacy.shareLocation} onChange={() => handlePrivacyToggle('shareLocation')} />
         </SettingsRow>
         <SettingsRow
           label="Allow Anonymous Analytics"
-          description="SafeHer does not collect usage analytics today. This preference is saved on this device for the future."
+          description="No analytics are collected today. Saved on this device."
         >
           <Toggle enabled={privacy.allowAnalytics} onChange={() => handlePrivacyToggle('allowAnalytics')} />
         </SettingsRow>
         <SettingsRow
           label="Public Community Profile"
-          description="Not connected yet: incident reports never show your name publicly today. This preference is saved on this device only."
+          description="Reports never show your name. Saved on this device."
         >
           <Toggle enabled={privacy.publicProfile} onChange={() => handlePrivacyToggle('publicProfile')} />
         </SettingsRow>
       </SettingsSection>
 
       {/* 4. Language (Future Ready) */}
-      <SettingsSection icon={Globe} title="Language & Region" description="Language support is coming soon.">
+      <SettingsSection icon={Globe} title="Language & Region">
         <SettingsRow
           label="Display Language"
-          description="Currently only English is supported. More languages coming soon."
+          description="English only for now."
         >
           <span className="text-xs px-2 py-1 rounded font-medium" style={{ backgroundColor: 'var(--badge-bg)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}>
             English (en)
@@ -224,11 +224,11 @@ export const Settings = () => {
       </SettingsSection>
 
       {/* 5. Account */}
-      <SettingsSection icon={User} title="Account Information" description="Your linked account details.">
-        <SettingsRow label="Email Address" description="Used for login and emergency notifications.">
+      <SettingsSection icon={User} title="Account">
+        <SettingsRow label="Email Address" description="Login and notifications.">
           <span className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{user?.email}</span>
         </SettingsRow>
-        <SettingsRow label="Account ID" description="Your unique SafeHer user identifier.">
+        <SettingsRow label="Account ID">
           <code className="text-[10px] font-mono px-2 py-1 rounded max-w-[120px] truncate block" style={{ backgroundColor: 'var(--badge-bg)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}>
             {user?.id}
           </code>
@@ -243,7 +243,7 @@ export const Settings = () => {
       </SettingsSection>
 
       <p className="text-center text-[11px]" style={{ color: 'var(--text-muted)' }}>
-        SafeHer AI v1.0 · All settings are saved locally unless otherwise noted.
+        SafeHer AI · Settings are saved on this device.
       </p>
     </div>
   );

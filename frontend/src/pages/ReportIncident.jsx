@@ -128,7 +128,7 @@ export const ReportIncident = () => {
         <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
           Report Safety Incident
         </h1>
-        <p className="text-slate-400 text-xs mt-1">Submit reports anonymously or with your handle. Updates appear on the community map immediately.</p>
+        <p className="text-slate-400 text-xs mt-1">Anonymous. Appears on the community map.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -160,10 +160,10 @@ export const ReportIncident = () => {
 
             {/* Description */}
             <div className="space-y-1.5">
-              <label className="field-label">Detailed Description</label>
+              <label className="field-label">Description</label>
               <textarea
                 rows={4}
-                placeholder="Please describe what happened, crowd conditions, or hazard levels..."
+                placeholder="Describe what happened..."
                 className={`glass-input text-xs ${errors.description ? 'border-red-500/50' : ''}`}
                 {...register('description', { required: 'Please provide description details' })}
               />
@@ -174,7 +174,7 @@ export const ReportIncident = () => {
 
             {/* Address */}
             <div className="space-y-1.5">
-              <label className="field-label">Geographic Address</label>
+              <label className="field-label">Address</label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-500" />
                 <input
@@ -214,8 +214,8 @@ export const ReportIncident = () => {
               <div className="flex gap-4 items-center">
                 
                 {/* Upload Button */}
-                <label className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/50 rounded-lg cursor-pointer transition-colors text-xs font-semibold">
-                  <Upload className="w-4 h-4 text-purple-400" />
+                <label className="flex items-center gap-2 px-4 py-3 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/50 rounded-lg cursor-pointer transition-colors text-xs font-semibold">
+                  <Upload className="w-5 h-5 text-purple-400" />
                   <span>Choose Photo</span>
                   <input
                     type="file"
@@ -242,10 +242,10 @@ export const ReportIncident = () => {
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Uploading Incident Details...</span>
+                  <span>Sending...</span>
                 </>
               ) : (
-                <span>Submit Safety Report</span>
+                <span>Submit Report</span>
               )}
             </button>
           </form>
@@ -254,16 +254,16 @@ export const ReportIncident = () => {
         {/* Map Column */}
         <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4 flex flex-col justify-between">
           <div className="space-y-1">
-            <h3 className="text-base font-bold text-white">Adjust Incident Pin on Map</h3>
+            <h3 className="text-base font-bold text-white">Set Pin on Map</h3>
             <p className="text-slate-400 text-xs leading-relaxed">
-              If your current location doesn't match the hazard coordinates, click directly on the map below to position the pin exactly.
+              Tap the map to move the pin.
             </p>
           </div>
 
           <div className="flex-grow min-h-[400px]">
             {geoLoading ? (
               <div className="w-full h-full min-h-[400px] flex items-center justify-center bg-slate-900/50 border border-white/5 rounded-xl text-slate-500 text-xs">
-                <Loader2 className="w-6 h-6 animate-spin mr-1.5" /> Synchronizing GPS satellites...
+                <Loader2 className="w-6 h-6 animate-spin mr-1.5" /> Loading map...
               </div>
             ) : (
               <InteractiveMap

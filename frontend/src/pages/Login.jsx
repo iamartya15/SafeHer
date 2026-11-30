@@ -118,7 +118,7 @@ export const Login = () => {
             <Shield className="w-6 h-6 text-purple-400" />
           </div>
           <h2 className="text-2xl font-extrabold text-white">Sign In to SafeHer</h2>
-          <p className="text-xs text-slate-400">Welcome back. Enter your credentials to access your safety command center.</p>
+          <p className="text-xs text-slate-400">Welcome back.</p>
         </div>
 
         {/* API Error Alert */}
@@ -194,7 +194,7 @@ export const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3 flex items-center justify-center gap-2 mt-6 text-sm"
+            className="w-full btn-primary py-3.5 flex items-center justify-center gap-2 mt-6 text-sm"
           >
             {loading ? (
               <>

@@ -60,25 +60,48 @@ const userSchema = new mongoose.Schema(
       default: false
     },
     verificationToken: {
-      type: String
+      type: String,
+      select: false // Exclude from queries by default (same rule as password)
     },
     verificationTokenExpires: {
-      type: Date
+      type: Date,
+      select: false
     },
     resetPasswordToken: {
-      type: String
+      type: String,
+      select: false
     },
     resetPasswordTokenExpires: {
-      type: Date
+      type: Date,
+      select: false
     },
     refreshToken: {
-      type: String
+      type: String,
+      select: false
     }
   },
   {
     timestamps: true
   }
 );
+
+// Security: a user document must never serialize credential material.
+// res.json() anywhere in the app (profile, admin lists, populated
+// relations) goes through this transform, so access/refresh/password
+// and reset/verification secrets cannot leak in a response body. The
+// stored values themselves are untouched: the refresh handler still
+// compares the cookie token against the stored one server-side.
+userSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    delete ret.password;
+    delete ret.refreshToken;
+    delete ret.verificationToken;
+    delete ret.verificationTokenExpires;
+    delete ret.resetPasswordToken;
+    delete ret.resetPasswordTokenExpires;
+    return ret;
+  }
+});
 
 // Hash password before saving
 userSchema.pre('save', async function (next) {

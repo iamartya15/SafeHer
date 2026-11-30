@@ -7,30 +7,30 @@ export const HowItWorks = () => {
   const steps = [
     {
       icon: UserPlus,
-      title: t('step1Title') || "1. Quick Guest or Account Setup",
-      desc: t('step1Desc') || "Access immediate guest emergency tools instantly, or create an account to save custom guardians and preferences.",
-      badge: "Step 01",
+      title: t('step1Title') || "1. Guest or Account",
+      desc: t('step1Desc') || "Use Guest SOS right away, or make an account to save guardians.",
+      badge: "1",
       color: "from-fuchsia-500/20 to-purple-500/20 border-fuchsia-500/30 text-fuchsia-400"
     },
     {
       icon: Shield,
-      title: t('step2Title') || "2. Add Trusted Guardians",
-      desc: t('step2Desc') || "Connect trusted family members and friends who receive instant SMS/WhatsApp alerts when SOS is triggered.",
-      badge: "Step 02",
+      title: t('step2Title') || "2. Add Guardians",
+      desc: t('step2Desc') || "Family and friends who get your SOS and location in SafeHer.",
+      badge: "2",
       color: "from-purple-500/20 to-indigo-500/20 border-purple-500/30 text-purple-400"
     },
     {
       icon: PhoneCall,
-      title: t('step3Title') || "3. 1-Tap Emergency SOS",
-      desc: t('step3Desc') || "Trigger emergency SOS with one tap. Broadcast your live GPS trail and auto-dial national emergency 112.",
-      badge: "Step 03",
+      title: t('step3Title') || "3. Hold for SOS",
+      desc: t('step3Desc') || "Press and hold to send an SOS with your location.",
+      badge: "3",
       color: "from-red-500/20 to-rose-500/20 border-red-500/30 text-red-400"
     },
     {
       icon: MapPinCheck,
-      title: t('step4Title') || "4. Navigate Safe Routes",
-      desc: t('step4Desc') || "Use real-time community reports, street lighting data, and safe place directories to navigate with peace of mind.",
-      badge: "Step 04",
+      title: t('step4Title') || "4. Map & Safe Places",
+      desc: t('step4Desc') || "See community reports and safe places near you on the map.",
+      badge: "4",
       color: "from-emerald-500/20 to-teal-500/20 border-emerald-500/30 text-emerald-400"
     }
   ];
@@ -39,7 +39,7 @@ export const HowItWorks = () => {
     <section className="py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300 text-xs font-bold uppercase tracking-wider">
-          Simple & Proactive
+          How It Works
         </div>
         <h2 className="text-3xl md:text-5xl font-extrabold text-white">{t('howItWorksTitle')}</h2>
         <p className="text-slate-400 text-sm md:text-base leading-relaxed">

@@ -267,18 +267,52 @@ const deleteFakeReport = async (req, res, next) => {
 };
 
 /**
- * Get all SOS logs
+ * Get all SOS logs (read-only, latest 100).
+ * Media payloads are never shipped in the list — only presence flags,
+ * so the admin table stays light even when photos/clips are attached.
  */
 const getSOSLogs = async (req, res, next) => {
   try {
     const logs = await SOSAlert.find()
       .populate('userId', 'name email phone avatar')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
+
+    const data = logs.map((log) => ({
+      ...log,
+      hasPhoto: Boolean(log.photoData),
+      hasVideo: Boolean(log.videoData),
+      photoData: undefined,
+      videoData: undefined
+    }));
 
     res.status(200).json({
       success: true,
       message: 'SOS logs retrieved successfully.',
-      data: logs
+      data
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get all incident reports for moderation (read-only, latest 100).
+ * Unlike the public GET /incidents (verified reports only), this admin
+ * list includes unverified reports so they can actually be moderated.
+ */
+const getReports = async (req, res, next) => {
+  try {
+    const reports = await IncidentReport.find()
+      .populate('userId', 'name email avatar')
+      .sort({ createdAt: -1 })
+      .limit(100);
+
+    res.status(200).json({
+      success: true,
+      message: 'Incident reports retrieved successfully.',
+      data: reports
     });
   } catch (error) {
     next(error);
@@ -294,5 +328,6 @@ module.exports = {
   getAllGuardians,
   removeGuardianConnection,
   deleteFakeReport,
-  getSOSLogs
+  getSOSLogs,
+  getReports
 };

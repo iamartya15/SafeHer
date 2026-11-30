@@ -110,7 +110,6 @@ export const Register = () => {
             <Shield className="w-6 h-6 text-purple-400" />
           </div>
           <h2 className="text-2xl font-extrabold text-white">Create SafeHer Account</h2>
-          <p className="text-xs text-slate-400">Join our community to activate your safety network.</p>
         </div>
 
         {/* API Error Alert */}
@@ -209,7 +208,7 @@ export const Register = () => {
               which was misleading. Do not re-add it without a real
               server-side OTP provider. */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-300">Indian Mobile Number (+91)</label>
+            <label className="text-xs font-semibold text-slate-300">Mobile Number (+91)</label>
             <div className="relative">
               <Phone className="absolute left-3 top-3.5 w-4 h-4 text-slate-500" />
               <input
@@ -219,7 +218,7 @@ export const Register = () => {
                 {...register('phone')}
               />
             </div>
-            <p className="text-[10px] text-slate-500">Used so guardians can reach you. Phone numbers are not verified yet.</p>
+            <p className="text-[10px] text-slate-500">For guardians to reach you. Not verified.</p>
           </div>
 
           {/* Role Selection */}
@@ -269,12 +268,12 @@ export const Register = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3 flex items-center justify-center gap-2 mt-6 text-sm"
+            className="w-full btn-primary py-3.5 flex items-center justify-center gap-2 mt-6 text-sm"
           >
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Creating Account...</span>
+                <span>Creating...</span>
               </>
             ) : (
               <span>Create Account</span>

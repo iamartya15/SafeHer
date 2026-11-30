@@ -10,10 +10,13 @@ import {
   Clock,
   HeartHandshake,
   AlertTriangle,
-  Loader2
+  Loader2,
+  Camera,
+  Video
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getAvatarSrc } from '../utils/avatar';
+import { readBatteryLevel } from '../utils/mediaCapture';
 import { formatDate } from '../utils/dateFormatter';
 import HoldForHelp from '../components/HoldForHelp';
 
@@ -61,7 +64,7 @@ export const SosAlerts = () => {
     loadData();
   }, [loadData]);
 
-  const handleTriggerSOS = async (alertType = 'unsafe') => {
+  const handleTriggerSOS = async (alertType = 'unsafe', media = {}) => {
     if (!latitude || !longitude) {
       toast.error('Location is required. Please check GPS settings.');
       return;
@@ -73,17 +76,17 @@ export const SosAlerts = () => {
     setTriggering(true);
     const toastId = toast.loading('Initiating emergency signals...');
     try {
-      let batteryLevel = 100;
-      if (navigator.getBattery) {
-        const battery = await navigator.getBattery();
-        batteryLevel = Math.round(battery.level * 100);
-      }
+      // Battery only when the browser actually reports it — otherwise
+      // the field is omitted entirely, never defaulted to a fake 100.
+      const batteryLevel = await readBatteryLevel();
 
       const res = await sosService.triggerSOS({
         latitude,
         longitude,
         alertType,
-        batteryLevel,
+        ...(batteryLevel !== null ? { batteryLevel } : {}),
+        ...(media.photoData ? { photoData: media.photoData } : {}),
+        ...(media.videoData ? { videoData: media.videoData } : {}),
         browserInfo: {
           userAgent: navigator.userAgent,
           platform: navigator.platform,
@@ -239,8 +242,14 @@ export const SosAlerts = () => {
                   <div key={log._id} className="p-3 bg-slate-950/40 border border-white/5 rounded-xl flex items-center justify-between text-xs">
                     <div>
                       <span className="font-bold text-white">SOS Triggered</span>
-                      <span className="text-[9px] text-slate-400 block mt-0.5">
-                        Battery: {log.batteryLevel}%
+                      <span className="text-[9px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                        {typeof log.batteryLevel === 'number' && (
+                          <span className="flex items-center gap-0.5">
+                            <Battery className="w-3 h-3" /> {log.batteryLevel}%
+                          </span>
+                        )}
+                        {log.hasPhoto && <Camera className="w-3 h-3" aria-label="Photo attached" />}
+                        {log.hasVideo && <Video className="w-3 h-3" aria-label="Video attached" />}
                       </span>
                     </div>
                     <div className="text-right">

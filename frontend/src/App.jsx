@@ -22,7 +22,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
 
 // Global Floating SOS Component
-import FloatingSOSButton from './components/FloatingSOSButton';
 
 // Lazy Loaded Secondary Public & Legal Pages (Code-Split for minimal bundle size)
 const MissingDashboard = lazy(() => import('./pages/MissingDashboard'));
@@ -108,7 +107,6 @@ function App() {
                 </Routes>
 
                 {/* Global Persistent Floating Emergency Button */}
-                <FloatingSOSButton />
 
               </Router>
 

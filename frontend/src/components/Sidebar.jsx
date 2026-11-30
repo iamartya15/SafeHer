@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { getAvatarSrc } from '../utils/avatar';
@@ -22,17 +23,18 @@ export const Sidebar = () => {
 
   const isActive = (path) => location.pathname === path;
 
+  // 2.1.1: one predictable structure. Main = the app, Account = the person.
   const allMenuItems = [
-    { name: 'Dashboard',              path: '/dashboard',       icon: LayoutDashboard, roles: ['user'] },
-    { name: 'SOS Center',             path: '/sos',             icon: ShieldAlert,     roles: ['user'] },
-    { name: 'Safety Map',             path: '/map',             icon: Map,             roles: ['user'] },
-    { name: 'Report Incident',        path: '/report-incident', icon: PlusCircle,      roles: ['user'] },
-    { name: 'Safe Places',            path: '/nearby',          icon: MapPin,          roles: ['user'] },
-    { name: 'AI Companion',           path: '/ai',              icon: Bot,             roles: ['user'] },
-    { name: 'Admin Dashboard',        path: '/admin',           icon: ShieldPlus,      roles: ['admin'] },
-    { name: 'Guardian Command Center',path: '/guardian',        icon: HeartHandshake,  roles: ['guardian', 'admin'] },
-    { name: 'Profile Settings',       path: '/profile',         icon: User,            roles: ['user', 'guardian', 'admin'] },
-    { name: 'Settings',               path: '/settings',        icon: Settings,        roles: ['user', 'guardian', 'admin'] },
+    { name: 'Dashboard',       path: '/dashboard',       icon: LayoutDashboard, roles: ['user'], section: 'main' },
+    { name: 'Emergency SOS',   path: '/sos',             icon: ShieldAlert,     roles: ['user'], section: 'main' },
+    { name: 'Safety Map',      path: '/map',             icon: Map,             roles: ['user'], section: 'main' },
+    { name: 'Safe Places',     path: '/nearby',          icon: MapPin,          roles: ['user'], section: 'main' },
+    { name: 'Report Incident', path: '/report-incident', icon: PlusCircle,      roles: ['user'], section: 'main' },
+    { name: 'AI Assistant',    path: '/ai',              icon: Bot,             roles: ['user'], section: 'main' },
+    { name: 'Admin Dashboard', path: '/admin',           icon: ShieldPlus,      roles: ['admin'], section: 'main' },
+    { name: 'My Profile',      path: '/profile',         icon: User,            roles: ['user', 'guardian', 'admin'], section: 'account' },
+    { name: 'Trusted Contacts',path: '/guardian',        icon: HeartHandshake,  roles: ['user', 'guardian', 'admin'], section: 'account' },
+    { name: 'Settings',        path: '/settings',        icon: Settings,        roles: ['user', 'guardian', 'admin'], section: 'account' },
   ];
 
   const userRoles = user?.roles?.length > 0 ? user.roles : [user?.role || 'user'];
@@ -110,11 +112,18 @@ export const Sidebar = () => {
 
       {/* Navigation List */}
       <nav className="flex flex-col gap-1 flex-1" aria-label="Sidebar navigation">
-        {menuItems.map((item) => {
+        {menuItems.map((item, idx) => {
           const Icon = item.icon;
-          const displayName = (activeWorkspace === 'user' && item.path === '/guardian') ? 'Guardian Dashboard' : item.name;
+          const showHeading = idx === 0 || menuItems[idx - 1].section !== item.section;
+          const displayName = item.name;
           const active = isActive(item.path);
           return (
+            <Fragment key={item.name}>
+            {showHeading && (
+              <span key={`h-${item.section}`} className="px-4 pt-3 pb-1 text-[9px] font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+                {item.section === 'main' ? 'Main' : 'Account'}
+              </span>
+            )}
             <Link
               key={item.name}
               to={item.path}
@@ -131,11 +140,12 @@ export const Sidebar = () => {
               onMouseEnter={(e) => { if (!active) e.currentTarget.style.backgroundColor = 'var(--hover-bg)'; }}
               onMouseLeave={(e) => { if (!active) e.currentTarget.style.backgroundColor = 'transparent'; }}
             >
-              <Icon className={`w-4 h-4 transition-colors ${active ? 'text-fuchsia-400' : 'group-hover:text-purple-400'}`}
+              <Icon className={`w-5 h-5 transition-colors ${active ? 'text-fuchsia-400' : 'group-hover:text-purple-400'}`}
                 style={{ color: active ? undefined : undefined }}
               />
               <span>{displayName}</span>
             </Link>
+            </Fragment>
           );
         })}
       </nav>
@@ -149,7 +159,7 @@ export const Sidebar = () => {
           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.06)'; }}
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="w-5 h-5" />
           <span>Logout</span>
         </button>
       </div>

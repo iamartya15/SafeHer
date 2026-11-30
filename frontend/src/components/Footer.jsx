@@ -79,7 +79,7 @@ export const Footer = () => {
           <div>
             <h3 className="text-xs font-bold text-white tracking-widest uppercase mb-6">{t('quickLinks')}</h3>
             <ul className="space-y-3 text-xs text-slate-400">
-              <li><Link to="/guest-sos" className="hover:text-fuchsia-400 transition-colors block font-semibold text-red-400">Guest SOS Mode</Link></li>
+              <li><Link to="/guest-sos" className="hover:text-fuchsia-400 transition-colors block font-semibold text-red-400">Guest SOS</Link></li>
               <li><Link to="/map" className="hover:text-fuchsia-400 transition-colors block">Safety Map</Link></li>
               <li><Link to="/sos" className="hover:text-fuchsia-400 transition-colors block">SOS Center</Link></li>
               <li><Link to="/missing-women" className="hover:text-fuchsia-400 transition-colors block">Missing Persons</Link></li>
@@ -118,6 +118,7 @@ export const Footer = () => {
         <div className="mt-12 pt-6 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500">
           <p className="max-w-xl">
             &copy; {currentYear} SafeHer AI. {t('footerDisclaimer')}
+            <span className="block mt-1">Hero photo: PattayaPatrol, Wikimedia Commons, CC BY-SA 4.0.</span>
           </p>
           <p className="flex items-center gap-1.5 font-medium text-slate-300">
             Made with <Heart className="w-4 h-4 text-fuchsia-500 fill-fuchsia-500" /> for a safer community.

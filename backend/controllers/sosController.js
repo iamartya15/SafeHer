@@ -6,13 +6,66 @@ const { sendMail } = require('../config/mail');
 const mongoose = require('mongoose');
 const { formatDateTime } = require('../utils/dateFormatter');
 
+// Media caps for SOS attachments (decoded bytes, not base64 length)
+const PHOTO_MAX_BYTES = 300 * 1024; // 300 KB
+const VIDEO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
+/**
+ * Validate an optional media data URI from the SOS body.
+ * Returns { value } (null when absent), or { error } with a client message.
+ * Only the declared mime families are accepted; size is measured on the
+ * decoded payload so the cap cannot be dodged with padding tricks.
+ */
+const validateMediaData = (raw, kind) => {
+  if (raw === undefined || raw === null || raw === '') return { value: null };
+  const isPhoto = kind === 'photo';
+  const pattern = isPhoto
+    ? /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/
+    : /^data:video\/(mp4|webm|quicktime);base64,([A-Za-z0-9+/=]+)$/;
+  const max = isPhoto ? PHOTO_MAX_BYTES : VIDEO_MAX_BYTES;
+  if (typeof raw !== 'string' || !pattern.test(raw)) {
+    return { error: `Invalid ${kind} format. Expected a ${isPhoto ? 'JPEG, PNG or WebP image' : 'MP4, WebM or MOV video'} as a data URI.` };
+  }
+  const decoded = Buffer.from(raw.split(',')[1], 'base64');
+  if (decoded.length === 0) return { error: `The attached ${kind} is empty.` };
+  if (decoded.length > max) {
+    return { error: `The attached ${kind} is too large (max ${isPhoto ? '300 KB' : '5 MB'}).` };
+  }
+  return { value: raw };
+};
+
+/** Strip heavy media from an alert payload; expose presence flags instead. */
+const presentAlert = (sos) => {
+  if (!sos) return sos;
+  const obj = typeof sos.toObject === 'function' ? sos.toObject() : { ...sos };
+  obj.hasPhoto = Boolean(obj.photoData);
+  obj.hasVideo = Boolean(obj.videoData);
+  delete obj.photoData;
+  delete obj.videoData;
+  return obj;
+};
+
 /**
  * Trigger SOS Alert
  */
 const triggerSOS = async (req, res, next) => {
-  const { latitude, longitude, batteryLevel, browserInfo } = req.body;
+  const { latitude, longitude, browserInfo } = req.body;
   const alertType = ['unsafe', 'threat', 'police'].includes(req.body.alertType) ? req.body.alertType : 'unsafe';
   const alertLabel = { unsafe: 'Feeling Unsafe', threat: 'Facing a Threat', police: 'Police Help Needed' }[alertType];
+
+  // Battery: store only a real reported value (0-100). Anything else
+  // (absent, non-numeric, out of range) stays null — never fabricated.
+  const rawBattery = req.body.batteryLevel;
+  const batteryLevel =
+    typeof rawBattery === 'number' && Number.isFinite(rawBattery) && rawBattery >= 0 && rawBattery <= 100
+      ? Math.round(rawBattery)
+      : null;
+
+  const photo = validateMediaData(req.body.photoData, 'photo');
+  if (photo.error) return res.status(400).json({ success: false, message: photo.error });
+  const video = validateMediaData(req.body.videoData, 'video');
+  if (video.error) return res.status(400).json({ success: false, message: video.error });
+
   try {
     // 1. Create SOS Alert Record
     const sos = await SOSAlert.create({
@@ -22,7 +75,9 @@ const triggerSOS = async (req, res, next) => {
         type: 'Point',
         coordinates: [parseFloat(longitude), parseFloat(latitude)] // [lng, lat]
       },
-      batteryLevel: batteryLevel || 100,
+      batteryLevel,
+      photoData: photo.value,
+      videoData: video.value,
       browserInfo: browserInfo || {}
     });
 
@@ -52,7 +107,9 @@ const triggerSOS = async (req, res, next) => {
             <p style="margin: 5px 0;"><strong>Alert Type:</strong> ${alertLabel}</p>
             <p style="margin: 5px 0;"><strong>User:</strong> ${req.user.name}</p>
             <p style="margin: 5px 0;"><strong>Phone:</strong> ${req.user.phone || 'Not provided'}</p>
-            <p style="margin: 5px 0;"><strong>Battery Level:</strong> ${batteryLevel || 'Unknown'}%</p>
+            <p style="margin: 5px 0;"><strong>Battery Level:</strong> ${batteryLevel !== null ? `${batteryLevel}%` : 'Not shared by the device'}</p>
+            ${photo.value ? '<p style="margin: 5px 0;"><strong>Photo:</strong> A photo is attached to this alert — open the SafeHer app to view it.</p>' : ''}
+            ${video.value ? '<p style="margin: 5px 0;"><strong>Video:</strong> A short video clip is attached to this alert — open the SafeHer app to view it.</p>' : ''}
             <p style="margin: 5px 0;"><strong>Timestamp:</strong> ${formatDateTime(sos.createdAt)}</p>
           </div>
 
@@ -68,11 +125,14 @@ const triggerSOS = async (req, res, next) => {
         </div>
       `;
 
+      const batteryText = batteryLevel !== null ? ` Battery: ${batteryLevel}%.` : '';
+      const mediaText = `${photo.value ? ' A photo is attached — open the SafeHer app to view it.' : ''}${video.value ? ' A short video clip is attached in the app.' : ''}`;
+
       // Create Notification Record for Guardian in DB FIRST (ensures DB write succeeds even if SMTP fails)
       await Notification.create({
         recipientId: guardianUser._id,
         title: `🚨 EMERGENCY: SOS Alert from ${req.user.name}`,
-        message: `${req.user.name} has triggered an SOS alert (${alertLabel}). Battery: ${batteryLevel}%. Check their location immediately.`,
+        message: `${req.user.name} has triggered an SOS alert (${alertLabel}).${batteryText} Check their location immediately.${mediaText}`,
         type: 'sos'
       });
 
@@ -80,7 +140,7 @@ const triggerSOS = async (req, res, next) => {
       await sendMail({
         to: guardianUser.email,
         subject: `🚨 EMERGENCY: SOS Alert from ${req.user.name}!`,
-        text: `EMERGENCY ALERT: ${req.user.name} has triggered SOS. Location: ${mapsUrl}. Phone: ${req.user.phone || 'N/A'}. Battery: ${batteryLevel || 'Unknown'}%`,
+        text: `EMERGENCY ALERT: ${req.user.name} has triggered SOS. Location: ${mapsUrl}. Phone: ${req.user.phone || 'N/A'}.${batteryText}${mediaText}`,
         html: emailHtml
       });
     });
@@ -93,7 +153,7 @@ const triggerSOS = async (req, res, next) => {
     res.status(201).json({
       success: true,
       message: 'SOS Alert triggered successfully. Guardians have been notified.',
-      sos
+      sos: presentAlert(sos)
     });
   } catch (error) {
     next(error);
@@ -139,7 +199,7 @@ const resolveSOS = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'SOS Alert resolved successfully',
-      sos
+      sos: presentAlert(sos)
     });
   } catch (error) {
     next(error);
@@ -155,7 +215,7 @@ const getActiveSOS = async (req, res, next) => {
     res.status(200).json({
       success: true,
       hasActiveSos: !!sos,
-      sos
+      sos: presentAlert(sos)
     });
   } catch (error) {
     next(error);
@@ -173,7 +233,7 @@ const getSOSHistory = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      history
+      history: history.map(presentAlert)
     });
   } catch (error) {
     next(error);

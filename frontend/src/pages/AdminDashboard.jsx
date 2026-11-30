@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import * as adminService from '../services/adminService';
-import * as incidentService from '../services/incidentService';
 import {
   ShieldAlert,
   Users,
@@ -9,7 +8,10 @@ import {
   Trash2,
   Loader2,
   PieChart,
-  UserCheck
+  UserCheck,
+  Battery,
+  Camera,
+  Video
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getAvatarSrc } from '../utils/avatar';
@@ -39,8 +41,9 @@ export const AdminDashboard = () => {
         setUsers(usersRes.data);
       }
 
-      // Load Reports
-      const reportsRes = await incidentService.getIncidents();
+      // Load Reports (admin list — includes unverified reports,
+      // unlike the public incidents feed which only shows verified ones)
+      const reportsRes = await adminService.getAdminReports();
       if (reportsRes.success) {
         setIncidents(reportsRes.data || reportsRes.reports || []);
       }
@@ -424,7 +427,12 @@ export const AdminDashboard = () => {
                       {incidents.map((rep) => (
                         <tr key={rep._id} className="hover:bg-white/5 transition-colors">
                           <td className="px-6 py-4 font-mono text-[10px] text-slate-500">{rep._id}</td>
-                          <td className="px-6 py-4 font-bold text-red-400">{rep.category}</td>
+                          <td className="px-6 py-4">
+                            <span className="font-bold text-red-400 block">{rep.category}</span>
+                            <span className={`text-[9px] font-bold uppercase tracking-wider ${rep.isVerified ? 'text-emerald-400' : 'text-yellow-400'}`}>
+                              {rep.isVerified ? 'Verified' : 'Unverified'}
+                            </span>
+                          </td>
                           <td className="px-6 py-4 max-w-xs truncate">{rep.description}</td>
                           <td className="px-6 py-4 font-mono">{rep.address}</td>
                           <td className="px-6 py-4">
@@ -471,6 +479,7 @@ export const AdminDashboard = () => {
                         <th className="px-6 py-3">Ward Name</th>
                         <th className="px-6 py-3">Coordinates</th>
                         <th className="px-6 py-3">Battery Status</th>
+                        <th className="px-6 py-3">Media</th>
                         <th className="px-6 py-3">Device OS / Platform</th>
                         <th className="px-6 py-3">Alert Status</th>
                         <th className="px-6 py-3">Timestamp</th>
@@ -494,7 +503,23 @@ export const AdminDashboard = () => {
                                 <span className="text-slate-500">N/A</span>
                               )}
                             </td>
-                            <td className="px-6 py-4 font-mono">{log.batteryLevel}%</td>
+                            <td className="px-6 py-4 font-mono">
+                              {typeof log.batteryLevel === 'number' ? (
+                                <span className="flex items-center gap-1"><Battery className="w-3.5 h-3.5 text-emerald-400" /> {log.batteryLevel}%</span>
+                              ) : (
+                                <span className="text-slate-500">Not shared</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4">
+                              {log.hasPhoto || log.hasVideo ? (
+                                <span className="flex items-center gap-1.5 text-slate-300">
+                                  {log.hasPhoto && <Camera className="w-4 h-4" aria-label="Photo attached" />}
+                                  {log.hasVideo && <Video className="w-4 h-4" aria-label="Video attached" />}
+                                </span>
+                              ) : (
+                                <span className="text-slate-500">None</span>
+                              )}
+                            </td>
                             <td className="px-6 py-4 font-mono text-[11px] truncate max-w-xs">
                               {log.browserInfo?.platform || 'Unknown'} - {log.browserInfo?.userAgent || 'Unknown'}
                             </td>

@@ -8,7 +8,7 @@ export const AppDownloadBadges = () => {
     <section className="py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
       
       {/* Download Banner */}
-      <div className="glass-card rounded-3xl p-8 md:p-12 border border-fuchsia-500/30 bg-gradient-to-r from-slate-950 via-purple-950/40 to-slate-950 flex flex-col lg:flex-row items-center justify-between gap-8 relative overflow-hidden shadow-2xl">
+      <div className="glass-card app-download-banner rounded-3xl p-8 md:p-12 border border-fuchsia-500/30 bg-gradient-to-r from-slate-950 via-purple-950/40 to-slate-950 flex flex-col lg:flex-row items-center justify-between gap-8 relative overflow-hidden shadow-2xl">
         <div className="absolute -top-24 -left-24 w-72 h-72 bg-fuchsia-600/10 rounded-full blur-3xl" />
         
         <div className="space-y-4 max-w-xl text-center lg:text-left z-10">

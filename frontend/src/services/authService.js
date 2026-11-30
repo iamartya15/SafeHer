@@ -5,9 +5,9 @@ export const register = async (userData) => {
   // In dev mode, backend returns tokens + user for immediate auto-login
   if (response.data.success && response.data.accessToken && response.data.user) {
     localStorage.setItem('accessToken', response.data.accessToken);
-    if (response.data.refreshToken) {
-      localStorage.setItem('refreshToken', response.data.refreshToken);
-    }
+    // Refresh tokens live only in the HttpOnly cookie, never in
+    // localStorage. This also purges copies stored by older builds.
+    localStorage.removeItem('refreshToken');
     localStorage.setItem('user', JSON.stringify(response.data.user));
   }
   return response.data;
@@ -22,9 +22,9 @@ export const login = async (credentials) => {
   const response = await api.post('/auth/login', credentials);
   if (response.data.success) {
     localStorage.setItem('accessToken', response.data.accessToken);
-    if (response.data.refreshToken) {
-      localStorage.setItem('refreshToken', response.data.refreshToken);
-    }
+    // Refresh tokens live only in the HttpOnly cookie, never in
+    // localStorage. This also purges copies stored by older builds.
+    localStorage.removeItem('refreshToken');
     localStorage.setItem('user', JSON.stringify(response.data.user));
   }
   return response.data;
@@ -34,9 +34,9 @@ export const loginWithGoogle = async (idToken) => {
   const response = await api.post('/auth/google', { idToken });
   if (response.data.success) {
     localStorage.setItem('accessToken', response.data.accessToken);
-    if (response.data.refreshToken) {
-      localStorage.setItem('refreshToken', response.data.refreshToken);
-    }
+    // Refresh tokens live only in the HttpOnly cookie, never in
+    // localStorage. This also purges copies stored by older builds.
+    localStorage.removeItem('refreshToken');
     localStorage.setItem('user', JSON.stringify(response.data.user));
   }
   return response.data;
@@ -44,8 +44,8 @@ export const loginWithGoogle = async (idToken) => {
 
 export const logout = async () => {
   try {
-    const refreshToken = localStorage.getItem('refreshToken');
-    await api.post('/auth/logout', { refreshToken });
+    // The server revokes the session from the HttpOnly cookie.
+    await api.post('/auth/logout', {});
   } catch (err) {
     console.error('Logout error on backend:', err);
   } finally {

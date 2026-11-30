@@ -13,12 +13,12 @@ import {
   LogOut,
   User,
   HeartHandshake,
+  LayoutDashboard,
   ShieldPlus,
   ChevronDown,
   Settings,
   Sun,
   Moon,
-  Monitor,
   PhoneCall,
   Languages
 } from 'lucide-react';
@@ -29,25 +29,32 @@ import { formatTime } from '../utils/dateFormatter';
 const THEME_META = {
   dark:   { icon: Moon,    tip: 'Dark mode'   },
   light:  { icon: Sun,     tip: 'Light mode'  },
-  system: { icon: Monitor, tip: 'System theme' },
 };
 
-const ThemeToggleButton = ({ theme, cycleTheme }) => {
-  const meta = THEME_META[theme] || THEME_META.dark;
+// Two-state toggle: dark <-> light. When the stored theme is 'system',
+// show (and flip from) the theme that is actually rendered.
+const ThemeToggleButton = ({ theme, toggleTheme }) => {
+  const effective =
+    theme === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : theme;
+  const meta = THEME_META[effective] || THEME_META.dark;
   const Icon = meta.icon;
   return (
     <button
-      onClick={cycleTheme}
+      onClick={toggleTheme}
       className="relative p-2 rounded-full transition-all duration-300 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
       style={{
-        color: theme === 'dark' ? '#c084fc' : theme === 'light' ? '#f59e0b' : '#38bdf8',
+        color: effective === 'dark' ? '#c084fc' : '#f59e0b',
         backgroundColor: 'var(--hover-bg)'
       }}
       aria-label={meta.tip}
       title={meta.tip}
     >
-      <span key={theme} className="theme-icon-enter inline-flex items-center justify-center">
-        <Icon className="w-[18px] h-[18px]" />
+      <span key={effective} className="theme-icon-enter inline-flex items-center justify-center">
+        <Icon className="w-5 h-5" />
       </span>
     </button>
   );
@@ -55,7 +62,7 @@ const ThemeToggleButton = ({ theme, cycleTheme }) => {
 
 export const Navbar = () => {
   const { user, logout, isAuthenticated, activeWorkspace, setActiveWorkspace } = useAuth();
-  const { theme, cycleTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const { language, toggleLanguage, t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -137,20 +144,49 @@ export const Navbar = () => {
   const isActive = (path) => location.pathname === path;
   const userRoles = user?.roles?.length > 0 ? user.roles : [user?.role || 'user'];
 
-  const primaryLinks = [
-    { name: t('navHome'), path: '/' },
-    { name: t('navSafetyMap'), path: '/map' },
-    { name: t('navAwareness'), path: '/awareness' },
-  ];
+  // 2.1 correction: authenticated destinations have ONE primary home.
+  // Signed-in users navigate app sections from the sidebar (desktop) or
+  // the mobile drawer; the top bar carries public pages only, so Dashboard
+  // and Safety Map no longer appear in both the navbar and the sidebar.
+  const primaryLinks = isAuthenticated
+    ? [
+        { name: t('navHome'), path: '/' },
+        { name: t('navAwareness'), path: '/awareness' },
+      ]
+    : [
+        { name: t('navHome'), path: '/' },
+        { name: t('navSafetyMap'), path: '/map' },
+        { name: t('navAwareness'), path: '/awareness' },
+      ];
 
+  // App sections as listed in the sidebar; used by the mobile drawer,
+  // which is the only navigation on small screens (sidebar is md+).
+  const appLinks = [
+    { name: t('navDashboard'), path: '/dashboard' },
+    { name: t('navSosCenter'), path: '/sos' },
+    { name: t('navSafetyMap'), path: '/map' },
+    { name: t('navSafePlaces'), path: '/nearby' },
+    { name: t('navReportIncident'), path: '/report-incident' },
+    { name: t('navAiAssistant'), path: '/ai' },
+  ];
+  const accountLinks = [
+    { name: t('navMyProfile'), path: '/profile' },
+    { name: t('navTrustedContacts'), path: '/guardian' },
+    { name: t('navSettings'), path: '/settings' },
+  ];
+  const APP_ROUTES = ['/dashboard', '/sos', '/map', '/nearby', '/report-incident', '/ai', '/guardian', '/profile', '/settings', '/admin'];
+  const onAppRoute = APP_ROUTES.includes(location.pathname);
+
+  // 2.1 navigation dedupe: the overflow menu carries public information
+  // only. Signed-in sections (SOS Center, SafePlaces, Report Incident, AI
+  // Assistant) live in exactly one place, the app sidebar, and are reached
+  // via Dashboard. They were previously listed here AND in the sidebar AND
+  // in quick actions, so the same options appeared three times per screen.
   const moreLinks = [
     { name: t('navGuestSos'), path: '/guest-sos' },
     { name: t('navMissing'), path: '/missing-women' },
     { name: t('navReports'), path: '/reports' },
-    { name: 'Nearby Places', path: '/nearby', protected: true, roles: ['user'] },
-    { name: 'Report Incident', path: '/report-incident', protected: true, roles: ['user'] },
-    { name: 'SOS Center', path: '/sos', protected: true, roles: ['user'] },
-    { name: 'AI Companion', path: '/ai', protected: true, roles: ['user'] },
+    { name: t('navAbout') || 'About', path: '/about' },
   ];
 
   const adminGuardianLinks = [
@@ -189,7 +225,7 @@ export const Navbar = () => {
           <div className="flex flex-col items-center justify-center py-8 px-4 text-center gap-2">
             <Bell className="w-6 h-6" style={{ color: 'var(--text-muted)' }} />
             <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>No notifications yet.</p>
-            <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Guardian requests and SOS alerts will appear here.</p>
+            <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Guardian requests and SOS alerts appear here.</p>
           </div>
         ) : (
           notifications.map((notif) => (
@@ -250,20 +286,29 @@ export const Navbar = () => {
             </button>
           </div>
 
-          <div className="px-5 py-3 border-b border-white/10">
-            <Link
-              to="/guest-sos"
-              onClick={() => setMobileMenuOpen(false)}
-              className="btn-primary bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 w-full shadow-lg"
-            >
-              <PhoneCall className="w-4 h-4" /> Guest SOS (No Login)
-            </Link>
-          </div>
 
           <div className="flex-1 overflow-y-auto px-3 py-3">
             <nav className="space-y-1">
-              {[...filteredPrimary, ...(isAuthenticated ? [{name: 'Dashboard', path: '/dashboard'}] : []), ...filteredMore, ...filteredAdmin].map((link) => {
-                const displayName = (activeWorkspace === 'user' && link.path === '/guardian') ? 'Guardian Dashboard' : link.name;
+              {[
+                ...(isAuthenticated
+                  ? [
+                      { heading: t('navMain') },
+                      ...appLinks, ...filteredAdmin,
+                      { heading: t('navAccount') },
+                      ...accountLinks,
+                      { heading: t('navPublicInfo') },
+                      ...filteredMore,
+                    ]
+                  : [...filteredPrimary, ...filteredMore]),
+              ].map((link) => {
+                if (link.heading) {
+                  return (
+                    <span key={`h-${link.heading}`} className="block px-4 pt-4 pb-1 text-[9px] font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+                      {link.heading}
+                    </span>
+                  );
+                }
+                const displayName = link.name;
                 const active = isActive(link.path);
                 return (
                   <Link key={link.name} to={link.path} onClick={() => setMobileMenuOpen(false)}
@@ -313,13 +358,6 @@ export const Navbar = () => {
               style={{ color: isActive(link.path) ? undefined : 'var(--text-secondary)' }}
             >{link.name}</Link>
           ))}
-          {isAuthenticated && (
-            <Link to="/dashboard"
-              aria-current={isActive('/dashboard') ? 'page' : undefined}
-              className={`text-sm font-medium transition-colors hover:text-purple-400 ${isActive('/dashboard') ? 'text-fuchsia-400 font-semibold' : ''}`}
-              style={{ color: isActive('/dashboard') ? undefined : 'var(--text-secondary)' }}
-            >Dashboard</Link>
-          )}
 
           <div className="relative" ref={moreMenuRef}>
             <button
@@ -350,13 +388,14 @@ export const Navbar = () => {
         {/* Desktop Actions: Guest SOS, i18n, Theme, User */}
         <div className="hidden lg:flex items-center gap-3">
           
-          {/* Prominent Red Guest SOS Callout */}
+          {/* Prominent red emergency callout: signed-in users go to
+              their Emergency SOS page, guests to the no-login Guest SOS. */}
           <Link
-            to="/guest-sos"
-            className="bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs px-3.5 py-2 rounded-full flex items-center gap-1.5 shadow-md shadow-red-950/50 uppercase tracking-wider transition-all hover:scale-105"
+            to={isAuthenticated ? '/sos' : '/guest-sos'}
+            className="bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs px-3.5 py-2.5 rounded-full flex items-center gap-1.5 shadow-md shadow-red-950/50 uppercase tracking-wider transition-all hover:scale-105"
           >
-            <PhoneCall className="w-3.5 h-3.5" />
-            <span>{t('navGuestSos')}</span>
+            <PhoneCall className="w-4 h-4" />
+            <span>{isAuthenticated ? t('navSosCenter') : t('navGuestSos')}</span>
           </Link>
 
           {/* Language Switcher */}
@@ -369,7 +408,7 @@ export const Navbar = () => {
             <span>{language === 'en' ? 'HI' : 'EN'}</span>
           </button>
 
-          <ThemeToggleButton theme={theme} cycleTheme={cycleTheme} />
+          <ThemeToggleButton theme={theme} toggleTheme={toggleTheme} />
 
           {isAuthenticated ? (
             <div className="relative" ref={profileMenuRef}>
@@ -380,6 +419,7 @@ export const Navbar = () => {
                   className="w-8 h-8 rounded-full object-cover border border-purple-500/30"
                   onError={(e) => { e.target.src = getAvatarSrc('', user.name); }}
                 />
+                <span className="hidden md:block max-w-[120px] truncate text-xs font-semibold text-slate-200">{user.name}</span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </button>
 
@@ -388,9 +428,18 @@ export const Navbar = () => {
                   <div className="px-4 py-2.5 border-b border-white/10">
                     <p className="text-xs font-bold truncate text-white">{user.name}</p>
                     <p className="text-[10px] truncate text-slate-400">{user.email}</p>
+                    {user.role && <p className="text-[10px] truncate text-purple-300 capitalize mt-0.5">{user.role} account</p>}
                   </div>
+                  {!onAppRoute && (
+                    <Link to="/dashboard" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:text-white">
+                      <LayoutDashboard className="w-4 h-4 text-purple-400" /> Dashboard
+                    </Link>
+                  )}
                   <Link to="/profile" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:text-white">
-                    <User className="w-4 h-4 text-purple-400" /> Profile Settings
+                    <User className="w-4 h-4 text-purple-400" /> My Profile
+                  </Link>
+                  <Link to="/guardian" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:text-white">
+                    <HeartHandshake className="w-4 h-4 text-purple-400" /> Trusted Contacts
                   </Link>
                   <Link to="/settings" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:text-white">
                     <Settings className="w-4 h-4 text-purple-400" /> Settings
@@ -411,7 +460,7 @@ export const Navbar = () => {
 
         {/* Mobile Hamburger */}
         <div className="flex items-center gap-2 lg:hidden">
-          <Link to="/guest-sos" className="bg-red-600 text-white font-extrabold text-[10px] px-2.5 py-1.5 rounded-full uppercase">SOS</Link>
+          <Link to={isAuthenticated ? '/sos' : '/guest-sos'} className="bg-red-600 text-white font-extrabold text-[10px] px-2.5 py-1.5 rounded-full uppercase">SOS</Link>
           <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 text-slate-300">
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>

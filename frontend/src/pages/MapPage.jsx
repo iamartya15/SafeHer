@@ -14,7 +14,6 @@ import {
   Pill,
   Fuel,
   Flame,
-  CheckCircle2,
   ExternalLink,
   ChevronRight,
   Filter,
@@ -65,7 +64,7 @@ export const MapPage = () => {
             type: 'incident',
             category: r.category || 'Harassment',
             title: `${r.category || 'Safety Hazard'} Reported`,
-            description: r.description || 'No detailed description provided.',
+            description: r.description || 'No description.',
             address: r.address || 'Unknown Address',
             image: r.image || null,
             timestamp: r.createdAt,
@@ -96,9 +95,9 @@ export const MapPage = () => {
               id: e.id,
               type: 'safe_place',
               category: rawAmenity,
-              title: e.tags?.name || `${rawAmenity.toUpperCase()} Shelter`,
-              description: `Verified ${rawAmenity} safety shelter available 24/7.`,
-              address: e.tags?.['addr:street'] || e.tags?.['addr:full'] || 'OpenStreetMap Verified Zone',
+              title: e.tags?.name || rawAmenity.replace('_', ' '),
+              description: 'Listed on OpenStreetMap. Not verified by SafeHer.',
+              address: e.tags?.['addr:street'] || e.tags?.['addr:full'] || 'Address not listed',
               phone: e.tags?.phone || e.tags?.['contact:phone'] || null,
               lat: itemLat,
               lng: itemLng
@@ -159,10 +158,10 @@ export const MapPage = () => {
         <div>
           <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
             <MapPin className="w-8 h-8 text-fuchsia-500" />
-            Safety Intelligence & Hazard Map
+            Safety Map
           </h1>
           <p className="text-slate-400 text-sm mt-1">
-            Click any marker or incident report to inspect full problem details, location, and evidence.
+            Tap a marker to see details.
           </p>
         </div>
 
@@ -187,7 +186,7 @@ export const MapPage = () => {
                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'
             }`}
           >
-            🛡️ Safe Shelters ({data.safePlaces.length})
+            🛡️ Safe Places ({data.safePlaces.length})
           </button>
         </div>
       </div>
@@ -196,7 +195,7 @@ export const MapPage = () => {
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs">
         <Filter className="w-4 h-4 text-slate-500 shrink-0" />
         {[
-          { id: 'all', label: 'All Hazards & Places' },
+          { id: 'all', label: 'All' },
           { id: 'harassment', label: 'Harassment' },
           { id: 'theft', label: 'Theft' },
           { id: 'stalking', label: 'Stalking' },
@@ -240,7 +239,7 @@ export const MapPage = () => {
         <div className="glass-card rounded-2xl border border-white/10 p-4 flex flex-col h-[500px] md:h-[600px]">
           <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-3">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Eye className="w-4 h-4 text-fuchsia-400" /> Active Safety Reports ({allFilteredData.length})
+              <Eye className="w-4 h-4 text-fuchsia-400" /> Reports ({allFilteredData.length})
             </h3>
             <span className="text-[10px] bg-fuchsia-500/20 text-fuchsia-300 font-bold px-2 py-0.5 rounded border border-fuchsia-500/30">
               Live Feed
@@ -251,8 +250,8 @@ export const MapPage = () => {
             {allFilteredData.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
                 <AlertTriangle className="w-8 h-8 mb-2 text-slate-600" />
-                <p className="text-sm font-semibold text-slate-400">No reports found for this filter.</p>
-                <p className="text-xs mt-1">Try selecting "All Hazards & Places" or pan the map.</p>
+                <p className="text-sm font-semibold text-slate-400">No reports here.</p>
+                <p className="text-xs mt-1">Try "All" or move the map.</p>
               </div>
             ) : (
               allFilteredData.map(item => (
@@ -329,7 +328,7 @@ export const MapPage = () => {
               {/* Problem Description */}
               <div className="bg-slate-950/60 p-4 rounded-2xl border border-white/5 space-y-1.5">
                 <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Reported Problem Details
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Details
                 </h5>
                 <p className="text-sm text-slate-200 leading-relaxed font-medium">
                   {selectedItem.description}
@@ -339,7 +338,7 @@ export const MapPage = () => {
               {/* Attached Evidence Image if available */}
               {selectedItem.image && (
                 <div className="space-y-1.5">
-                  <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Attached Evidence Photo</h5>
+                  <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Photo</h5>
                   <div className="rounded-2xl overflow-hidden border border-white/10 max-h-56">
                     <img
                       src={selectedItem.image}
@@ -353,12 +352,12 @@ export const MapPage = () => {
               {/* Location & Time Info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="bg-slate-950/40 p-3 rounded-xl border border-white/5 space-y-1">
-                  <span className="text-[10px] text-slate-500 uppercase font-bold">Location Address</span>
+                  <span className="text-[10px] text-slate-500 uppercase font-bold">Address</span>
                   <p className="text-xs text-white font-medium truncate">📍 {selectedItem.address}</p>
                 </div>
 
                 <div className="bg-slate-950/40 p-3 rounded-xl border border-white/5 space-y-1">
-                  <span className="text-[10px] text-slate-500 uppercase font-bold">Reported Time</span>
+                  <span className="text-[10px] text-slate-500 uppercase font-bold">Time</span>
                   <p className="text-xs text-white font-medium flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-slate-400" />
                     {selectedItem.timestamp ? formatDate(selectedItem.timestamp) : 'Recent Report'}
@@ -366,16 +365,6 @@ export const MapPage = () => {
                 </div>
               </div>
 
-              {/* Status Verification Badge */}
-              <div className="flex items-center justify-between p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-300">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span className="font-semibold text-xs">Community Safety Status</span>
-                </div>
-                <span className="text-[10px] font-bold uppercase bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
-                  Verified Active
-                </span>
-              </div>
             </div>
 
             {/* Modal Footer Actions */}
@@ -384,16 +373,16 @@ export const MapPage = () => {
                 href={`https://www.google.com/maps/dir/?api=1&destination=${selectedItem.lat},${selectedItem.lng}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 btn-primary py-2.5 flex items-center justify-center gap-2 text-xs font-bold"
+                className="flex-1 btn-primary py-3 flex items-center justify-center gap-2 text-xs font-bold"
               >
-                <Navigation className="w-4 h-4" /> Get Directions
+                <Navigation className="w-5 h-5" /> Get Directions
               </a>
 
               <button
                 onClick={() => setSelectedItem(null)}
-                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl border border-slate-700 transition-colors"
+                className="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl border border-slate-700 transition-colors"
               >
-                Close Inspector
+                Close
               </button>
             </div>
           </div>

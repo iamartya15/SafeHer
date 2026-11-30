@@ -311,15 +311,15 @@ export const SUCCESS_STORIES = [
     name: "Sambhavi Singh",
     location: "Ranchi, Jharkhand",
     story:
-      "Before leaving for work, I checked the Safe Route feature. It suggested a better-lit route with fewer incident reports. The extra few minutes were worth the peace of mind.",
-    type: "Safe Route Prediction"
+      "Before leaving for work, I checked the incident reports on the safety map. I picked a better-lit road with more people around. The extra few minutes were worth the peace of mind.",
+    type: "Safety Map"
   },
   {
     name: "Swati",
     location: "Bhubaneswar, Odisha",
     story:
-      "The safety score showed that my usual route wasn't the safest at night. I followed the recommended route instead and noticed it was much brighter and busier. It's become part of my daily routine now.",
-    type: "AI Safety Score"
+      "I saw recent reports near my usual route at night, so I took a brighter, busier street instead. It's become part of my daily routine now.",
+    type: "Community Reports"
   }
 ];
 

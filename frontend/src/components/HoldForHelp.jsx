@@ -2,15 +2,16 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Shield, ShieldAlert, AlertTriangle, Siren, Hand, Route, UserPlus,
-  PhoneCall, CheckCircle2, MapPin, Navigation
+  PhoneCall, CheckCircle2, MapPin, Navigation, Camera, Video, X
 } from 'lucide-react';
+import { compressImageToDataUri, videoFileToDataUri } from '../utils/mediaCapture';
 
 const HOLD_MS = 2000;
 
 const MODES = [
-  { id: 'unsafe', label: 'Unsafe', icon: ShieldAlert, hint: 'Feeling unsafe — your guardians get your live location' },
-  { id: 'threat', label: 'Threat', icon: AlertTriangle, hint: 'Facing a threat — your guardians get your live location' },
-  { id: 'police', label: 'Police', icon: Siren, hint: 'Police help needed — guardians alerted, call 112 below' },
+  { id: 'unsafe', label: 'Unsafe', icon: ShieldAlert, hint: 'SOS + your location' },
+  { id: 'threat', label: 'Threat', icon: AlertTriangle, hint: 'SOS + your location' },
+  { id: 'police', label: 'Police', icon: Siren, hint: 'Guardians alerted. Call 112 below.' },
 ];
 
 const THEMES = {
@@ -64,8 +65,40 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
   const [fired, setFired] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [confirmAlt, setConfirmAlt] = useState(false);
+  // Optional one-tap media attached to the next SOS (Order 1).
+  // Data URIs, size-capped client-side and re-validated server-side.
+  const [photoData, setPhotoData] = useState(null);
+  const [videoData, setVideoData] = useState(null);
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [mediaError, setMediaError] = useState('');
+  const photoInputRef = useRef(null);
+  const videoInputRef = useRef(null);
   const rafRef = useRef(null);
   const startRef = useRef(0);
+
+  const handlePhotoPick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMediaBusy(true);
+    setMediaError('');
+    const res = await compressImageToDataUri(file);
+    setMediaBusy(false);
+    if (res.dataUrl) setPhotoData(res.dataUrl);
+    else setMediaError(res.error === 'too-large' ? 'Photo too large — try again.' : 'Photo could not be read.');
+  };
+
+  const handleVideoPick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMediaBusy(true);
+    setMediaError('');
+    const res = await videoFileToDataUri(file);
+    setMediaBusy(false);
+    if (res.dataUrl) setVideoData(res.dataUrl);
+    else setMediaError(res.error === 'too-large' ? 'Video too large (max 5 MB) — record a shorter clip.' : 'Video could not be added.');
+  };
 
   const theme = THEMES[mode];
   const activeMode = MODES.find((m) => m.id === mode);
@@ -93,7 +126,7 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
     setConfirmAlt(false);
     setFired(true);
     if (navigator.vibrate) navigator.vibrate(200);
-    Promise.resolve(onTrigger?.(mode)).finally(() => setTimeout(() => setFired(false), 4000));
+    Promise.resolve(onTrigger?.(mode, { photoData, videoData })).finally(() => setTimeout(() => setFired(false), 4000));
   };
 
   const startHold = () => {
@@ -121,7 +154,7 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
   const accuracyText = formatAccuracy(accuracy);
 
   return (
-    <section id="hold-sos" className="rounded-3xl border border-white/10 bg-[#0d0714] bg-gradient-to-b from-[#1c0b28] via-[#0d0714] to-[#0d0714] p-5 md:p-6 overflow-hidden relative">
+    <section id="hold-sos" className="hold-for-help rounded-3xl border border-white/10 bg-[#0d0714] bg-gradient-to-b from-[#1c0b28] via-[#0d0714] to-[#0d0714] p-5 md:p-6 overflow-hidden relative">
       <div className={`absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${theme.glow}`} />
 
       {/* Header */}
@@ -133,8 +166,13 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
           <div>
             <h3 className="text-lg font-extrabold text-white leading-tight">Women&apos;s Safety</h3>
             <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 sos-live-dot inline-block" />
-              Shield active — guardians linked{typeof guardiansCount === 'number' ? ` (${guardiansCount})` : ''}
+              {typeof guardiansCount !== 'number' ? (
+                <><span className="w-2 h-2 rounded-full bg-slate-500 inline-block" /> Guardian status unavailable</>
+              ) : guardiansCount > 0 ? (
+                <><span className="w-2 h-2 rounded-full bg-emerald-400 sos-live-dot inline-block" /> {guardiansCount} approved guardian{guardiansCount === 1 ? '' : 's'} will be alerted</>
+              ) : (
+                <><span className="w-2 h-2 rounded-full bg-amber-400 inline-block" /> No guardians — SOS recorded, nobody alerted</>
+              )}
             </p>
           </div>
         </div>
@@ -173,8 +211,10 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
               <p className="text-sm font-extrabold text-emerald-300">Alert sent</p>
               <p className="text-[11px] text-emerald-200/70">
                 {typeof guardiansCount === 'number'
-                  ? `Sent to ${guardiansCount} trusted contact${guardiansCount === 1 ? '' : 's'} with your live location.`
-                  : 'Sent to your trusted contacts with your live location.'}
+                  ? guardiansCount > 0
+                    ? `${guardiansCount} trusted contact${guardiansCount === 1 ? '' : 's'} notified in SafeHer, with your location.`
+                    : 'Alert recorded. No guardian was notified.'
+                  : 'Alert created and recorded with your location.'}
               </p>
             </div>
           </div>
@@ -203,7 +243,7 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
                   mode === id ? `${theme.tab} shadow-lg` : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Icon className="w-4 h-4" /> {label}
+                <Icon className="w-5 h-5" /> {label}
               </button>
             ))}
           </div>
@@ -264,7 +304,7 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
               </button>
             </div>
             <p className="mt-4 text-xs font-semibold text-slate-300" aria-live="polite">
-              {holding ? `Sending in ${Math.ceil((1 - progress) * 2)}… keep holding` : fired ? 'Alert sent to your guardians' : 'Press and hold for 2 seconds'}
+              {holding ? `Sending in ${Math.ceil((1 - progress) * 2)}… keep holding` : fired ? 'Alert sent' : 'Press and hold for 2 seconds'}
             </p>
             {(accuracyText || locationUpdatedAt) && !holding && (
               <p className="mt-1.5 text-[11px] text-slate-500 flex items-center gap-1">
@@ -300,7 +340,7 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
                   onClick={() => setConfirmAlt(true)}
                   className="mt-3 text-[11px] font-semibold text-slate-400 underline decoration-dotted underline-offset-4 hover:text-slate-200"
                 >
-                  Can&apos;t press and hold? Tap here to send SOS with a confirmation instead
+                  Can&apos;t press and hold? Tap here instead
                 </button>
               )
             )}
@@ -314,14 +354,63 @@ export const HoldForHelp = ({ onTrigger, activeSos, onResolve, accuracy, locatio
             <PhoneCall className="w-5 h-5" /> Call 112 — Police, Ambulance, Fire
           </a>
 
+          {/* Optional media attach — goes out with the SOS (Order 1) */}
+          <div className="relative mt-3">
+            <input ref={photoInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoPick} aria-label="Attach a photo to your SOS" />
+            <input ref={videoInputRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={handleVideoPick} aria-label="Attach a short video to your SOS" />
+            {photoData || videoData ? (
+              <div className="flex items-center gap-3 rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2.5">
+                {photoData && (
+                  <span className="relative shrink-0">
+                    <img src={photoData} alt="Photo attached to your SOS" className="w-12 h-12 rounded-xl object-cover border border-white/15" />
+                    <button type="button" onClick={() => setPhotoData(null)} aria-label="Remove photo" className="absolute -top-1.5 -right-1.5 p-0.5 rounded-full bg-black/80 border border-white/25 text-white">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
+                {videoData && (
+                  <span className="relative shrink-0">
+                    <video src={videoData} className="w-12 h-12 rounded-xl object-cover border border-white/15" muted playsInline preload="metadata" />
+                    <button type="button" onClick={() => setVideoData(null)} aria-label="Remove video" className="absolute -top-1.5 -right-1.5 p-0.5 rounded-full bg-black/80 border border-white/25 text-white">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
+                <p className="text-[11px] font-semibold text-slate-300 leading-snug">
+                  {[photoData ? 'Photo' : null, videoData ? 'Video' : null].filter(Boolean).join(' + ')} attached — sent with your SOS.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={mediaBusy}
+                  onClick={() => photoInputRef.current?.click()}
+                  className="flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] text-sm font-bold text-slate-100 transition-colors disabled:opacity-50"
+                >
+                  <Camera className="w-5 h-5 text-pink-400" /> Photo
+                </button>
+                <button
+                  type="button"
+                  disabled={mediaBusy}
+                  onClick={() => videoInputRef.current?.click()}
+                  className="flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] text-sm font-bold text-slate-100 transition-colors disabled:opacity-50"
+                >
+                  <Video className="w-5 h-5 text-pink-400" /> Video
+                </button>
+              </div>
+            )}
+            {mediaError && <p className="mt-1.5 text-[11px] font-semibold text-amber-300">{mediaError}</p>}
+          </div>
+
           <div className="relative mt-3 grid grid-cols-2 gap-3">
-            <Link to="/map" className="flex flex-col items-center justify-center gap-0.5 py-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] transition-colors">
+            <Link to="/map" className="flex flex-col items-center justify-center gap-0.5 py-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 transition-colors">
               <span className="flex items-center gap-2 text-sm font-bold text-slate-100"><Route className="w-4 h-4 text-pink-400" /> Safe Trip</span>
               <span className="text-[10px] text-slate-500">Live map & safe places</span>
             </Link>
-            <Link to="/guardian" className="flex flex-col items-center justify-center gap-0.5 py-3.5 rounded-2xl bg-pink-600/15 border border-pink-500/35 hover:bg-pink-600/25 transition-colors">
+            <Link to="/guardian" className="flex flex-col items-center justify-center gap-0.5 py-3.5 rounded-2xl bg-pink-600/15 border border-pink-500/35 hover:bg-pink-600/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 transition-colors">
               <span className="flex items-center gap-2 text-sm font-bold text-pink-200"><UserPlus className="w-4 h-4" /> Contacts</span>
-              <span className="text-[10px] text-pink-200/50">
+              <span className="text-[10px] text-pink-200/80">
                 {typeof guardiansCount === 'number' ? `${guardiansCount} of 5 will be alerted` : 'Guardians & family'}
               </span>
             </Link>

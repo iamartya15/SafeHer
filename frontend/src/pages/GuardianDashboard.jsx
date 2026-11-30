@@ -199,8 +199,9 @@ export const GuardianDashboard = () => {
             return (
               <div
                 key={ward.connectionId}
-                className="p-5 rounded-2xl border border-red-500 bg-red-950/20 shadow-2xl shadow-red-500/10 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-pulse duration-1000"
+                className="p-5 rounded-2xl border border-red-500 bg-red-950/20 shadow-2xl shadow-red-500/10 flex flex-col gap-4 animate-pulse duration-1000"
               >
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <div className="relative">
                     <img
@@ -221,7 +222,7 @@ export const GuardianDashboard = () => {
                       {ward.user.name} <span className="text-[10px] px-2 py-0.5 rounded bg-red-500/20 text-red-400 font-bold uppercase tracking-wider">{ward.relationship}</span>
                     </h3>
                     <p className="text-xs text-red-300 font-semibold mt-0.5 flex items-center gap-1">
-                      <ShieldAlert className="w-3.5 h-3.5 fill-red-500/10" /> EMERGENCY ACTIVE (Battery: {ward.latestSos.batteryLevel}%)
+                      <ShieldAlert className="w-3.5 h-3.5 fill-red-500/10" /> EMERGENCY ACTIVE{typeof ward.latestSos.batteryLevel === 'number' ? ` (Battery: ${ward.latestSos.batteryLevel}%)` : ''}
                     </p>
                     <span className="text-[10px] text-slate-400 block mt-1">
                       Triggered: {formatShortDateTime(ward.latestSos.createdAt)}
@@ -242,6 +243,33 @@ export const GuardianDashboard = () => {
                     </a>
                   )}
                 </div>
+                </div>
+
+                {(ward.latestSos.photoData || ward.latestSos.videoData) && (
+                  <div className="flex flex-wrap items-start gap-3">
+                    {ward.latestSos.photoData && (
+                      <figure className="space-y-1">
+                        <img
+                          src={ward.latestSos.photoData}
+                          alt={`Photo sent by ${ward.user.name} with this SOS`}
+                          className="w-40 h-40 object-cover rounded-xl border border-red-500/40"
+                        />
+                        <figcaption className="text-[9px] font-bold text-red-300 uppercase tracking-wider">Photo from SOS</figcaption>
+                      </figure>
+                    )}
+                    {ward.latestSos.videoData && (
+                      <figure className="space-y-1">
+                        <video
+                          src={ward.latestSos.videoData}
+                          controls
+                          playsInline
+                          className="w-64 max-w-full rounded-xl border border-red-500/40"
+                        />
+                        <figcaption className="text-[9px] font-bold text-red-300 uppercase tracking-wider">Video from SOS</figcaption>
+                      </figure>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -449,7 +477,9 @@ export const GuardianDashboard = () => {
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-slate-500 block font-mono text-[10px]">Battery: {w.latestSos.batteryLevel}%</span>
+                      {typeof w.latestSos.batteryLevel === 'number' && (
+                        <span className="text-slate-500 block font-mono text-[10px]">Battery: {w.latestSos.batteryLevel}%</span>
+                      )}
                       <span className="text-[9px] text-slate-400 block mt-0.5">{formatShortDateTime(w.latestSos.createdAt)}</span>
                     </div>
                   </div>

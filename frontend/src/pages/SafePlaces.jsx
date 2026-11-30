@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useGeolocation } from '../hooks/useGeolocation';
-import { MapPin, Compass, Shield, HeartPulse, Pill, Fuel, Navigation, Phone, Globe, Clock, Loader2, CheckCircle2, Star, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import { MapPin, Compass, Shield, HeartPulse, Pill, Fuel, Flame, Navigation, Phone, Globe, Clock, Loader2, CheckCircle2, Star, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { getSafePlaces } from '../services/mapService';
 
 // Distance calculation using Haversine formula
 const calculateDistance = (lat1, lon1, lat2, lon2) => {
@@ -22,60 +23,42 @@ const calculateDistance = (lat1, lon1, lat2, lon2) => {
 const getCategoryDetails = (amenity) => {
   switch (amenity) {
     case 'police':
-      return { label: 'Police Station', icon: Shield, color: 'text-blue-400 bg-blue-500/10 border-blue-500/20', score: 98, tips: ["Open 24/7", "Safe Haven", "Zero FIR available"] };
+      return { label: 'Police Station', icon: Shield, color: 'text-blue-400 bg-blue-500/10 border-blue-500/20', tips: ["Call 112 in an emergency", "Ask staff to help you contact family"] };
     case 'hospital':
-      return { label: 'Hospital/Clinic', icon: HeartPulse, color: 'text-red-400 bg-red-500/10 border-red-500/20', score: 95, tips: ["Emergency Ward", "Medical Staff"] };
+      return { label: 'Hospital/Clinic', icon: HeartPulse, color: 'text-red-400 bg-red-500/10 border-red-500/20', tips: ["Call 112 for an ambulance", "Emergency care cannot be refused"] };
     case 'pharmacy':
-      return { label: 'Pharmacy', icon: Pill, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', score: 85, tips: ["First Aid", "Well-lit Area"] };
+      return { label: 'Pharmacy', icon: Pill, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', tips: ["Call ahead to confirm it is open"] };
+    case 'fire_station':
+      return { label: 'Fire Station', icon: Flame, color: 'text-orange-400 bg-orange-500/10 border-orange-500/20', tips: ["Call 112 for fire emergencies", "A staffed public place to wait"] };
     case 'fuel':
-      return { label: 'Petrol Pump', icon: Fuel, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20', score: 80, tips: ["CCTV Monitored", "Public Washrooms"] };
+      return { label: 'Petrol Pump', icon: Fuel, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20', tips: ["A staffed public place to wait", "Call ahead to confirm it is open"] };
     default:
-      return { label: 'Safe Place', icon: MapPin, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20', score: 75, tips: ["Public Area"] };
+      return { label: 'Safe Place', icon: MapPin, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20', tips: ["Call ahead to confirm it is open"] };
   }
 };
 
-const PlaceCard = ({ place, latitude, longitude }) => {
+const PlaceCard = ({ place, latitude, longitude, dataProvider }) => {
   const [expanded, setExpanded] = useState(false);
   const details = getCategoryDetails(place.amenity);
   const Icon = details.icon;
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&origin=${latitude},${longitude}&destination=${place.lat},${place.lng}&travelmode=walking`;
 
-  // Fallback image based on category for visual richness
-  const getFallbackImage = () => {
-    switch (place.amenity) {
-      case 'police': return 'https://images.unsplash.com/photo-1550592704-6c76defa99ce?auto=format&fit=crop&q=80&w=400';
-      case 'hospital': return 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=400';
-      case 'pharmacy': return 'https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&q=80&w=400';
-      case 'fuel': return 'https://images.unsplash.com/photo-1579737135805-728b7125dc59?auto=format&fit=crop&q=80&w=400';
-      default: return 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=400';
-    }
-  };
-
+  // 2.1.1: no photos. The old cards hot-linked generic Unsplash stock
+  // photos that (a) failed to load and left a large blank area and
+  // (b) were not photos of the actual place. A category icon is honest
+  // and keeps the card compact and information-focused.
   return (
-    <div className="glass-card rounded-2xl border border-white/5 hover:border-fuchsia-500/30 transition-all duration-300 shadow-xl overflow-hidden flex flex-col">
-      <div className="relative h-32 overflow-hidden">
-         <img src={getFallbackImage()} alt={place.name} loading="lazy" className="w-full h-full object-cover opacity-60 hover:opacity-80 transition-opacity" />
-         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 to-transparent" />
-         <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md rounded-lg p-1.5 border border-slate-700">
-           <Icon className={`w-4 h-4 ${details.color.split(' ')[0]}`} />
-         </div>
-         <div className="absolute top-3 right-3 bg-green-500/20 backdrop-blur-md rounded-full px-2 py-1 border border-green-500/30 flex items-center gap-1">
-           <CheckCircle2 className="w-3 h-3 text-green-400" />
-           <span className="text-[9px] font-bold text-green-400 uppercase tracking-widest">Verified</span>
-         </div>
-      </div>
-      
+    <div className="glass-card rounded-2xl border border-white/5 hover:border-fuchsia-500/30 transition-all duration-300 shadow-xl overflow-hidden flex flex-col h-full">
       <div className="p-5 flex-1 flex flex-col">
-         <div className="flex justify-between items-start mb-2">
-            <div>
+         <div className="flex items-start gap-3 mb-2">
+            <span className={`shrink-0 rounded-xl p-2.5 border ${details.color}`}>
+              <Icon className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
                <h4 className="text-base font-bold text-white leading-tight mb-1">{place.name}</h4>
                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
                  {details.label}
                </span>
-            </div>
-            <div className="flex flex-col items-end">
-               <span className="text-xl font-black text-fuchsia-400">{details.score}</span>
-               <span className="text-[8px] text-slate-500 font-bold uppercase tracking-widest">Safety Score</span>
             </div>
          </div>
 
@@ -83,25 +66,22 @@ const PlaceCard = ({ place, latitude, longitude }) => {
            <MapPin className="w-3.5 h-3.5 shrink-0" /> {place.address}
          </p>
 
-         <div className="mt-4 grid grid-cols-2 gap-2 text-[10px] text-slate-400">
+         <div className="mt-4 grid grid-cols-1 gap-2 text-[10px] text-slate-400">
             <div className="flex items-center gap-1.5">
                <Compass className="w-3.5 h-3.5 text-slate-500" />
                <span className="font-semibold text-white">{place.distance.toFixed(2)} km away</span>
             </div>
-            <div className="flex items-center gap-1.5">
-               <Star className="w-3.5 h-3.5 text-yellow-500" />
-               <span className="font-semibold text-white">4.8</span> (Community)
-            </div>
+            <p className="text-[10px] text-slate-500">{dataProvider === 'geoapify' ? 'Source: Geoapify · OpenStreetMap. Not verified by SafeHer.' : 'Source: OpenStreetMap. Not verified by SafeHer.'}</p>
          </div>
 
-         <button onClick={() => setExpanded(!expanded)} className="mt-4 text-[10px] font-bold uppercase tracking-widest text-fuchsia-400 hover:text-fuchsia-300 flex items-center justify-center gap-1 py-2 bg-white/5 rounded-lg">
-            {expanded ? <>Show Less <ChevronUp className="w-3 h-3" /></> : <>Show Full Details <ChevronDown className="w-3 h-3" /></>}
+         <button onClick={() => setExpanded(!expanded)} className="mt-4 text-[10px] font-bold uppercase tracking-widest text-fuchsia-400 hover:text-fuchsia-300 flex items-center justify-center gap-1 py-2.5 bg-white/5 rounded-lg">
+            {expanded ? <>Less <ChevronUp className="w-3.5 h-3.5" /></> : <>Details <ChevronDown className="w-3.5 h-3.5" /></>}
          </button>
 
          {expanded && (
            <div className="mt-4 pt-4 border-t border-white/5 space-y-4 animate-in fade-in slide-in-from-top-2">
               <div className="space-y-2">
-                 <h5 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Contact & Info</h5>
+                 <h5 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Contact</h5>
                  <div className="grid grid-cols-1 gap-2 text-[11px] text-slate-300">
                    {place.phone && <div className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-slate-500" /> <a href={`tel:${place.phone}`} className="text-blue-400">{place.phone}</a></div>}
                    {place.website && <div className="flex items-center gap-2"><Globe className="w-3.5 h-3.5 text-slate-500" /> <a href={place.website} target="_blank" rel="noreferrer" className="text-blue-400 truncate">{place.website}</a></div>}
@@ -119,23 +99,17 @@ const PlaceCard = ({ place, latitude, longitude }) => {
                  </div>
               </div>
 
-              <div className="bg-white/5 p-3 rounded-lg border border-white/5">
-                 <h5 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-1">
-                   <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> Verified Incident History
-                 </h5>
-                 <p className="text-[10px] text-slate-400 italic">No recent incidents reported in the immediate 100m radius of this safe place.</p>
-              </div>
            </div>
          )}
 
          <div className="mt-5 pt-4 border-t border-white/5 flex gap-2">
-            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="flex-1 btn-secondary py-2 flex items-center justify-center gap-1.5 text-xs hover:bg-fuchsia-600 hover:text-white hover:border-fuchsia-500/20 transition-all font-semibold">
-              <Navigation className="w-4 h-4" />
+            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="flex-1 btn-secondary py-2.5 flex items-center justify-center gap-1.5 text-xs hover:bg-fuchsia-600 hover:text-white hover:border-fuchsia-500/20 transition-all font-semibold">
+              <Navigation className="w-5 h-5" />
               <span>Navigate</span>
             </a>
             {place.phone && (
-              <a href={`tel:${place.phone}`} className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg flex items-center justify-center transition-colors border border-slate-700">
-                <Phone className="w-4 h-4" />
+              <a href={`tel:${place.phone}`} className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg flex items-center justify-center transition-colors border border-slate-700">
+                <Phone className="w-5 h-5" />
               </a>
             )}
          </div>
@@ -152,95 +126,69 @@ export const SafePlaces = () => {
   const [activeFilter, setActiveFilter] = useState('all'); // all, police, hospital, pharmacy, fuel, fire_station
   const [searchRadius, setSearchRadius] = useState(15); // Default 15 km search radius
   const [fetchFailed, setFetchFailed] = useState(false);
+  const [dataProvider, setDataProvider] = useState(null); // 'geoapify' | 'overpass'
 
+  // 2.1 reliability fix: this page used to query the public Overpass API
+  // directly from the browser. It now uses the backend endpoint
+  // GET /api/map/safe-places, which answers from the configured provider
+  // (Geoapify when its key is set, otherwise the Overpass mirrors) and
+  // caches non-empty results for 30 minutes.
   const fetchNearbyPlaces = useCallback(async (lat, lng, radiusKm = 15) => {
     setLoading(true);
     setFetchFailed(false);
-    const radiusMeters = radiusKm * 1000; 
-    const query = `
-      [out:json][timeout:20];
-      (
-        nwr["amenity"="police"](around:${radiusMeters},${lat},${lng});
-        nwr["amenity"="hospital"](around:${radiusMeters},${lat},${lng});
-        nwr["amenity"="clinic"](around:${radiusMeters},${lat},${lng});
-        nwr["amenity"="doctors"](around:${radiusMeters},${lat},${lng});
-        nwr["amenity"="pharmacy"](around:${radiusMeters},${lat},${lng});
-        nwr["healthcare"="pharmacy"](around:${radiusMeters},${lat},${lng});
-        nwr["amenity"="fuel"](around:${radiusMeters},${lat},${lng});
-        nwr["amenity"="fire_station"](around:${radiusMeters},${lat},${lng});
-      );
-      out center;
-    `;
+    try {
+      const latDelta = radiusKm / 111;
+      const lngDelta = radiusKm / (111 * Math.cos((lat * Math.PI) / 180) || 1);
+      const bbox = `${lng - lngDelta},${lat - latDelta},${lng + lngDelta},${lat + latDelta}`;
+      const res = await getSafePlaces(bbox);
+      setDataProvider(res?.provider || null);
+      const elements = res?.data?.elements || [];
+      const formatted = elements
+        .map((item) => {
+          const itemLat = item.lat || item.center?.lat;
+          const itemLng = item.lon || item.center?.lon;
+          if (!itemLat || !itemLng) return null;
 
-    const endpoints = [
-      'https://overpass-api.de/api/interpreter',
-      'https://overpass.kumi.systems/api/interpreter',
-      'https://overpass.nchc.org.tw/api/interpreter'
-    ];
+          const distance = calculateDistance(lat, lng, itemLat, itemLng);
+          if (distance > radiusKm) return null;
 
-    let fetchedSuccess = false;
+          let rawAmenity = item.tags?.amenity || item.tags?.healthcare || 'police';
+          if (['clinic', 'doctors'].includes(rawAmenity)) rawAmenity = 'hospital';
 
-    for (const endpoint of endpoints) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
-        const response = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, { signal: controller.signal });
-        clearTimeout(timer);
+          // Never label a place "Verified": OpenStreetMap listings are
+          // community data, not SafeHer-verified locations.
+          const name = item.tags?.name || getCategoryDetails(rawAmenity).label;
+          const address = item.tags?.['addr:full'] || item.tags?.['addr:street'] || item.tags?.['addr:city'] || 'Address not listed';
 
-        if (!response.ok) continue;
+          return {
+            id: item.id,
+            name,
+            address,
+            amenity: rawAmenity,
+            phone: item.tags?.phone || item.tags?.['contact:phone'] || null,
+            website: item.tags?.website || item.tags?.['contact:website'] || null,
+            openingHours: item.tags?.opening_hours || null,
+            operator: item.tags?.operator || null,
+            lat: itemLat,
+            lng: itemLng,
+            distance
+          };
+        })
+        .filter(Boolean);
 
-        const data = await response.json();
-        if (data && data.elements && data.elements.length > 0) {
-          const formatted = data.elements
-            .map((item) => {
-              const itemLat = item.lat || item.center?.lat;
-              const itemLng = item.lon || item.center?.lon;
-              if (!itemLat || !itemLng) return null;
-
-              const distance = calculateDistance(lat, lng, itemLat, itemLng);
-              if (distance > radiusKm) return null;
-
-              let rawAmenity = item.tags?.amenity || item.tags?.healthcare || 'police';
-              if (['clinic', 'doctors'].includes(rawAmenity)) rawAmenity = 'hospital';
-
-              const name = item.tags?.name || `${getCategoryDetails(rawAmenity).label} (Verified)`;
-              const address = item.tags?.['addr:street'] || item.tags?.['addr:full'] || item.tags?.['addr:city'] || 'Coordinates mapping available';
-
-              return {
-                id: item.id,
-                name,
-                address,
-                amenity: rawAmenity,
-                phone: item.tags?.phone || item.tags?.['contact:phone'] || null,
-                website: item.tags?.website || item.tags?.['contact:website'] || null,
-                openingHours: item.tags?.opening_hours || null,
-                operator: item.tags?.operator || null,
-                lat: itemLat,
-                lng: itemLng,
-                distance
-              };
-            })
-            .filter(Boolean);
-
-          if (formatted.length > 0) {
-            formatted.sort((a, b) => a.distance - b.distance);
-            setPlaces(formatted);
-            fetchedSuccess = true;
-            break;
-          }
-        }
-      } catch (err) {
-        // Try next endpoint
+      formatted.sort((a, b) => a.distance - b.distance);
+      setPlaces(formatted);
+      if (elements.length === 0) {
+        // The service answered but the area genuinely has no listed
+        // facilities; that is different from a fetch failure.
+        setFetchFailed(false);
       }
-    }
-
-    if (!fetchedSuccess) {
+    } catch (err) {
       // No fake places: a safety app must never present invented police
       // stations / hospitals as real. Show an honest error state instead.
       setPlaces([]);
       setFetchFailed(true);
     }
-
     setLoading(false);
   }, []);
 
@@ -269,13 +217,13 @@ export const SafePlaces = () => {
       {/* Header */}
       <div className="space-y-4 max-w-3xl">
         <div className="inline-flex items-center gap-2 text-fuchsia-400 font-bold uppercase tracking-wider text-sm">
-          <MapPin className="w-4 h-4" /> Real-time Protection
+          <MapPin className="w-4 h-4" /> Community Map Data
         </div>
         <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight">
-          Verified Safe Places
+          Safe Places Near You
         </h1>
         <p className="text-slate-400 text-lg leading-relaxed">
-          Instantly locate verified medical care, police shelters, and 24/7 petrol stations in your vicinity. Data is aggregated from OpenStreetMap and enriched with community safety scores.
+          Police, hospitals, pharmacies and petrol pumps near you. Listings are not verified by SafeHer.
         </p>
       </div>
 
@@ -283,8 +231,7 @@ export const SafePlaces = () => {
       {geoLoading && !latitude ? (
         <div className="glass-card rounded-2xl p-16 border border-white/5 flex flex-col items-center justify-center gap-4 text-slate-400">
           <Loader2 className="w-10 h-10 animate-spin text-fuchsia-500" />
-          <span className="font-semibold text-lg text-white">Calculating emergency location...</span>
-          <span className="text-sm">Mapping emergency shelters near your area.</span>
+          <span className="font-semibold text-lg text-white">Finding your location...</span>
         </div>
       ) : (
         <div className="space-y-8">
@@ -295,7 +242,7 @@ export const SafePlaces = () => {
               <div className="flex items-center gap-3">
                 <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
                 <span>
-                  Using approximate location ({locationSource === 'ip' ? 'IP Geolocation' : 'Default Region'}). Enable browser location permissions for exact precision.
+                  Approximate location ({locationSource === 'ip' ? 'IP' : 'default area'}). Turn on GPS for exact location.
                 </span>
               </div>
               <button
@@ -310,7 +257,7 @@ export const SafePlaces = () => {
           <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-900/60 border border-white/5 rounded-2xl">
             <div className="flex items-center gap-2 text-sm font-bold text-white">
               <Compass className="w-5 h-5 text-fuchsia-400" />
-              <span>Search Radius Range:</span>
+              <span>Distance:</span>
             </div>
             <div className="flex items-center gap-2">
               {[5, 10, 15, 25, 50].map((r) => (
@@ -358,10 +305,10 @@ export const SafePlaces = () => {
               <div className="w-20 h-20 bg-slate-900 rounded-full flex items-center justify-center mb-6 border border-slate-800">
                  <MapPin className="w-10 h-10 text-slate-600" />
               </div>
-              <h3 className="text-2xl font-bold text-white mb-2">{fetchFailed ? 'Live Data Unavailable' : 'No Verified Places Found'}</h3>
+              <h3 className="text-2xl font-bold text-white mb-2">{fetchFailed ? 'Live Data Unavailable' : 'No Places Found Nearby'}</h3>
               {fetchFailed ? (
                 <>
-                  <p className="text-slate-400 max-w-md">The live places service did not respond, so no places are shown. We never display invented locations. In an emergency, call <a href="tel:112" className="text-red-400 font-bold">112</a> or the women helpline <a href="tel:1091" className="text-red-400 font-bold">1091</a>.</p>
+                  <p className="text-slate-400 max-w-md">The places service did not respond. We never show invented locations. In an emergency, call <a href="tel:112" className="text-red-400 font-bold">112</a> or <a href="tel:1091" className="text-red-400 font-bold">1091</a>.</p>
                   <button
                     onClick={() => latitude && longitude && fetchNearbyPlaces(latitude, longitude, searchRadius)}
                     className="mt-6 px-5 py-2.5 bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-sm font-bold rounded-xl transition-colors"
@@ -370,13 +317,13 @@ export const SafePlaces = () => {
                   </button>
                 </>
               ) : (
-                <p className="text-slate-400 max-w-md">We couldn't locate any {activeFilter !== 'all' ? activeFilter.replace('_', ' ') : 'registered safe'} locations within a {searchRadius}km radius of your current coordinates.</p>
+                <p className="text-slate-400 max-w-md">No {activeFilter !== 'all' ? activeFilter.replace('_', ' ') : 'places'} found within {searchRadius} km.</p>
               )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredPlaces.map((place) => (
-                 <PlaceCard key={place.id} place={place} latitude={latitude} longitude={longitude} />
+                 <PlaceCard key={place.id} place={place} latitude={latitude} longitude={longitude} dataProvider={dataProvider} />
               ))}
             </div>
           )}

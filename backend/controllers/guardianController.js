@@ -321,6 +321,12 @@ const getMonitoredUsers = async (req, res, next) => {
                 status: latestSos.status,
                 location: latestSos.location,
                 batteryLevel: latestSos.batteryLevel,
+                // Media the ward attached to this alert (data URIs,
+                // size-capped at trigger time). Null when not attached.
+                photoData: latestSos.photoData || null,
+                videoData: latestSos.videoData || null,
+                hasPhoto: Boolean(latestSos.photoData),
+                hasVideo: Boolean(latestSos.videoData),
                 createdAt: latestSos.createdAt
               }
             : null

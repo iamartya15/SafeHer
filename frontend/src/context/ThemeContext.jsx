@@ -43,8 +43,23 @@ export const ThemeProvider = ({ children }) => {
     });
   };
 
+  // Simple two-state toggle for the navbar button: dark <-> light only.
+  // If the stored theme is 'system', flip to the opposite of what is
+  // currently rendered (data-theme is always resolved to dark|light by
+  // the pre-paint script and applyTheme).
+  const toggleTheme = () => {
+    const rendered =
+      document.documentElement.getAttribute('data-theme') ||
+      (theme === 'system'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light'
+        : theme);
+    setTheme(rendered === 'dark' ? 'light' : 'dark');
+  };
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, cycleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, cycleTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

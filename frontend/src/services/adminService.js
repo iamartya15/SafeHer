@@ -15,6 +15,11 @@ export const updateUserRole = async (userId, role) => {
   return response.data;
 };
 
+export const getAdminReports = async () => {
+  const response = await api.get('/admin/reports');
+  return response.data;
+};
+
 export const deleteFakeReport = async (reportId) => {
   const response = await api.delete(`/admin/reports/${reportId}`);
   return response.data;

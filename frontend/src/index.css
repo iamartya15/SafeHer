@@ -328,6 +328,50 @@
   color: #ffffff !important;
 }
 
+/* 2.1: raw Tailwind solid/gradient buttons also keep white text in light
+   mode. Without this, the .text-white override above turned the text of
+   red/purple buttons (header SOS pill, emergency actions) dark-on-color. */
+[data-theme="light"] .text-white.bg-red-500, [data-theme="light"] .text-white.bg-red-600,
+[data-theme="light"] .text-white.bg-purple-500, [data-theme="light"] .text-white.bg-purple-600,
+[data-theme="light"] .text-white.bg-fuchsia-500, [data-theme="light"] .text-white.bg-fuchsia-600,
+[data-theme="light"] .text-white.bg-emerald-500, [data-theme="light"] .text-white.bg-emerald-600,
+[data-theme="light"] .text-white.bg-blue-600,
+[data-theme="light"] .bg-red-500 .text-white, [data-theme="light"] .bg-red-600 .text-white,
+[data-theme="light"] .bg-purple-600 .text-white, [data-theme="light"] .bg-fuchsia-600 .text-white,
+[data-theme="light"] .bg-emerald-600 .text-white,
+[data-theme="light"] [class*="bg-gradient-to-r"] .text-white,
+[data-theme="light"] [class*="bg-gradient-to-br"] .text-white,
+[data-theme="light"] .text-white[class*="bg-gradient-to-r"],
+[data-theme="light"] .text-white[class*="bg-gradient-to-br"] {
+  color: #ffffff !important;
+}
+
+/* 2.1: deliberately-dark surfaces (the emergency Hold-for-Help panel is
+   dark in BOTH themes by design) keep their light text in light mode.
+   Without this, the global .text-white override made its instructions
+   dark-on-dark and unreadable (found in the 2.1 screenshot pass). */
+[data-theme="light"] .hold-for-help .text-white { color: #ffffff !important; }
+[data-theme="light"] .hold-for-help .text-slate-200 { color: #e2e8f0 !important; }
+[data-theme="light"] .hold-for-help .text-slate-300 { color: #cbd5e1 !important; }
+[data-theme="light"] .hold-for-help .text-slate-400 { color: #94a3b8 !important; }
+[data-theme="light"] .hold-for-help .text-slate-100 { color: #f1f5f9 !important; }
+[data-theme="light"] .hold-for-help .text-slate-500 { color: #a8b3c7 !important; }
+
+/* 2.1.1: the app-download banner is also a deliberately-dark showcase
+   card in both themes; keep its dark gradient and light text in light
+   mode (found unreadable in the 2.1.1 simplicity screenshot pass). */
+[data-theme="light"] .app-download-banner.glass-card { background: linear-gradient(to right, #020617, rgba(59, 7, 100, 0.4), #020617); }
+[data-theme="light"] .app-download-banner .text-white { color: #ffffff !important; }
+[data-theme="light"] .app-download-banner .text-slate-200 { color: #e2e8f0 !important; }
+[data-theme="light"] .app-download-banner .text-slate-300 { color: #cbd5e1 !important; }
+[data-theme="light"] .app-download-banner .text-slate-400 { color: #94a3b8 !important; }
+
+/* 2.1: readable placeholders on light form fields */
+[data-theme="light"] input::placeholder,
+[data-theme="light"] textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
 [data-theme="light"] .bg-red-600 .text-white,
 [data-theme="light"] span.bg-red-600 {
   color: #ffffff !important;
@@ -432,4 +476,50 @@ body.drawer-open { overflow: hidden; }
 }
 .theme-icon-enter {
   animation: themeIconSpin 0.35s ease-out forwards;
+}
+
+/* ─── Scroll reveal (light movement, transform/opacity only) ──────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* ─── Hero glow, SOS pulse ring, card lift (transform/opacity only) ── */
+@keyframes heroGlow {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(1); }
+  50%      { opacity: 0.95; transform: translate(-50%, -50%) scale(1.08); }
+}
+.hero-glow { animation: heroGlow 7s ease-in-out infinite; }
+
+.sos-pulse { position: relative; }
+.sos-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid rgba(248, 113, 113, 0.7);
+  opacity: 0;
+  animation: sosPulseRing 2.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes sosPulseRing {
+  0%   { transform: scale(1);    opacity: 0.7; }
+  70%  { transform: scale(1.12); opacity: 0; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+.card-lift { transition: transform 0.3s ease, border-color 0.3s ease; }
+.card-lift:hover { transform: translateY(-4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-glow, .sos-pulse::after { animation: none; }
+  .card-lift:hover { transform: none; }
 }

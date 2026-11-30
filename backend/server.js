@@ -59,6 +59,28 @@ const allowedOrigins = [
   'https://safeher1-s6xf.onrender.com'
 ];
 
+// CSRF defence for cookie-authenticated, state-changing requests.
+// Browsers always send an Origin header on cross-site POST/PUT/PATCH/
+// DELETE requests (and on same-site ones in modern browsers). When an
+// Origin is present but is not on the same allowlist CORS uses, the
+// request did not come from our frontend: reject it before any handler
+// runs. This is what makes SameSite=None refresh cookies safe to use
+// in cross-site deployments (see COOKIE_CROSS_SITE in authController).
+// Requests with no Origin (curl, mobile apps, server-to-server) are
+// not browser CSRF and rely on their own auth; Bearer tokens are not
+// ambient credentials.
+app.use('/api', (req, res, next) => {
+  const stateChanging = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+  const origin = req.headers.origin;
+  if (stateChanging && origin) {
+    if (allowedOrigins.indexOf(origin) !== -1 || origin.startsWith('http://localhost:')) {
+      return next();
+    }
+    return res.status(403).json({ success: false, message: 'Forbidden origin' });
+  }
+  return next();
+});
+
 app.use(
   cors({
     origin: function (origin, callback) {
