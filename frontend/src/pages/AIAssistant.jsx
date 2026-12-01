@@ -10,7 +10,7 @@ import { useTranslation } from '../context/i18nContext';
 import { useTheme } from '../context/ThemeContext';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
-import { speak, stopSpeaking, speakModeFor } from '../utils/speak';
+import { speak, stopSpeaking, speakModeFor, detectUtteranceLang } from '../utils/speak';
 import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 import { runLocalCommand } from '../utils/localCommands';
@@ -46,6 +46,7 @@ export const AIAssistant = () => {
   voiceRepliesRef.current = voiceReplies;
   const languageRef = useRef(language);
   languageRef.current = language;
+  const utterLangRef = useRef(null);
   const handleSendRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [fetchingHistory, setFetchingHistory] = useState(true);
@@ -126,11 +127,13 @@ export const AIAssistant = () => {
    * reply is spoken and resumes afterwards when voice mode is
    * still on. */
   const speakReply = (content, opts = {}) => {
-    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || askModeRef.current !== 'silent')) {
+    const mode = opts.mode ?? askModeRef.current;
+    const lang = opts.lang || utterLangRef.current || languageRef.current;
+    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || mode !== 'silent')) {
       duckFlute(true);
       setSpeaking(true);
       loopRef.current?.stop();
-      speak(content, languageRef.current, { full: askModeRef.current === 'full' }).then(() => {
+      speak(content, lang, { full: mode === 'full' }).then(() => {
         duckFlute(false);
         setSpeaking(false);
         if (voiceOnRef.current) {
@@ -146,12 +149,12 @@ export const AIAssistant = () => {
   };
 
   /** Run a proposal right away and report the result in the chat. */
-  const runProposal = async (proposal) => {
+  const runProposal = async (proposal, mode, lang) => {
     const mid = ++midRef.current;
     setMessages((prev) => [...prev, { role: 'action', proposal, status: 'running', mid, timestamp: new Date() }]);
     const result = await executeAction(proposal, agentCtx());
     setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
-    appendModel(result.message);
+    appendModel(result.message, { mode, lang });
   };
 
   const cancelSosCountdown = (announce) => {
@@ -165,7 +168,7 @@ export const AIAssistant = () => {
   };
 
   /** SOS fires only after a short cancel window (see FloatingAI). */
-  const startSosCountdown = (proposal) => {
+  const startSosCountdown = (proposal, mode, lang) => {
     const mid = ++midRef.current;
     setMessages((prev) => [...prev, { role: 'action', proposal, status: 'countdown', mid, secondsLeft: SOS_COUNTDOWN_SECONDS, timestamp: new Date() }]);
     const startedAt = Date.now();
@@ -179,14 +182,14 @@ export const AIAssistant = () => {
       setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: 'running' } : m)));
       const result = await executeAction(proposal, agentCtx());
       setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
-      appendModel(result.message);
+      appendModel(result.message, { mode, lang });
     }, SOS_COUNTDOWN_SECONDS * 1000);
     sosRef.current = { mid, interval, timeout };
   };
 
-  const dispatchProposal = (proposal) => {
-    if (proposal.action === 'send_sos') startSosCountdown(proposal);
-    else runProposal(proposal);
+  const dispatchProposal = (proposal, mode, lang) => {
+    if (proposal.action === 'send_sos') startSosCountdown(proposal, mode, lang);
+    else runProposal(proposal, mode, lang);
   };
 
   // Fetch Location Context logic
@@ -270,7 +273,10 @@ export const AIAssistant = () => {
     const text = (typeof textToSend === 'string' ? textToSend : inputMessage).trim();
     if (!text) return;
     lastVoiceRef.current = !!opts.viaVoice;
-    askModeRef.current = speakModeFor(text);
+    const myMode = speakModeFor(text);
+    const myLang = detectUtteranceLang(text);
+    askModeRef.current = myMode;
+    utterLangRef.current = myLang;
 
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
@@ -286,7 +292,7 @@ export const AIAssistant = () => {
     if (local.handled) {
       setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
       setInputMessage('');
-      if (local.reply) appendModel(local.reply);
+      if (local.reply) appendModel(local.reply, { mode: myMode, lang: myLang });
       return;
     }
 
@@ -297,7 +303,7 @@ export const AIAssistant = () => {
       askModeRef.current = 'full';
       setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
       setInputMessage('');
-      appendModel(aboutText(languageRef.current));
+      appendModel(aboutText(myLang), { mode: 'full', lang: myLang });
       return;
     }
 
@@ -309,7 +315,7 @@ export const AIAssistant = () => {
       setInputMessage('');
       if (isCancelText(text)) {
         setPendingSlot(null);
-        appendModel(t('aiCancelledNote'));
+        appendModel(t('aiCancelledNote'), { mode: myMode, lang: myLang });
         return;
       }
       const email = extractEmail(text);
@@ -319,9 +325,9 @@ export const AIAssistant = () => {
         if (rel) params.relationship = rel;
         const proposal = { action: pendingSlot.action, params };
         setPendingSlot(null);
-        dispatchProposal(proposal);
+        dispatchProposal(proposal, myMode, myLang);
       } else {
-        appendModel(t('aiAskEmailAgain'), { alwaysSpeak: true });
+        appendModel(t('aiAskEmailAgain'), { alwaysSpeak: true, lang: myLang });
       }
       return;
     }
@@ -339,12 +345,12 @@ export const AIAssistant = () => {
             { role: 'model', content: t('aiAskGuardianEmail'), timestamp: new Date() }
           ]);
           setInputMessage('');
-          speakReply(t('aiAskGuardianEmail'), { alwaysSpeak: true });
+          speakReply(t('aiAskGuardianEmail'), { alwaysSpeak: true, lang: myLang });
           return;
         }
         setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
         setInputMessage('');
-        dispatchProposal(act.proposal);
+        dispatchProposal(act.proposal, myMode, myLang);
         return;
       }
     } catch (e) { /* fall through to a normal answer */ }
@@ -360,7 +366,7 @@ export const AIAssistant = () => {
       if (res.success) {
         setMessages(res.history);
         const last = [...(res.history || [])].reverse().find((m) => m.role === 'model');
-        if (last) speakReply(last.content);
+        if (last) speakReply(last.content, { mode: myMode, lang: myLang });
       }
     } catch (err) {
       console.error(err);
@@ -377,7 +383,7 @@ export const AIAssistant = () => {
   const ensureLoop = () => {
     if (!loopRef.current) {
       loopRef.current = createVoiceLoop({
-        lang: () => languageRef.current,
+        lang: () => utterLangRef.current || languageRef.current,
         onFinal: (text) => onTranscriptRef.current?.(text),
         onInterim: (interim) => setInputMessage(interim),
         onError: () => {

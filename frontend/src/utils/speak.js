@@ -122,6 +122,21 @@ const FULL_RE = /(batao|bata do|batado|bolo|bol do|sunao|suna do|samjhao|samjha 
  * be told or explained something (batao / samjhao / explain /
  * tell me) — then the whole answer is spoken.
  */
+const HINGLISH_RE = /\b(kya|hai|hain|karo|kar|batao|bolo|sunao|samjhao|neeche|niche|upar|mera|meri|mujhe|kaise|kahan|kaha|kab|kyun|kyu|kaun|chahiye|jao|jaao|raha|rahi|hota|hoti|wala|wali|matlab|theek|accha|bahut|thoda|kuch|koi|nahi|nahin|bhai|yaar|abhi|phir|lekin|aur|bhi|se|me|mein|ka|ki|ke|ko|ne)\b/i;
+
+/**
+ * The language of one spoken utterance, so the agent answers in
+ * the language it was just spoken to: Devanagari script is Hindi,
+ * Roman script full of Hinglish words is Hindi too, anything else
+ * is English. Returns 'hi' or 'en'.
+ */
+export function detectUtteranceLang(text) {
+  const s = String(text || '');
+  if (/[\u0900-\u097F]/.test(s)) return 'hi';
+  if (HINGLISH_RE.test(s)) return 'hi';
+  return 'en';
+}
+
 export function speakModeFor(text) {
   if (!shouldSpeakFor(text)) return 'silent';
   return FULL_RE.test(String(text || '')) ? 'full' : 'gist';

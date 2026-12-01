@@ -8,7 +8,7 @@ import * as chatService from '../services/chatService';
 import AiAvatar from './AiAvatar';
 import { executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
-import { speak, stopSpeaking, speakModeFor } from '../utils/speak';
+import { speak, stopSpeaking, speakModeFor, detectUtteranceLang } from '../utils/speak';
 import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 import { runLocalCommand } from '../utils/localCommands';
@@ -50,6 +50,7 @@ const FloatingAI = () => {
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState(false);
   const [showStopped, setShowStopped] = useState(false);
+  const [caption, setCaption] = useState('');
   const [lastReply, setLastReply] = useState('');
   const [sosLeft, setSosLeft] = useState(null);
   const [voiceReplies, setVoiceReplies] = useState(() => {
@@ -78,6 +79,15 @@ const FloatingAI = () => {
   const languageRef = useRef(language);
   languageRef.current = language;
   const handleCommandRef = useRef(null);
+  // Live commands must never be dropped: on-device commands run
+  // even while a server request is in flight, and anything else is
+  // queued and run right after, in the order it was spoken.
+  const loadingRef = useRef(false);
+  const queueRef = useRef([]);
+  // The language of the last thing the user said: replies are
+  // spoken in that same language, whatever it was.
+  const utterLangRef = useRef(null);
+  const captionTimerRef = useRef(null);
   const onTranscriptRef = useRef(null);
 
   // The "stopped" note on the chip fades away on its own.
@@ -96,12 +106,18 @@ const FloatingAI = () => {
    * shows the reply text while it is being spoken. */
   const pushModel = (content, opts = {}) => {
     setMessages((prev) => [...prev, { role: 'model', content }]);
-    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || askModeRef.current !== 'silent')) {
+    // The mode and language belong to the utterance that caused
+    // this reply, not to whatever was said afterwards — a scroll
+    // command spoken while an answer is on its way must not mute
+    // or re-language that answer.
+    const mode = opts.mode ?? askModeRef.current;
+    const lang = opts.lang || utterLangRef.current || languageRef.current;
+    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || mode !== 'silent')) {
       setLastReply(content);
       duckFlute(true);
       setSpeaking(true);
       loopRef.current?.stop();
-      speak(content, languageRef.current, { full: askModeRef.current === 'full' }).then(() => {
+      speak(content, lang, { full: mode === 'full' }).then(() => {
         duckFlute(false);
         setSpeaking(false);
         if (voiceOnRef.current) {
@@ -112,12 +128,12 @@ const FloatingAI = () => {
   };
 
   /** Run a proposal right away and report the result by voice. */
-  const runProposal = async (proposal) => {
+  const runProposal = async (proposal, mode, lang) => {
     const mid = ++midRef.current;
     setMessages((prev) => [...prev, { role: 'action', proposal, status: 'running', mid }]);
     const result = await executeAction(proposal, agentCtx());
     setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
-    pushModel(result.message);
+    pushModel(result.message, { mode, lang });
   };
 
   const cancelSosCountdown = (announce) => {
@@ -134,7 +150,7 @@ const FloatingAI = () => {
   /** SOS is the one action that does not fire instantly: a short
    * countdown on the chip gives the user time to cancel an
    * accidental trigger, by tapping Cancel or by saying "cancel". */
-  const startSosCountdown = (proposal) => {
+  const startSosCountdown = (proposal, mode, lang) => {
     const mid = ++midRef.current;
     setMessages((prev) => [...prev, { role: 'action', proposal, status: 'countdown', mid, secondsLeft: SOS_COUNTDOWN_SECONDS }]);
     setSosLeft(SOS_COUNTDOWN_SECONDS);
@@ -151,21 +167,24 @@ const FloatingAI = () => {
       setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: 'running' } : m)));
       const result = await executeAction(proposal, agentCtx());
       setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
-      pushModel(result.message);
+      pushModel(result.message, { mode, lang });
     }, SOS_COUNTDOWN_SECONDS * 1000);
-    sosRef.current = { mid, interval, timeout };
+    sosRef.current = { mid, interval, timeout, mode, lang };
   };
 
-  const dispatchProposal = (proposal) => {
-    if (proposal.action === 'send_sos') startSosCountdown(proposal);
-    else runProposal(proposal);
+  const dispatchProposal = (proposal, mode, lang) => {
+    if (proposal.action === 'send_sos') startSosCountdown(proposal, mode, lang);
+    else runProposal(proposal, mode, lang);
   };
 
   const handleCommand = async (rawText, opts = {}) => {
     const text = (rawText ?? '').trim();
-    if (!text || loading) return;
+    if (!text) return;
     lastVoiceRef.current = !!opts.viaVoice;
-    askModeRef.current = speakModeFor(text);
+    const myMode = speakModeFor(text);
+    const myLang = detectUtteranceLang(text);
+    askModeRef.current = myMode;
+    utterLangRef.current = myLang;
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
       setMessages((prev) => [...prev, { role: 'user', content: text }]);
@@ -174,10 +193,11 @@ const FloatingAI = () => {
     }
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
     // Instant on-device commands (theme, language, scroll, back,
-    // click by name) run before anything else — no server, no model.
+    // click by name) run before anything else — no server, no
+    // model, and NOT blocked by a request already in flight.
     const local = runLocalCommand(text, { navigate, setTheme, setLanguage, t });
     if (local.handled) {
-      if (local.reply) pushModel(local.reply);
+      if (local.reply) pushModel(local.reply, { mode: myMode, lang: myLang });
       return;
     }
     // "Tell me about SafeHer / the project / the features" is
@@ -185,7 +205,13 @@ const FloatingAI = () => {
     // the complete A-to-Z picture, spoken in full, no server wait.
     if (isAboutQuestion(text)) {
       askModeRef.current = 'full';
-      pushModel(aboutText(languageRef.current));
+      pushModel(aboutText(myLang), { mode: 'full', lang: myLang });
+      return;
+    }
+    // A server-bound command spoken while another is still running
+    // is queued, never dropped; it runs as soon as the way is clear.
+    if (loadingRef.current) {
+      if (queueRef.current.length < 3) queueRef.current.push(text);
       return;
     }
     // Slot filling: the assistant asked for a missing detail (the
@@ -194,7 +220,7 @@ const FloatingAI = () => {
     if (user && pendingSlot) {
       if (isCancelText(text)) {
         setPendingSlot(null);
-        pushModel(t('aiCancelledNote'));
+        pushModel(t('aiCancelledNote'), { mode: myMode, lang: myLang });
         return;
       }
       const email = extractEmail(text);
@@ -204,12 +230,13 @@ const FloatingAI = () => {
         if (rel) params.relationship = rel;
         const proposal = { action: pendingSlot.action, params };
         setPendingSlot(null);
-        dispatchProposal(proposal);
+        dispatchProposal(proposal, myMode, myLang);
       } else {
-        pushModel(t('aiAskEmailAgain'), { alwaysSpeak: true });
+        pushModel(t('aiAskEmailAgain'), { alwaysSpeak: true, lang: myLang });
       }
       return;
     }
+    loadingRef.current = true;
     setLoading(true);
     try {
       if (user) {
@@ -221,23 +248,26 @@ const FloatingAI = () => {
         if (proposal) {
           if (proposal.needsInput === 'email') {
             setPendingSlot({ action: proposal.action, params: proposal.params || {} });
-            pushModel(t('aiAskGuardianEmail'), { alwaysSpeak: true });
+            pushModel(t('aiAskGuardianEmail'), { alwaysSpeak: true, lang: myLang });
             return;
           }
-          dispatchProposal(proposal);
+          dispatchProposal(proposal, myMode, myLang);
           return;
         }
         const res = await chatService.sendChatMessage(text);
-        if (res.success) pushModel(res.reply);
+        if (res.success) pushModel(res.reply, { mode: myMode, lang: myLang });
       } else {
         const history = messages.filter((m) => m.role === 'user' || m.role === 'model').slice(-6);
         const res = await chatService.guestChatMessage(text, history);
-        if (res.success) pushModel(res.reply);
+        if (res.success) pushModel(res.reply, { mode: myMode, lang: myLang });
       }
     } catch (e) {
-      pushModel('Sorry, I could not answer just now. Please try again. In an emergency, call 112.');
+      pushModel('Sorry, I could not answer just now. Please try again. In an emergency, call 112.', { mode: myMode, lang: myLang });
     } finally {
       setLoading(false);
+      loadingRef.current = false;
+      const next = queueRef.current.shift();
+      if (next) setTimeout(() => handleCommandRef.current?.(next, { viaVoice: lastVoiceRef.current }), 30);
     }
   };
   handleCommandRef.current = handleCommand;
@@ -248,7 +278,8 @@ const FloatingAI = () => {
   const ensureLoop = () => {
     if (!loopRef.current) {
       loopRef.current = createVoiceLoop({
-        lang: () => languageRef.current,
+        lang: () => utterLangRef.current || languageRef.current,
+        onInterim: (txt) => setCaption(txt),
         onFinal: (text) => onTranscriptRef.current?.(text),
         onError: () => {
           voiceOnRef.current = false;
@@ -266,6 +297,7 @@ const FloatingAI = () => {
     loopRef.current?.stop();
     stopSpeaking();
     setSpeaking(false);
+    setCaption('');
     silenceFlute();
     if (note) setShowStopped(true);
   };
@@ -289,6 +321,9 @@ const FloatingAI = () => {
    * SOS, everything else runs through the normal command pipeline. */
   const onTranscript = (text) => {
     lastVoiceRef.current = true;
+    setCaption(text);
+    if (captionTimerRef.current) clearTimeout(captionTimerRef.current);
+    captionTimerRef.current = setTimeout(() => setCaption(''), 3000);
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
       handleCommandRef.current?.(text, { viaVoice: true });
       return;
@@ -332,7 +367,7 @@ const FloatingAI = () => {
   const chipText = (!voiceSupported || voiceError)
     ? t('aiVoiceUnsupported')
     : speaking
-      ? lastReply
+      ? t('aiSpeaking')
       : loading
         ? t('aiWorking')
         : voiceOn
@@ -368,6 +403,15 @@ const FloatingAI = () => {
               </button>
             </>
           )}
+        </div>
+      )}
+
+      {/* Live caption at the bottom of the screen: what the agent
+          is hearing, word for word, so the user can see at a
+          glance whether it heard them right. */}
+      {voiceOn && caption && (
+        <div className="fixed z-[1540] bottom-5 left-4 right-[5.75rem] sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[min(420px,90vw)] pointer-events-none">
+          <p className="text-center text-xs leading-snug px-3 py-1.5 rounded-full shadow-lg truncate" style={{ background: 'rgba(10,6,24,0.78)', color: '#fff' }}>{caption}</p>
         </div>
       )}
 
