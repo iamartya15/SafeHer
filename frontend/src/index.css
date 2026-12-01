@@ -363,8 +363,14 @@
 [data-theme="light"] .bg-red-500 .text-white, [data-theme="light"] .bg-red-600 .text-white,
 [data-theme="light"] .bg-purple-600 .text-white, [data-theme="light"] .bg-fuchsia-600 .text-white,
 [data-theme="light"] .bg-emerald-600 .text-white,
-[data-theme="light"] [class*="bg-gradient-to-r"] .text-white,
-[data-theme="light"] [class*="bg-gradient-to-br"] .text-white,
+/* Gradient hosts keep white text ONLY when the gradient is on an
+   interactive element (a/button) or on the text element itself.
+   The earlier any-ancestor version also caught faint section washes
+   (e.g. bg-gradient-to-r from-red-950/20 on the Home emergency
+   section) and forced every heading inside them white-on-cream —
+   the invisible "Zero FIR" heading reported 1 Dec 2026. */
+[data-theme="light"] :is(a, button)[class*="bg-gradient-to-r"] .text-white,
+[data-theme="light"] :is(a, button)[class*="bg-gradient-to-br"] .text-white,
 [data-theme="light"] .text-white[class*="bg-gradient-to-r"],
 [data-theme="light"] .text-white[class*="bg-gradient-to-br"] {
   color: #ffffff !important;
@@ -410,8 +416,8 @@
   color: #ffffff !important;
 }
 
-[data-theme="light"] .from-red-700 .text-white,
-[data-theme="light"] .bg-gradient-to-tr .text-white {
+[data-theme="light"] :is(a, button).from-red-700 .text-white,
+[data-theme="light"] :is(a, button).bg-gradient-to-tr .text-white {
   color: #ffffff !important;
 }
 

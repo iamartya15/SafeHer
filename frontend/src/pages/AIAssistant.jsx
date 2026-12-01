@@ -208,13 +208,16 @@ export const AIAssistant = () => {
         <div className="flex items-center gap-3">
           <AssistantAvatar size={48} state={avatarState} />
           <div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <span>AI Emergency Advisor</span>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 border border-purple-500/20 text-purple-400 font-bold uppercase tracking-wider flex items-center gap-1">
-              <Sparkles className="w-3 h-3" /> Gemini Active
-            </span>
+          <h1 className="text-2xl font-extrabold text-white tracking-tight">
+            AI Emergency Advisor
           </h1>
-          <p className="text-slate-400 text-xs mt-1">Ask for safety advice.</p>
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <p className="text-slate-400 text-xs">Ask for safety advice.</p>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 font-bold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap" style={{ color: 'var(--brand)' }}>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <Sparkles className="w-3 h-3 shrink-0" /> Gemini Active
+            </span>
+          </div>
           </div>
         </div>
 
@@ -222,11 +225,12 @@ export const AIAssistant = () => {
           {/* Location Toggle */}
           <button
             onClick={handleToggleLocation}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${
-              isLocationEnabled 
-                ? 'bg-purple-500/10 border-purple-500/30 text-purple-300 hover:bg-purple-500/20'
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all whitespace-nowrap ${
+              isLocationEnabled
+                ? 'bg-purple-500/10 border-purple-500/40 hover:bg-purple-500/20'
                 : 'bg-slate-800/50 border-slate-700/50 text-slate-400 hover:text-slate-300'
             }`}
+            style={isLocationEnabled ? { color: 'var(--brand)' } : undefined}
           >
             {geoStatus === 'Fetching' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}
             {isLocationEnabled ? 'Location Linked' : 'Enable AI Location'}

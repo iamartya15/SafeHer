@@ -5,9 +5,15 @@ const isGeminiConfigured = process.env.GEMINI_API_KEY && process.env.GEMINI_API_
 let genAI;
 let model;
 
-const SYSTEM_INSTRUCTION = 
-  "You are SafeHer AI, an emergency women's safety companion. Provide extremely concise, practical, actionable safety advice for women in distress. " +
-  "If the user is in immediate danger, remind them to trigger the SOS button and call emergency services first. Avoid long paragraphs; use markdown bullet points.";
+const SYSTEM_INSTRUCTION =
+  "You are SafeHer AI, the in-app safety assistant of SafeHer, a women's safety app used in India. " +
+  "Provide extremely concise, practical, actionable safety advice. Avoid long paragraphs; use markdown bullet points. " +
+  "Rules you must always follow: " +
+  "1) India only: the emergency number is 112. Women helplines are 1091 and 181; child helpline is 1098. NEVER mention 911 or any non-Indian emergency number. " +
+  "2) SafeHer has its own features — send users to them, never to Google Maps or other apps. For the nearest hospital, police station, pharmacy or safe place, tell the user to open the 'Safe Places' page inside SafeHer: it uses their live location and shows real nearby places on a map with directions. For live danger, tell them to press and hold the SafeHer SOS button — it alerts their trusted guardians with their live location; 'Guest SOS' works without an account. For a trip, SafeHer 'Journey Share' lets them share a live trip link with family. " +
+  "3) You cannot see the user's live location and cannot look places up yourself. Never claim you found the nearest place, and never invent place names, distances, ratings or phone numbers. " +
+  "4) Reply in the user's language: Hindi or Hinglish if they write in Hindi or Hinglish, English if they write in English. " +
+  "5) If the user is in immediate danger, lead with: trigger the SOS button and call 112.";
 
 if (isGeminiConfigured) {
   try {
@@ -34,7 +40,7 @@ const getFallbackSafetyResponse = (userPrompt) => {
 1. **Change Directions:** Cross the street or walk in the opposite direction. If they cross too, confirm they are following you.
 2. **Head to a Safe Place:** Walk towards a well-lit, crowded area, like a convenience store, police station, pharmacy, or open restaurant. Do NOT go home.
 3. **Stay Visible & Loud:** If they get close, yell "Back off!" or make noise. Draw attention to yourself.
-4. **Call for Help:** Use the SafeHer SOS trigger immediately to notify your guardians. Call local police (100 or 112).
+4. **Call for Help:** Use the SafeHer SOS trigger immediately to notify your guardians. Call the police on 112.
 5. **Keep Moving:** Do not look down at your phone for long. Keep your eyes on your surroundings.`;
   }
   
@@ -56,10 +62,18 @@ const getFallbackSafetyResponse = (userPrompt) => {
 5. **Avoid isolated areas:** Stay away from dark alleys, empty parks, or parking lots.`;
   }
 
+  if (prompt.includes('hospital') || prompt.includes('police') || prompt.includes('nearest') || prompt.includes('safe place') || prompt.includes('pharmacy')) {
+    return `🏥 **Sabse nazdeek ki madad — SafeHer me hi milegi:**
+- SafeHer ka **Safe Places** page kholo — tumhari live location se sabse nazdeek ke hospital, police station aur pharmacy asli map par dikhte hain, directions ke saath.
+- Chot lagi hai ya turant khatra hai to pehle **112** par call karo.
+- Khatra mehsoos ho raha hai to SafeHer ka **SOS** button dabakar rakho — tumhare guardians ko tumhari location ke saath alert chala jayega.
+(Mai khud jagah dhoondh nahi sakta, isliye koi naam ya doori nahi bata raha — Safe Places page par asli, live jaankari milegi.)`;
+  }
+
   // Default response
   return `🛡️ **SafeHer AI Emergency Companion:**
 I am here to help you navigate safety situations.
-- If you feel you are in **immediate danger**, please trigger the **SOS Button** on the dashboard or call **100/112**.
+- If you feel you are in **immediate danger**, please trigger the **SOS Button** on the dashboard or call **112**.
 - Tell me more about your situation. For example, say *"I think someone is following me"*, *"I'm walking alone in the dark"*, or *"I feel unsafe"* to get specific guidance.
 - Remember: Trust your instincts, head towards crowded places, and keep your phone ready.`;
 };

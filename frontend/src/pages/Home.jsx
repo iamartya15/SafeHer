@@ -130,13 +130,16 @@ export const Home = () => {
                 images={[
                   '/images/hero-street.jpg',
                   '/images/street-crossing-night.jpg',
-                  '/images/street-market.jpg',
+                  '/images/women-train.jpg',
                   '/images/street-walk-night.jpg'
                 ]}
                 className="hero-photo absolute inset-0"
                 imgClassName="absolute inset-0 w-full h-full object-cover"
               />
             </div>
+            <figcaption className="text-[10px] text-slate-500 text-center pt-2">
+              Illustrative photos. Train photo: Simply CVR, Wikimedia Commons, CC BY-SA 2.0.
+            </figcaption>
           </motion.figure>
 
           {/* Helpline strip: big tappable call chips on the solid page
@@ -204,14 +207,14 @@ export const Home = () => {
            <ImageRotator
              images={[
                '/images/street-people.jpg',
-               '/images/street-market.jpg',
+               '/images/women-train.jpg',
                '/images/street-crossing-night.jpg'
              ]}
              className="relative w-full h-36 md:h-48"
              imgClassName="absolute inset-0 w-full h-full object-cover"
            />
            <figcaption className="text-[10px] text-slate-500 px-4 py-2 bg-slate-900/60 text-left">
-             Illustrative photo — not a SafeHer location.
+             Illustrative photos — not SafeHer locations. Train photo: Simply CVR, Wikimedia Commons, CC BY-SA 2.0.
            </figcaption>
          </figure>
 
