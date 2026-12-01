@@ -115,7 +115,7 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
     return (
       <span
         className={`relative inline-block shrink-0 ${alive ? 'ai-avatar-sway' : ''}`}
-        style={{ height: size, aspectRatio: '549 / 820' }}
+        style={{ height: size, aspectRatio: '544 / 820' }}
         aria-hidden="true"
         {...handlers}
       >
