@@ -796,3 +796,6 @@ body.drawer-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .avatar-svg, .avatar-ring, .avatar-eyes, .typing-dot, .msg-in { animation: none !important; }
 }
+
+/* Fake Call screens are always dark — keep their white text white in light theme too */
+[data-theme="light"] .call-screen .text-white { color: #ffffff !important; }
