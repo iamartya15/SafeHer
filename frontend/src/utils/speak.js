@@ -92,6 +92,23 @@ export function speechChunks(text) {
   return picked;
 }
 
+/**
+ * Should the agent answer this utterance out loud? Owner rule
+ * (2 Dec 2026): commands are obeyed silently — the voice speaks
+ * only when the user is actually asking something, or explicitly
+ * asks to be told ("batao", "bolo", "tell me"). Question words in
+ * Hinglish or English, a question mark, or a tell-me phrase all
+ * count as asking.
+ */
+const TELL_RE = /(batao|bata do|batado|bolo|bol do|sunao|suna do|samjhao|samjha do|jawab do|बताओ|बोलो|सुनाओ|समझाओ|tell me|\bspeak\b|\bsay it\b)/i;
+const QUESTION_RE = /(\?|क्या|कैसे|कहाँ|कहां|कब|क्यों|क्यूँ|कौन|कितना|कितने|कितनी|\bkya\b|\bkaise\b|\bkahan\b|\bkaha\b|\bkab\b|\bkyun\b|\bkyu\b|\bkaun\b|\bkitna\b|\bkitne\b|\bwhat\b|\bhow\b|\bwhere\b|\bwhen\b|\bwhy\b|\bwho\b|\bwhich\b|\bwhose\b|\bcan you\b|\bcould you\b|\bdo you\b|\bis there\b|\bare there\b)/i;
+
+export function shouldSpeakFor(text) {
+  const s = String(text || '');
+  if (!s) return false;
+  return TELL_RE.test(s) || QUESTION_RE.test(s);
+}
+
 const synth = () => (typeof window !== 'undefined' ? window.speechSynthesis : null);
 
 /**

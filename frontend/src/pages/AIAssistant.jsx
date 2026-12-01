@@ -10,7 +10,7 @@ import { useTranslation } from '../context/i18nContext';
 import { useTheme } from '../context/ThemeContext';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
-import { speak, stopSpeaking } from '../utils/speak';
+import { speak, stopSpeaking, shouldSpeakFor } from '../utils/speak';
 import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 import { runLocalCommand } from '../utils/localCommands';
@@ -37,6 +37,9 @@ export const AIAssistant = () => {
   const sosRef = useRef(null);
   const voiceOnRef = useRef(false);
   const lastVoiceRef = useRef(false);
+  // Owner rule: speak only when the user is asking something (or
+  // says batao / bolo / tell me); commands are obeyed silently.
+  const lastAskRef = useRef(false);
   const onTranscriptRef = useRef(null);
   const voiceRepliesRef = useRef(voiceReplies);
   voiceRepliesRef.current = voiceReplies;
@@ -121,8 +124,8 @@ export const AIAssistant = () => {
    * conversation is voice-driven. Recognition pauses while the
    * reply is spoken and resumes afterwards when voice mode is
    * still on. */
-  const speakReply = (content) => {
-    if (voiceRepliesRef.current || lastVoiceRef.current) {
+  const speakReply = (content, opts = {}) => {
+    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || lastAskRef.current)) {
       duckFlute(true);
       setSpeaking(true);
       loopRef.current?.stop();
@@ -136,9 +139,9 @@ export const AIAssistant = () => {
     }
   };
 
-  const appendModel = (content) => {
+  const appendModel = (content, opts = {}) => {
     setMessages((prev) => [...prev, { role: 'model', content, timestamp: new Date() }]);
-    speakReply(content);
+    speakReply(content, opts);
   };
 
   /** Run a proposal right away and report the result in the chat. */
@@ -266,6 +269,7 @@ export const AIAssistant = () => {
     const text = (typeof textToSend === 'string' ? textToSend : inputMessage).trim();
     if (!text) return;
     lastVoiceRef.current = !!opts.viaVoice;
+    lastAskRef.current = shouldSpeakFor(text);
 
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
@@ -305,7 +309,7 @@ export const AIAssistant = () => {
         setPendingSlot(null);
         dispatchProposal(proposal);
       } else {
-        appendModel(t('aiAskEmailAgain'));
+        appendModel(t('aiAskEmailAgain'), { alwaysSpeak: true });
       }
       return;
     }
@@ -323,6 +327,7 @@ export const AIAssistant = () => {
             { role: 'model', content: t('aiAskGuardianEmail'), timestamp: new Date() }
           ]);
           setInputMessage('');
+          speakReply(t('aiAskGuardianEmail'), { alwaysSpeak: true });
           return;
         }
         setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);

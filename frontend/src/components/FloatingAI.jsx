@@ -8,7 +8,7 @@ import * as chatService from '../services/chatService';
 import AiAvatar from './AiAvatar';
 import { executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
-import { speak, stopSpeaking } from '../utils/speak';
+import { speak, stopSpeaking, shouldSpeakFor } from '../utils/speak';
 import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 import { runLocalCommand } from '../utils/localCommands';
@@ -68,6 +68,10 @@ const FloatingAI = () => {
   const sosRef = useRef(null);
   const voiceOnRef = useRef(false);
   const lastVoiceRef = useRef(false);
+  // Owner rule: the voice answers out loud only when the user is
+  // asking something (or says batao / bolo / tell me). Commands
+  // are obeyed silently. Set fresh by every handleCommand call.
+  const lastAskRef = useRef(false);
   const voiceRepliesRef = useRef(voiceReplies);
   voiceRepliesRef.current = voiceReplies;
   const languageRef = useRef(language);
@@ -89,9 +93,9 @@ const FloatingAI = () => {
    * reply is spoken (so the agent does not hear itself) and
    * resumes afterwards when voice mode is still on. The chip
    * shows the reply text while it is being spoken. */
-  const pushModel = (content) => {
+  const pushModel = (content, opts = {}) => {
     setMessages((prev) => [...prev, { role: 'model', content }]);
-    if (voiceRepliesRef.current || lastVoiceRef.current) {
+    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || lastAskRef.current)) {
       setLastReply(content);
       duckFlute(true);
       setSpeaking(true);
@@ -160,6 +164,7 @@ const FloatingAI = () => {
     const text = (rawText ?? '').trim();
     if (!text || loading) return;
     lastVoiceRef.current = !!opts.viaVoice;
+    lastAskRef.current = shouldSpeakFor(text);
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
       setMessages((prev) => [...prev, { role: 'user', content: text }]);
@@ -192,7 +197,7 @@ const FloatingAI = () => {
         setPendingSlot(null);
         dispatchProposal(proposal);
       } else {
-        pushModel(t('aiAskEmailAgain'));
+        pushModel(t('aiAskEmailAgain'), { alwaysSpeak: true });
       }
       return;
     }
@@ -207,7 +212,7 @@ const FloatingAI = () => {
         if (proposal) {
           if (proposal.needsInput === 'email') {
             setPendingSlot({ action: proposal.action, params: proposal.params || {} });
-            pushModel(t('aiAskGuardianEmail'));
+            pushModel(t('aiAskGuardianEmail'), { alwaysSpeak: true });
             return;
           }
           dispatchProposal(proposal);
