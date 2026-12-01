@@ -21,6 +21,7 @@ import Register from './pages/Register';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
 import RevealObserver from './components/RevealObserver';
+import ParticleField from './components/ParticleField';
 
 // Global Floating SOS Component
 
@@ -66,6 +67,11 @@ function App() {
             <NotificationProvider>
               <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                 <RevealObserver />
+                {/* Interactive particle field (Round-3): palette dots
+                    that drift and react to pointer/touch, behind
+                    everything, pointer-events none, static under
+                    reduced motion. */}
+                <ParticleField />
                 {/* Continuous ambient background motion (2.3): three soft
                     brand blobs drift slowly behind every page. Pure CSS,
                     transform-only, off under prefers-reduced-motion. */}

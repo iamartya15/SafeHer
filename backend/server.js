@@ -158,6 +158,7 @@ app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/chat', require('./routes/chatRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api/map', require('./routes/mapRoutes'));
+app.use('/api', require('./routes/newsRoutes'));
 // Health check and monitoring routes
 app.get('/api/health', (req, res) => {
   sendSuccess(res, 'Backend is healthy', {

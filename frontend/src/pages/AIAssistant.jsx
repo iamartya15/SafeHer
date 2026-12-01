@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import * as chatService from '../services/chatService';
-import { Bot, Send, Trash2, Sparkles, Loader2, MapPin } from 'lucide-react';
+import { Send, Trash2, Sparkles, Loader2, MapPin } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import ReactMarkdown from 'react-markdown';
+import AssistantAvatar from '../components/AssistantAvatar';
 
 export const AIAssistant = () => {
   const [messages, setMessages] = useState([]);
@@ -11,6 +12,31 @@ export const AIAssistant = () => {
   const [fetchingHistory, setFetchingHistory] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
   const chatEndRef = useRef(null);
+
+  // Living-avatar state (Round-3): derived from REAL chat state only.
+  // typing = the existing loading flag; answered = a brief pulse when
+  // a reply actually lands (loading true→false with a model message
+  // last); listening = the user is focused on / has text in the box.
+  const [inputFocused, setInputFocused] = useState(false);
+  const [justAnswered, setJustAnswered] = useState(false);
+  const prevLoadingRef = useRef(false);
+  useEffect(() => {
+    if (prevLoadingRef.current && !loading && messages.length > 0 && messages[messages.length - 1].role === 'model') {
+      setJustAnswered(true);
+      const id = setTimeout(() => setJustAnswered(false), 950);
+      return () => clearTimeout(id);
+    }
+    prevLoadingRef.current = loading;
+    return undefined;
+  }, [loading, messages]);
+  useEffect(() => { prevLoadingRef.current = loading; }, [loading]);
+  const avatarState = loading
+    ? 'typing'
+    : justAnswered
+      ? 'answered'
+      : (inputFocused || inputMessage.trim().length > 0)
+        ? 'listening'
+        : 'idle';
 
   // AI Location States
   const [isLocationEnabled, setIsLocationEnabled] = useState(() => {
@@ -179,7 +205,9 @@ export const AIAssistant = () => {
       
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center shrink-0 gap-4">
-        <div>
+        <div className="flex items-center gap-3">
+          <AssistantAvatar size={48} state={avatarState} />
+          <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
             <span>AI Emergency Advisor</span>
             <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 border border-purple-500/20 text-purple-400 font-bold uppercase tracking-wider flex items-center gap-1">
@@ -187,6 +215,7 @@ export const AIAssistant = () => {
             </span>
           </h1>
           <p className="text-slate-400 text-xs mt-1">Ask for safety advice.</p>
+          </div>
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto">
@@ -260,9 +289,7 @@ export const AIAssistant = () => {
             </div>
           ) : messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto space-y-4">
-              <div className="p-4 bg-purple-500/10 rounded-full border border-purple-500/20 text-purple-400 animate-pulse-slow">
-                <Bot className="w-8 h-8" />
-              </div>
+              <AssistantAvatar size={88} state={avatarState} />
               <div>
                 <h3 className="text-sm font-bold text-white">AI Safety Helper</h3>
                 <p className="text-xs text-slate-400 leading-relaxed mt-1">
@@ -287,12 +314,14 @@ export const AIAssistant = () => {
               {messages.map((msg, i) => {
                 const isModel = msg.role === 'model';
                 return (
-                  <div key={i} className={`flex gap-3 max-w-[85%] ${isModel ? '' : 'ml-auto flex-row-reverse'}`}>
-                    <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold ${
-                      isModel ? 'bg-purple-600/20 border border-purple-500/30 text-purple-400' : 'bg-slate-800 border border-slate-700 text-slate-200'
-                    }`}>
-                      {isModel ? <Bot className="w-4 h-4" /> : 'U'}
-                    </div>
+                  <div key={i} className={`msg-in flex gap-3 max-w-[85%] ${isModel ? '' : 'ml-auto flex-row-reverse'}`}>
+                    {isModel ? (
+                      <AssistantAvatar size={32} state="idle" ring={false} />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-200">
+                        U
+                      </div>
+                    )}
                     <div className={`p-4 rounded-2xl text-xs leading-relaxed ${
                       isModel 
                         ? 'bg-slate-900/80 border border-white/5 text-slate-200 rounded-tl-none font-light markdown-body prose prose-invert max-w-none' 
@@ -308,13 +337,13 @@ export const AIAssistant = () => {
                 );
               })}
               {loading && (
-                <div className="flex gap-3 max-w-[85%]">
-                  <div className="w-8 h-8 rounded-full bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center animate-pulse">
-                    <Bot className="w-4 h-4" />
-                  </div>
-                  <div className="p-4 rounded-2xl rounded-tl-none bg-slate-900/80 border border-white/5 flex items-center gap-1 text-[11px] text-slate-400">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-500 mr-1" />
-                    <span>Thinking...</span>
+                <div className="msg-in flex gap-3 max-w-[85%]">
+                  <AssistantAvatar size={32} state="typing" ring={false} />
+                  <div className="p-4 rounded-2xl rounded-tl-none bg-slate-900/80 border border-white/5 flex items-center gap-1.5" aria-live="polite">
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="sr-only">Thinking...</span>
                   </div>
                 </div>
               )}
@@ -336,6 +365,8 @@ export const AIAssistant = () => {
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
               placeholder="What's happening?"
               disabled={loading || fetchingHistory}
               className="flex-1 glass-input text-xs py-3 pr-10 focus:ring-purple-500 focus:border-purple-500"

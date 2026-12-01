@@ -7,7 +7,7 @@ export const MissingDashboard = () => {
   const [activeTab, setActiveTab] = useState('statewise'); // 'statewise' or 'yearly'
 
   return (
-    <div className="min-h-screen pt-24 px-4 md:px-8 pb-20 max-w-7xl mx-auto space-y-12">
+    <div className="missing-dash min-h-screen pt-24 px-4 md:px-8 pb-20 max-w-7xl mx-auto space-y-12">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
         <div className="inline-flex items-center gap-2 text-red-400 font-bold uppercase tracking-wider text-sm">
           <UserMinus className="w-4 h-4" /> Official Missing Persons Data
@@ -46,7 +46,7 @@ export const MissingDashboard = () => {
            <h3 className="text-2xl font-bold text-white flex items-center gap-3">
              <MapIcon className="w-6 h-6 text-fuchsia-400" /> National Overview
            </h3>
-           <div className="flex bg-slate-950 rounded-lg p-1 border border-slate-800">
+           <div className="flex rounded-lg p-1 border" style={{ background: 'var(--badge-bg)', borderColor: 'var(--border-color)' }}>
              <button 
                onClick={() => setActiveTab('statewise')}
                className={`px-6 py-2 text-xs font-bold rounded-md transition-colors ${activeTab === 'statewise' ? 'bg-fuchsia-600 text-white' : 'text-slate-400 hover:text-white'}`}

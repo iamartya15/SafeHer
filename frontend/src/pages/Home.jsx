@@ -7,12 +7,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../context/i18nContext';
-import { getLatestNews } from '../services/newsService';
+import { getLatestNews, getCrimeStats } from '../services/newsService';
 import { OFFICIAL_STATISTICS, SUCCESS_STORIES, EMERGENCY_DIRECTORY } from '../data/verifiedData';
 import ComingSoonCard from '../components/ComingSoonCard';
 import HowItWorks from '../components/HowItWorks';
 import ImageRotator from '../components/ImageRotator';
-import AppDownloadBadges from '../components/AppDownloadBadges';
 import { Route, Gauge, Flame, Footprints } from 'lucide-react';
 
 export const Home = () => {
@@ -27,6 +26,16 @@ export const Home = () => {
   const [hasMoreNews, setHasMoreNews] = useState(true);
   const [isLiveNewsApi, setIsLiveNewsApi] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
+
+  // Official annual crime statistics: prefer the backend's sourced
+  // config (GET /api/crime-stats); the bundled OFFICIAL_STATISTICS is
+  // the same sourced figures for when the API is unreachable.
+  const [crimeStats, setCrimeStats] = useState(OFFICIAL_STATISTICS);
+  useEffect(() => {
+    let cancelled = false;
+    getCrimeStats().then((data) => { if (!cancelled && data) setCrimeStats(data); });
+    return () => { cancelled = true; };
+  }, []);
 
   // Scroll reveal is handled site-wide by RevealObserver (App level)
   // since 2.3; this page only carries the .reveal classes.
@@ -74,19 +83,8 @@ export const Home = () => {
       
       {/* 1. HERO SECTION */}
       <section className="reveal relative pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto flex flex-col items-center text-center">
-        {/* Decorative backdrop photos (city streets) — illustrative
-            only, crossfading rotator; static under reduced motion */}
-        <ImageRotator
-          images={[
-            '/images/hero-street.jpg',
-            '/images/street-crossing-night.jpg',
-            '/images/street-market.jpg',
-            '/images/street-walk-night.jpg'
-          ]}
-          className="absolute inset-0 -z-10 rounded-[2.5rem] overflow-hidden opacity-[0.14] pointer-events-none"
-          imgClassName="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="hero-glow absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] md:w-[700px] h-[400px] md:h-[700px] bg-purple-600/10 rounded-full blur-3xl -z-10" />
+        {/* Soft glow wash behind the headline only (not imagery). */}
+        <div className="hero-glow absolute top-24 left-1/2 -translate-x-1/2 w-[400px] md:w-[700px] h-[400px] md:h-[700px] bg-purple-600/10 rounded-full blur-3xl -z-10 pointer-events-none" />
         
         <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6 max-w-4xl z-10">
           <motion.div variants={itemVariants} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
@@ -123,7 +121,26 @@ export const Home = () => {
             )}
           </motion.div>
 
-          {/* Helpline strip: big tappable call chips */}
+          {/* Framed photo panel (Round-3): the rotating street photos
+              live in their own bounded frame — never behind the
+              headline, buttons or chips. Decorative only. */}
+          <motion.figure variants={itemVariants} className="w-full max-w-3xl mx-auto pt-2">
+            <div className="relative h-52 sm:h-60 md:h-72 rounded-[2rem] overflow-hidden border border-white/10 shadow-2xl">
+              <ImageRotator
+                images={[
+                  '/images/hero-street.jpg',
+                  '/images/street-crossing-night.jpg',
+                  '/images/street-market.jpg',
+                  '/images/street-walk-night.jpg'
+                ]}
+                className="hero-photo absolute inset-0"
+                imgClassName="absolute inset-0 w-full h-full object-cover"
+              />
+            </div>
+          </motion.figure>
+
+          {/* Helpline strip: big tappable call chips on the solid page
+              background, below the photo panel. */}
           <motion.div variants={itemVariants} className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-2xl mx-auto">
             {[
               { number: '112', label: 'Emergency' },
@@ -169,11 +186,8 @@ export const Home = () => {
       {/* 3. HOW IT WORKS SECTION */}
       <HowItWorks />
 
-      {/* 4. APP DOWNLOAD SECTION */}
-      <AppDownloadBadges />
-
       {/* 5. COMMUNITY EXAMPLES & TESTIMONIALS */}
-      <section className="reveal py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12 relative">
+      <section className="reveal py-12 px-4 md:px-8 max-w-7xl mx-auto space-y-8 relative">
          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-500/5 rounded-full blur-3xl -z-10" />
 
          <div className="flex flex-col items-center text-center space-y-3">
@@ -193,7 +207,7 @@ export const Home = () => {
                '/images/street-market.jpg',
                '/images/street-crossing-night.jpg'
              ]}
-             className="relative w-full h-48 md:h-64"
+             className="relative w-full h-36 md:h-48"
              imgClassName="absolute inset-0 w-full h-full object-cover"
            />
            <figcaption className="text-[10px] text-slate-500 px-4 py-2 bg-slate-900/60 text-left">
@@ -201,14 +215,16 @@ export const Home = () => {
            </figcaption>
          </figure>
 
-         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+         {/* Compact stories: horizontal scroll-snap strip on mobile,
+             three-across grid on desktop (Round-3). */}
+         <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible">
             {SUCCESS_STORIES.map((story, i) => (
-              <div key={i} className="card-lift glass-card rounded-3xl p-8 border border-white/5 hover:border-indigo-500/20 transition-all flex flex-col justify-between h-full relative group">
+              <div key={i} className="card-lift glass-card rounded-3xl p-5 border border-white/5 hover:border-indigo-500/20 transition-all flex flex-col justify-between relative group min-w-[82%] sm:min-w-[58%] md:min-w-0 snap-start">
                  <div className="absolute top-0 right-8 w-12 h-1 bg-indigo-500/50 rounded-b-md group-hover:bg-indigo-400 transition-colors" />
-                 <p className="text-sm text-slate-300 italic leading-relaxed mb-6 flex-1 relative z-10">"{story.story}"</p>
+                 <p className="text-sm text-slate-300 italic leading-relaxed mb-4 flex-1 relative z-10">"{story.story}"</p>
                  <div className="flex items-center gap-3">
-                   <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30">
-                     <User className="w-5 h-5 text-indigo-400" />
+                   <div className="w-9 h-9 rounded-full bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30">
+                     <User className="w-4 h-4 text-indigo-400" />
                    </div>
                    <div>
                      <p className="text-sm font-bold text-white">{story.name}</p>
@@ -227,12 +243,16 @@ export const Home = () => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 text-fuchsia-400 font-bold uppercase tracking-wider text-xs">
-                <Newspaper className="w-4 h-4" /> {isLiveNewsApi ? 'Live Updates (GNews API)' : 'Curated Verified Advisories'}
+                <Newspaper className="w-4 h-4" /> {isLiveNewsApi ? 'Live Updates' : 'Curated Verified Advisories'}
               </div>
               <h2 className="text-3xl md:text-4xl font-extrabold text-white">Women's Safety News</h2>
-              <p className="text-xs text-slate-400">
-                Last updated: <span className="text-slate-200 font-medium">{new Date().toLocaleDateString()}</span>
-              </p>
+              {isLiveNewsApi ? (
+                <p className="text-xs text-slate-400">
+                  Last updated: <span className="text-slate-200 font-medium">{new Date().toLocaleDateString()}</span>
+                </p>
+              ) : (
+                <p className="text-xs text-slate-400">Curated advisories — not a live feed.</p>
+              )}
             </div>
             
             {/* Category Filters */}
@@ -298,26 +318,29 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 7. OFFICIAL GOVERNMENT STATISTICS */}
-      <section className="reveal py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
+      {/* 7. OFFICIAL GOVERNMENT STATISTICS — annual NCRB data.
+          Never live/real-time; the citation renders with the figures. */}
+      <section className="reveal py-12 px-4 md:px-8 max-w-7xl mx-auto space-y-8">
         <div className="flex flex-col items-center text-center space-y-3">
           <div className="inline-flex items-center gap-2 text-indigo-400 font-bold uppercase tracking-wider text-xs">
             <TrendingUp className="w-4 h-4" /> Official Public Data
           </div>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-white">National Crimes & Recovery Statistics</h2>
+          <h2 className="text-3xl md:text-4xl font-extrabold text-white">National Crime Statistics</h2>
           <p className="text-sm text-slate-400 max-w-2xl">
-            Source: <span className="font-semibold text-slate-300">{OFFICIAL_STATISTICS.source}</span> (Last Updated: {OFFICIAL_STATISTICS.lastUpdated})
+            Source: <span className="font-semibold text-slate-300">{crimeStats.source}</span> · {crimeStats.note}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {OFFICIAL_STATISTICS.stats.map((stat, i) => (
-            <div key={i} className="glass-card rounded-2xl p-6 border border-white/5 shadow-xl flex flex-col gap-4 relative overflow-hidden group hover:bg-white/5 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 border border-indigo-500/20 group-hover:scale-110 transition-transform">
-                <ShieldCheck className="w-6 h-6" />
+        {/* Compact stats: scroll-snap strip on mobile, two-column on
+            small screens, four-across on large (Round-3). */}
+        <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-2 xl:grid-cols-4 md:gap-6 md:overflow-visible">
+          {crimeStats.stats.map((stat, i) => (
+            <div key={i} className="glass-card rounded-2xl p-5 border border-white/5 shadow-xl flex flex-col gap-3 relative overflow-hidden group hover:bg-white/5 transition-colors min-w-[72%] sm:min-w-[46%] md:min-w-0 snap-start">
+              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 border border-indigo-500/20 group-hover:scale-110 transition-transform">
+                <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-3xl font-black text-white tracking-tight">{stat.value}</h4>
+                <h4 className="text-2xl md:text-3xl font-black text-white tracking-tight">{stat.value}</h4>
                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">{stat.label}</p>
               </div>
             </div>
@@ -379,7 +402,14 @@ export const Home = () => {
             { q: 'What happens when I send an SOS?', a: 'Your approved trusted contacts are alerted in SafeHer, with your location.' },
             { q: 'Does SafeHer call the police for me?', a: 'No. SafeHer cannot call police or an ambulance. In an emergency, call 112.' },
             { q: 'Are the safe places verified?', a: 'No. Places come from OpenStreetMap data and are not verified by SafeHer.' },
-            { q: 'Do I need to download an app?', a: 'No. SafeHer runs in your phone browser — no download needed.' }
+            { q: 'Do I need to download an app?', a: 'No. SafeHer runs in your phone browser — no download needed.' },
+            { q: 'Is SafeHer free?', a: 'Yes. SafeHer is free to use in your browser.' },
+            { q: 'Who receives my SOS alerts?', a: 'Only the trusted contacts you add in SafeHer, once they are approved.' },
+            { q: 'Is my location shared all the time?', a: 'No. Your location is shared only when you send an SOS or use Guest SOS.' },
+            { q: 'How do I add a trusted contact?', a: 'Open Trusted Contacts and send an invite — they get your alerts once the request is approved.' },
+            { q: 'What happens after I press SOS?', a: 'Your approved trusted contacts are alerted in SafeHer with your location, and you can call 112 from the same screen.' },
+            { q: 'Does it work on iPhone and Android?', a: 'Yes. SafeHer runs in the browser on both — there is no app to install.' },
+            { q: 'Is my name shown on reports I file?', a: 'No. Reports never show your name.' }
           ].map((item, i) => (
             <div key={i} className="glass-card rounded-2xl border border-white/5 overflow-hidden">
               <button
@@ -410,7 +440,7 @@ export const Home = () => {
           </p>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-[220px]">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { title: 'AI Route Predictor', desc: 'Analyzes routes using historical incidents, lighting, and community reports.', icon: Route, gradient: 'from-purple-500/20 to-indigo-500/20' },
             { title: 'Safety Score Engine', desc: 'Dynamic score calculation utilizing real-time crowd density and weather.', icon: Gauge, gradient: 'from-fuchsia-500/20 to-rose-500/20' },

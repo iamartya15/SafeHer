@@ -8,77 +8,97 @@
    data-theme="light"
    ======================================== */
 
+/* Round-3 palette — "Plum Velvet" (researched Dec 2026):
+   one hue family (violet → fuchsia → rose) on a deep plum ink,
+   60-30-10 distribution. Fuchsia-on-dark-grey is a recurring
+   award-level pairing (Hostinger's 30 best website colour schemes;
+   InShot Spot's 2025 schemes), purple/fuchsia reads premium +
+   trustworthy for consumer safety products (Cumberland Web Studio
+   brand-palette guide, 2025), and deep-violet bases with a single
+   vivid accent are the current fintech/health app pattern. The
+   brand hues are SafeHer's existing fuchsia/violet, re-based on
+   plum instead of blue-slate so both themes share one identity. */
 :root,
 [data-theme="dark"] {
-  --bg-base:        #0B0F19;
-  --bg-surface:     #111827;
-  --bg-card:        rgba(17, 24, 39, 0.7);
-  --bg-elevated:    rgba(31, 41, 55, 0.9);
-  --bg-input:       rgba(31, 41, 55, 0.5);
-  --border-color:   rgba(255, 255, 255, 0.08);
-  --border-muted:   rgba(255, 255, 255, 0.04);
-  --text-primary:   #f9fafb;
-  --text-secondary: #9ca3af;
-  --text-muted:     #6b7280;
-  --text-placeholder: #4b5563;
-  --scrollbar-thumb: #8b5cf6;
-  --scrollbar-track: #111827;
-  --input-bg:       rgba(17, 24, 39, 0.8);
-  --input-border:   rgba(75, 85, 99, 0.6);
-  --card-shadow:    0 10px 40px -10px rgba(0, 0, 0, 0.5);
-  --body-gradient-1: rgba(139, 92, 246, 0.12);
-  --body-gradient-2: rgba(59, 130, 246, 0.12);
-  --dropdown-bg:    #111827;
-  --hover-bg:       rgba(255, 255, 255, 0.06);
-  --badge-bg:       rgba(31, 41, 55, 0.8);
-  --focus-ring-offset: #0B0F19;
+  --bg-base:        #0C0918;
+  --bg-surface:     #17112B;
+  --bg-card:        rgba(27, 20, 50, 0.72);
+  --bg-elevated:    rgba(40, 30, 72, 0.92);
+  --bg-input:       rgba(40, 30, 72, 0.5);
+  --bg-tint:        #221A42;
+  --border-color:   rgba(196, 181, 253, 0.13);
+  --border-muted:   rgba(196, 181, 253, 0.07);
+  --text-primary:   #FAF8FF;
+  --text-secondary: #B9B3DC;
+  --text-muted:     #8F88B5;
+  --text-placeholder: #6E6798;
+  --scrollbar-thumb: #A855F7;
+  --scrollbar-track: #17112B;
+  --input-bg:       rgba(23, 17, 43, 0.85);
+  --input-border:   rgba(139, 92, 246, 0.35);
+  --card-shadow:    0 12px 42px -12px rgba(2, 0, 12, 0.65);
+  --body-gradient-1: rgba(217, 70, 239, 0.15);
+  --body-gradient-2: rgba(124, 58, 237, 0.14);
+  --dropdown-bg:    #1B1433;
+  --hover-bg:       rgba(196, 181, 253, 0.08);
+  --badge-bg:       rgba(40, 30, 72, 0.85);
+  --focus-ring-offset: #0C0918;
   /* SafeHer 2.0 semantic tokens */
-  --brand:          #d946ef;
-  --brand-strong:   #c026d3;
+  --brand:          #E879F9;
+  --brand-strong:   #D946EF;
+  --brand-violet:   #A78BFA;
+  --accent:         #FB7185;
   --danger:         #dc2626;
   --danger-strong:  #b91c1c;
   --success:        #34d399;
   --warning:        #fbbf24;
   --info:           #38bdf8;
-  --focus:          #a855f7;
+  --focus:          #C084FC;
 }
 
 [data-theme="light"] {
-  /* Round-2 (2.3): light mode gets a real palette instead of washed
-     slate-on-white — a soft lavender base, brand-tinted borders and
-     shadows, a visible fuchsia/violet wash behind the page, and a
-     darker muted text for genuine contrast. */
-  --bg-base:        #f4f1fa;
-  --bg-surface:     #ffffff;
-  --bg-card:        rgba(255, 255, 255, 0.92);
-  --bg-elevated:    rgba(255, 255, 255, 0.98);
-  --bg-input:       #ffffff;
-  --border-color:   rgba(124, 58, 237, 0.18);
-  --border-muted:   rgba(124, 58, 237, 0.10);
-  --text-primary:   #0f172a;
-  --text-secondary: #475569;
-  --text-muted:     #5b6b84;
-  --text-placeholder: #8494ad;
-  --scrollbar-thumb: #9333ea;
-  --scrollbar-track: #eae5f6;
-  --input-bg:       #ffffff;
-  --input-border:   rgba(124, 58, 237, 0.32);
-  --card-shadow:    0 10px 30px -12px rgba(124, 58, 237, 0.22), 0 2px 6px rgba(30, 27, 75, 0.06);
-  --body-gradient-1: rgba(192, 38, 211, 0.10);
-  --body-gradient-2: rgba(124, 58, 237, 0.10);
-  --dropdown-bg:    #ffffff;
-  --hover-bg:       rgba(147, 51, 234, 0.07);
-  --badge-bg:       #f0eafd;
-  --focus-ring-offset: #f4f1fa;
+  /* Round-3 light identity — "Warm Daylight" (owner escalation):
+     deliberately NOT an inverted dark theme. Warm ivory surfaces,
+     espresso-plum ink, a sunrise gradient language (marigold →
+     raspberry), warm sand tints and amber-tinted shadows. The single
+     shared brand thread with the dark "Plum Velvet" theme is the
+     magenta family, here at daylight depth (deep raspberry) with a
+     deepened violet. Text is AA on the base: primary ≈13:1,
+     secondary ≈7:1, muted ≈4.9:1. */
+  --bg-base:        #FAF5EC;
+  --bg-surface:     #FFFDF8;
+  --bg-card:        rgba(255, 253, 248, 0.95);
+  --bg-elevated:    #FFFDF8;
+  --bg-input:       #FFFDF8;
+  --bg-tint:        #F5EAD8;
+  --border-color:   rgba(120, 53, 15, 0.18);
+  --border-muted:   rgba(120, 53, 15, 0.10);
+  --text-primary:   #2E2019;
+  --text-secondary: #5C4633;
+  --text-muted:     #7A6350;
+  --text-placeholder: #A68B74;
+  --scrollbar-thumb: #D97706;
+  --scrollbar-track: #F1E6D2;
+  --input-bg:       #FFFDF8;
+  --input-border:   rgba(166, 28, 92, 0.35);
+  --card-shadow:    0 12px 32px -12px rgba(146, 64, 14, 0.22), 0 2px 6px rgba(46, 32, 25, 0.06);
+  --body-gradient-1: rgba(249, 115, 22, 0.10);
+  --body-gradient-2: rgba(214, 51, 132, 0.09);
+  --dropdown-bg:    #FFFDF8;
+  --hover-bg:       rgba(234, 88, 12, 0.07);
+  --badge-bg:       #F7E8D5;
+  --focus-ring-offset: #FAF5EC;
   /* SafeHer 2.0 semantic tokens */
-  --brand:          #c026d3;
-  --brand-strong:   #a21caf;
+  --brand:          #A61C5C;
+  --brand-strong:   #8F1449;
+  --brand-violet:   #6D28A8;
+  --accent:         #EA580C;
   --danger:         #dc2626;
   --danger-strong:  #b91c1c;
   --success:        #059669;
-  --warning:        #d97706;
-  --info:           #0284c7;
-  --focus:          #9333ea;
+  --warning:        #b45309;
+  --info:           #0369a1;
+  --focus:          #A61C5C;
 }
 
 @layer base {
@@ -257,11 +277,11 @@
 [data-theme="light"] .bg-slate-950\/90,
 [data-theme="light"] .bg-slate-950\/80,
 [data-theme="light"] .bg-slate-950\/60,
-[data-theme="light"] .bg-slate-950\/40 { background-color: rgba(250, 249, 253, 0.94) !important; }
+[data-theme="light"] .bg-slate-950\/40 { background-color: rgba(250, 245, 236, 0.94) !important; }
 [data-theme="light"] .bg-slate-900\/80,
 [data-theme="light"] .bg-slate-900\/50,
 [data-theme="light"] .bg-slate-900\/40,
-[data-theme="light"] .bg-slate-900\/30 { background-color: rgba(242, 239, 250, 0.65) !important; }
+[data-theme="light"] .bg-slate-900\/30 { background-color: rgba(245, 234, 216, 0.70) !important; }
 
 [data-theme="light"] .bg-white\/5 { background-color: rgba(0, 0, 0, 0.03) !important; }
 [data-theme="light"] .bg-white\/10 { background-color: rgba(0, 0, 0, 0.05) !important; }
@@ -278,20 +298,20 @@
 
 /* ─── Glass card override ──────────────────────────────────────── */
 [data-theme="light"] .glass-card {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: rgba(124, 58, 237, 0.16);
-  box-shadow: 0 10px 30px -12px rgba(124, 58, 237, 0.20), 0 2px 6px rgba(30, 27, 75, 0.05);
+  background: rgba(255, 253, 248, 0.95);
+  border-color: rgba(120, 53, 15, 0.16);
+  box-shadow: 0 10px 30px -12px rgba(146, 64, 14, 0.20), 0 2px 6px rgba(46, 32, 25, 0.05);
 }
 
 /* ─── Navbar / Sidebar / Dropdowns ─────────────────────────────── */
 [data-theme="light"] nav {
-  background: rgba(255, 255, 255, 0.94) !important;
-  border-bottom-color: rgba(124, 58, 237, 0.14) !important;
-  box-shadow: 0 4px 20px -8px rgba(124, 58, 237, 0.18);
+  background: rgba(255, 253, 248, 0.95) !important;
+  border-bottom-color: rgba(120, 53, 15, 0.14) !important;
+  box-shadow: 0 4px 20px -8px rgba(146, 64, 14, 0.18);
 }
 [data-theme="light"] aside {
-  background: rgba(248, 246, 253, 0.97) !important;
-  border-right-color: rgba(124, 58, 237, 0.12) !important;
+  background: rgba(250, 245, 236, 0.97) !important;
+  border-right-color: rgba(120, 53, 15, 0.12) !important;
 }
 
 [data-theme="light"] .bg-slate-900 {
@@ -366,20 +386,11 @@
    override must not flip their text dark-on-dark in light mode. */
 [data-theme="light"] .toast-dark { color: #ffffff !important; }
 
-/* 2.1.1: the app-download banner is also a deliberately-dark showcase
-   card in both themes; keep its dark gradient and light text in light
-   mode (found unreadable in the 2.1.1 simplicity screenshot pass). */
-[data-theme="light"] .app-download-banner.glass-card { background: linear-gradient(to right, #020617, rgba(59, 7, 100, 0.4), #020617); }
-[data-theme="light"] .app-download-banner .text-white { color: #ffffff !important; }
-[data-theme="light"] .app-download-banner .text-slate-200 { color: #e2e8f0 !important; }
-[data-theme="light"] .app-download-banner .text-slate-300 { color: #cbd5e1 !important; }
-[data-theme="light"] .app-download-banner .text-slate-400 { color: #94a3b8 !important; }
-
 /* 2.1: readable placeholders on light form fields (darkened a step
    further in the 2.3 light-palette pass for real contrast). */
 [data-theme="light"] input::placeholder,
 [data-theme="light"] textarea::placeholder {
-  color: #8494ad !important;
+  color: #A68B74 !important;
 }
 
 [data-theme="light"] .bg-red-600 .text-white,
@@ -536,6 +547,11 @@ body.drawer-open { overflow: hidden; }
   to   { transform: translate(6vw, -7vh) scale(1.1); }
 }
 [data-theme="light"] .ambient-blob { opacity: 0.55; }
+/* Daylight gradient language for the ambient blobs: sunrise tones
+   instead of the night theme's neon velvet. */
+[data-theme="light"] .ambient-blob-1 { background: radial-gradient(circle at 35% 35%, rgba(249, 115, 22, 0.20), rgba(249, 115, 22, 0) 65%); }
+[data-theme="light"] .ambient-blob-2 { background: radial-gradient(circle at 60% 40%, rgba(214, 51, 132, 0.16), rgba(214, 51, 132, 0) 65%); }
+[data-theme="light"] .ambient-blob-3 { background: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.16), rgba(245, 158, 11, 0) 65%); }
 @media (prefers-reduced-motion: reduce) {
   .ambient-blob { animation: none; }
 }
@@ -624,4 +640,153 @@ body.drawer-open { overflow: hidden; }
   .hero-glow, .sos-pulse::after, .hero-float, .gradient-animate { animation: none; }
   .card-lift:hover, .card-lift:active { transform: none; }
   .reveal-stagger > * { opacity: 1; animation: none; }
+}
+
+/* ─── Round-3: hero photo treatment (framed panel) ─────────────────
+   The rotating street photos live in their own bounded, framed
+   panel (see Home.jsx) — never behind text or chips. Inside the
+   frame the photo shows at full presence with a palette duotone
+   tint (soft-light) and a soft bottom shade for depth. Dark uses
+   the velvet tint; light uses the sunrise tint. */
+.hero-photo::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(135deg, rgba(217, 70, 239, 0.30), rgba(124, 58, 237, 0.18) 55%, rgba(251, 113, 133, 0.14));
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+.hero-photo::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 2;
+  background: linear-gradient(to top, rgba(12, 9, 24, 0.32), transparent 46%);
+  pointer-events: none;
+}
+.hero-photo img { filter: saturate(1.08) contrast(1.02); }
+[data-theme="light"] .hero-photo::before {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.32), rgba(214, 51, 132, 0.20) 60%, rgba(166, 28, 92, 0.16));
+}
+
+/* ─── Round-3: "Coming Soon" badge (roadmap cards) ─────────────────
+   Token-driven so it reads in BOTH themes. The old badge used
+   text-white/70 on bg-white/5, which no light-mode override caught —
+   it was white-on-white in light mode. */
+.coming-soon-badge {
+  background: var(--badge-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+/* ─── Round-3: Missing Persons dashboard — light-mode colour pass ──
+   The page's semantic 400-level colours (red/orange/green/blue/
+   amber) are pastel on white cards in light mode. Inside the page's
+   .missing-dash scope they step down to AA shades from the same
+   hues; dark mode is untouched. */
+[data-theme="light"] .missing-dash .text-red-400 { color: #dc2626 !important; }
+[data-theme="light"] .missing-dash .text-red-300 { color: #b91c1c !important; }
+[data-theme="light"] .missing-dash .text-orange-400 { color: #ea580c !important; }
+[data-theme="light"] .missing-dash .text-green-400 { color: #059669 !important; }
+[data-theme="light"] .missing-dash .text-blue-400 { color: #0284c7 !important; }
+[data-theme="light"] .missing-dash .text-amber-400 { color: #b45309 !important; }
+[data-theme="light"] .missing-dash .hover\:text-white:hover { color: var(--text-primary) !important; }
+
+/* ─── Round-3: daylight depth for pastel accents ───────────────────
+   Hardcoded Tailwind pastel classes (fuchsia-300/400, purple-400,
+   indigo-400 text and the 400-level gradient stops) are luminous on
+   the dark theme but washed out on warm ivory. In light mode they
+   step down to the daylight accent depths of the same hues. */
+[data-theme="light"] .text-fuchsia-300 { color: #C2185B !important; }
+[data-theme="light"] .text-fuchsia-400 { color: #A61C5C !important; }
+[data-theme="light"] .text-purple-400 { color: #6D28A8 !important; }
+[data-theme="light"] .text-indigo-400 { color: #4338CA !important; }
+[data-theme="light"] .from-fuchsia-400 {
+  --tw-gradient-from: #C026D3 var(--tw-gradient-via-position);
+  --tw-gradient-to: rgb(192 38 211 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+[data-theme="light"] .from-purple-400 {
+  --tw-gradient-from: #7C3AED var(--tw-gradient-via-position);
+  --tw-gradient-to: rgb(124 58 237 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+[data-theme="light"] .via-purple-400 {
+  --tw-gradient-to: rgb(124 58 237 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), #7C3AED var(--tw-gradient-via-position), var(--tw-gradient-to);
+}
+[data-theme="light"] .to-purple-400 { --tw-gradient-to: #7C3AED var(--tw-gradient-to-position); }
+[data-theme="light"] .to-indigo-400 { --tw-gradient-to: #4338CA var(--tw-gradient-to-position); }
+
+/* ─── Round-3: AI Assistant living avatar ──────────────────────────
+   State-driven motion (idle / listening / typing / answered), all
+   transform/opacity. The glow ring uses the palette tokens. */
+.avatar-wrap { position: relative; flex-shrink: 0; }
+.avatar-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.avatar-ring {
+  position: absolute; inset: -9%;
+  border-radius: 9999px;
+  border: 2px solid var(--brand);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: avatarRingPulse 3.6s ease-in-out infinite;
+}
+.avatar-eyes, .avatar-ear, .avatar-antenna { transform-box: fill-box; transform-origin: center; }
+.avatar-eyes { animation: avatarBlink 4.8s ease-in-out infinite; }
+
+@keyframes avatarRingPulse {
+  0%, 100% { transform: scale(1); opacity: 0.30; }
+  50%      { transform: scale(1.07); opacity: 0.55; }
+}
+@keyframes avatarBlink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  94%, 96%      { transform: scaleY(0.08); }
+}
+@keyframes avatarFloat {
+  0%, 100% { transform: translateY(2.5px) rotate(-1.6deg); }
+  50%      { transform: translateY(-3.5px) rotate(1.6deg); }
+}
+@keyframes avatarListen {
+  0%, 100% { transform: translate(1px, 1px) rotate(2.6deg); }
+  50%      { transform: translate(2.5px, -1.5px) rotate(3.4deg); }
+}
+@keyframes avatarType {
+  0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+  50%      { transform: translateY(-3px) rotate(1.2deg); }
+}
+@keyframes avatarJoy {
+  0%   { transform: translateY(0) scale(1); }
+  35%  { transform: translateY(-8px) scale(1.05); }
+  65%  { transform: translateY(1.5px) scale(0.98); }
+  100% { transform: translateY(0) scale(1); }
+}
+.avatar-state-idle .avatar-svg { animation: avatarFloat 5.2s ease-in-out infinite; }
+.avatar-state-listening .avatar-svg { animation: avatarListen 3.2s ease-in-out infinite; }
+.avatar-state-listening .avatar-ring { animation-duration: 1.6s; border-color: var(--brand-violet); opacity: 0.6; }
+.avatar-state-listening .avatar-ear { transform: scale(1.22); }
+.avatar-state-listening .avatar-antenna { transform: translateY(-1.5px) scale(1.12); }
+.avatar-state-typing .avatar-svg { animation: avatarType 0.85s ease-in-out infinite; }
+.avatar-state-typing .avatar-ring { animation-duration: 1.1s; }
+.avatar-state-answered .avatar-svg { animation: avatarJoy 0.9s ease-out 1; }
+
+/* Typing indicator: three bouncing dots. */
+.typing-dot {
+  width: 7px; height: 7px; border-radius: 9999px;
+  background: var(--brand);
+  display: inline-block;
+  animation: typingBounce 1.15s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30%           { transform: translateY(-5px); opacity: 1; }
+}
+
+/* Chat messages settle in softly. */
+.msg-in { animation: msgIn 0.35s ease both; }
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-svg, .avatar-ring, .avatar-eyes, .typing-dot, .msg-in { animation: none !important; }
 }

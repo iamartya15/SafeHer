@@ -101,14 +101,23 @@ export const CURATED_NEWS = [
 // ==========================================
 // 2. STATISTICS & MISSING WOMEN DASHBOARD
 // ==========================================
+/* Bundled copy of the backend's sourced NCRB config
+   (backend/config/officialStats.js) — Home prefers the live API
+   copy and uses this only when the API is unreachable. Every figure
+   is from the official annual report named in `source`; annual
+   data, never real-time. The previous unsourced figures
+   ("Total Interventions", "Cases Solved") were removed in Round-3
+   because they could not be traced to the cited reports. */
 export const OFFICIAL_STATISTICS = {
-  source: "National Crime Records Bureau (NCRB) & NCW 2023-24",
-  lastUpdated: "March 2024",
+  live: false,
+  source: "NCRB, Crime in India 2022",
+  reportYear: 2022,
+  note: "Annual official data — not real-time.",
   stats: [
-    { label: "Total Interventions", value: "45,256", icon: "shield-alert" },
-    { label: "Missing Women (2023)", value: "2,73,562", icon: "user-minus" },
-    { label: "Cases Solved (Recovery)", value: "1,52,431", icon: "check-circle" },
-    { label: "Cyber Crimes Reported", value: "11,300+", icon: "monitor" }
+    { label: "Cases of crime against women registered", value: "4,45,256" },
+    { label: "Crime rate per lakh women population", value: "66.4" },
+    { label: "Chargesheeting rate in crimes against women", value: "75.8%" },
+    { label: "Largest category: cruelty by husband or relatives (share of cases)", value: "31.4%" }
   ]
 };
 

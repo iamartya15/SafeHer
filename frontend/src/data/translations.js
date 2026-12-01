@@ -67,11 +67,7 @@ export const translations = {
     step4Title: "4. Map & Safe Places",
     step4Desc: "See community reports and safe places near you on the map.",
 
-    // App Download
-    appDownloadTitle: "Get SafeHer on the Web",
-    appDownloadSubtitle: "SafeHer is a web app: it runs in your phone browser anywhere, with no download and no app store. There is no Android app yet.",
-    btnGooglePlay: "Get it on Google Play",
-    webVsAppTitle: "Web Platform vs Android Mobile App",
+
 
     // Registration
     regTitle: "Create Your Account",
@@ -161,11 +157,7 @@ export const translations = {
     step4Title: "4. मानचित्र और सुरक्षित स्थान",
     step4Desc: "मानचित्र पर सामुदायिक रिपोर्ट और आस-पास के सुरक्षित स्थान देखें।",
 
-    // App Download
-    appDownloadTitle: "SafeHer वेब पर प्राप्त करें",
-    appDownloadSubtitle: "SafeHer एक वेब ऐप है: यह आपके फ़ोन के ब्राउज़र में कहीं भी चलती है, बिना डाउनलोड के। अभी कोई Android ऐप नहीं है।",
-    btnGooglePlay: "गूगल प्ले स्टोर से डाउनलोड करें",
-    webVsAppTitle: "वेब प्लेटफॉर्म बनाम Android ऐप",
+
 
     // Registration
     regTitle: "अपना अकाउंट बनाएं",
