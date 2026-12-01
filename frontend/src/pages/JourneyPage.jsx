@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'react-hot-toast';
 import {
   Navigation, MapPin, Clock, Share2, Copy, CheckCheck,
-  Plus, X, ShieldAlert, TimerReset, Flag
+  Info, X, ShieldAlert, TimerReset, Flag
 } from 'lucide-react';
 import * as journeyService from '../services/journeyService';
 import { useTranslation } from '../context/i18nContext';
@@ -324,12 +324,12 @@ export default function JourneyPage() {
             <label className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
               <Share2 className="w-3.5 h-3.5" /> {t('jyShareLabel')}
             </label>
-            <div className="flex gap-2 mt-2">
+            <div className="flex flex-wrap gap-2 mt-2">
               <input
                 readOnly
                 value={shareUrl}
                 onFocus={(e) => e.target.select()}
-                className="flex-1 rounded-xl py-2.5 px-3 text-xs outline-none"
+                className="flex-1 min-w-0 rounded-xl py-2.5 px-3 text-xs outline-none"
                 style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}
               />
               <button onClick={handleCopy} className="px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5" style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}>
@@ -339,7 +339,7 @@ export default function JourneyPage() {
                 href={`https://wa.me/?text=${encodeURIComponent(`${t('jyWaText')} ${shareUrl}`)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3.5 rounded-xl text-xs font-bold flex items-center"
+                className="px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center basis-full sm:basis-auto"
                 style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.4)', color: '#4ade80' }}
               >
                 WhatsApp
@@ -374,7 +374,7 @@ export default function JourneyPage() {
             </button>
           </div>
           <p className="text-[11px] flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-            <Plus className="w-3 h-3" /> {t('jyLiveNote')}
+            <Info className="w-3 h-3 shrink-0" /> {t('jyLiveNote')}
           </p>
         </div>
       )}

@@ -27,6 +27,11 @@ const FloatingAI = () => {
   const [loading, setLoading] = useState(false);
   const [pendingSlot, setPendingSlot] = useState(null);
   const [listening, setListening] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  // The toggle shows the signed-in user's own photo (their Google profile
+  // photo, or one they uploaded in Profile) when they have a real one.
+  // Guests and users without a photo keep the AI assistant avatar.
+  const userPhoto = user?.avatar && !user.avatar.includes('default-avatar.png') ? user.avatar : null;
   const endRef = useRef(null);
   const listRef = useRef(null);
   const recogRef = useRef(null);
@@ -277,6 +282,8 @@ const FloatingAI = () => {
           <span className="w-full h-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg,#d946ef,#7c3aed)' }}>
             <X className="w-6 h-6" />
           </span>
+        ) : userPhoto && !photoFailed ? (
+          <img src={userPhoto} alt="" referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} className="w-full h-full object-cover" />
         ) : (
           <AiAvatar gender={user?.gender} size={56} alive bare />
         )}
