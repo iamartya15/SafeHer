@@ -24,6 +24,13 @@ export const getIncidents = async (filters = {}) => {
   return response.data;
 };
 
+// Privacy-first community pins: area-level (rounded) coordinates,
+// category + date only, no reporter identity or description.
+export const getMapPins = async () => {
+  const response = await api.get('/incidents/map-pins');
+  return response.data;
+};
+
 export const getIncidentById = async (id) => {
   const response = await api.get(`/incidents/${id}`);
   return response.data;

@@ -7,6 +7,8 @@ const mongoose = require('mongoose');
  */
 const createIncident = async (req, res, next) => {
   const { category, description, latitude, longitude, address } = req.body;
+  // Multipart forms send strings; accept 'true'/true/1 as anonymous.
+  const isAnonymous = req.body.isAnonymous === true || req.body.isAnonymous === 'true' || req.body.isAnonymous === '1';
   try {
     let imageUrl = '';
     
@@ -25,7 +27,8 @@ const createIncident = async (req, res, next) => {
         type: 'Point',
         coordinates: [parseFloat(longitude), parseFloat(latitude)] // GeoJSON is [lng, lat]
       },
-      address: address || 'Unknown location'
+      address: address || 'Unknown location',
+      isAnonymous
     });
 
     res.status(201).json({
@@ -63,11 +66,53 @@ const getIncidents = async (req, res, next) => {
       .populate('userId', 'name avatar')
       .sort({ createdAt: -1 });
 
+    // Anonymous reports never expose the reporter to other clients.
+    const safeReports = reports.map((r) => {
+      const obj = r.toObject();
+      if (obj.isAnonymous) obj.userId = null;
+      return obj;
+    });
+
     res.status(200).json({
       success: true,
-      count: reports.length,
-      reports
+      count: safeReports.length,
+      reports: safeReports
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Public map pins for community-reported areas.
+ * Privacy by design: no user identity, no description text, and
+ * coordinates rounded to 3 decimals (~110 m) so a pin marks an AREA,
+ * never a person's exact spot. Verified (non-moderated) reports from
+ * the last 90 days only.
+ */
+const getMapPins = async (req, res, next) => {
+  try {
+    const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const reports = await IncidentReport.find({
+      isVerified: true,
+      createdAt: { $gte: since }
+    })
+      .select('category location createdAt')
+      .sort({ createdAt: -1 })
+      .limit(300)
+      .lean();
+
+    const pins = reports
+      .filter((r) => Array.isArray(r.location?.coordinates) && r.location.coordinates.length === 2)
+      .map((r) => ({
+        id: r._id,
+        category: r.category,
+        lat: Math.round(r.location.coordinates[1] * 1000) / 1000,
+        lng: Math.round(r.location.coordinates[0] * 1000) / 1000,
+        createdAt: r.createdAt
+      }));
+
+    res.status(200).json({ success: true, count: pins.length, pins });
   } catch (error) {
     next(error);
   }
@@ -87,9 +132,13 @@ const getIncidentById = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Incident report not found' });
     }
 
+    const safeReport = report.toObject();
+    const isOwnerOrAdmin = req.user && (safeReport.userId?._id?.toString() === req.user.id || req.user.role === 'admin');
+    if (safeReport.isAnonymous && !isOwnerOrAdmin) safeReport.userId = null;
+
     res.status(200).json({
       success: true,
-      report
+      report: safeReport
     });
   } catch (error) {
     next(error);
@@ -176,6 +225,7 @@ const deleteIncident = async (req, res, next) => {
 module.exports = {
   createIncident,
   getIncidents,
+  getMapPins,
   getIncidentById,
   updateIncident,
   deleteIncident

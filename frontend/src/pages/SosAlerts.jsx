@@ -19,6 +19,7 @@ import { getAvatarSrc } from '../utils/avatar';
 import { readBatteryLevel } from '../utils/mediaCapture';
 import { formatDate } from '../utils/dateFormatter';
 import HoldForHelp from '../components/HoldForHelp';
+import VoiceSOS from '../components/VoiceSOS';
 
 export const SosAlerts = () => {
   const { latitude, longitude, accuracy, isFallback, locationSource, loading: geoLoading, refresh: refreshGeo } = useGeolocation();
@@ -161,6 +162,8 @@ export const SosAlerts = () => {
             locationUpdatedAt={locationUpdatedAt}
             guardiansCount={guardians.length}
           />
+
+          <VoiceSOS onTrigger={() => handleTriggerSOS('unsafe')} />
 
           {/* Telemetry info — real values from useGeolocation */}
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-400 px-1">

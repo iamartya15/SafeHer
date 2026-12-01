@@ -3,6 +3,7 @@ const router = express.Router();
 const {
   createIncident,
   getIncidents,
+  getMapPins,
   getIncidentById,
   updateIncident,
   deleteIncident
@@ -17,6 +18,7 @@ router.use(protect);
 
 router.post('/', upload.single('image'), createIncidentValidator, createIncident);
 router.get('/', getIncidents);
+router.get('/map-pins', getMapPins);
 router.get('/:id', getIncidentById);
 router.put('/:id', upload.single('image'), updateIncident);
 router.delete('/:id', deleteIncident);

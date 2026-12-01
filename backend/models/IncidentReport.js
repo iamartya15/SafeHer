@@ -39,6 +39,13 @@ const incidentReportSchema = new mongoose.Schema(
     isVerified: {
       type: Boolean,
       default: true // Reports are active unless moderated by admin
+    },
+    isAnonymous: {
+      // Reporter chose "naam chhupakar report karo". The account link
+      // stays in the DB for moderation, but the name/avatar are never
+      // sent to other clients and map pins carry no identity at all.
+      type: Boolean,
+      default: false
     }
   },
   {

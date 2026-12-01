@@ -22,6 +22,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
 import RevealObserver from './components/RevealObserver';
 import ParticleField from './components/ParticleField';
+import InstallPrompt from './components/InstallPrompt';
 
 // Global Floating SOS Component
 
@@ -47,6 +48,10 @@ const ReportIncident = lazy(() => import('./pages/ReportIncident'));
 const MapPage = lazy(() => import('./pages/MapPage'));
 const SafePlaces = lazy(() => import('./pages/SafePlaces'));
 const SosAlerts = lazy(() => import('./pages/SosAlerts'));
+const JourneyPage = lazy(() => import('./pages/JourneyPage'));
+const TrackJourneyPage = lazy(() => import('./pages/TrackJourneyPage'));
+const FakeCallPage = lazy(() => import('./pages/FakeCallPage'));
+const SchemesRightsPage = lazy(() => import('./pages/SchemesRightsPage'));
 const AIAssistant = lazy(() => import('./pages/AIAssistant'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -80,11 +85,15 @@ function App() {
                   <span className="ambient-blob ambient-blob-2" />
                   <span className="ambient-blob ambient-blob-3" />
                 </div>
+                <InstallPrompt />
                 <Routes>
                   {/* Public Page Routes */}
                   <Route element={<MainLayout />}>
                     <Route path="/" element={<Home />} />
                     <Route path="/guest-sos" element={<GuestSOS />} />
+                    <Route path="/track/:token" element={<Suspense fallback={<PageLoader />}><TrackJourneyPage /></Suspense>} />
+                    <Route path="/fake-call" element={<Suspense fallback={<PageLoader />}><FakeCallPage /></Suspense>} />
+                    <Route path="/schemes-rights" element={<Suspense fallback={<PageLoader />}><SchemesRightsPage /></Suspense>} />
                     
                     {/* Lazy-loaded Legal & Info Routes */}
                     <Route path="/privacy" element={<Suspense fallback={<PageLoader />}><PrivacyPolicy /></Suspense>} />
@@ -108,6 +117,7 @@ function App() {
                   <Route element={<DashboardLayout />}>
                     <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['user']}><Suspense fallback={<PageLoader />}><Dashboard /></Suspense></ProtectedRoute>} />
                     <Route path="/sos" element={<ProtectedRoute allowedRoles={['user']}><Suspense fallback={<PageLoader />}><SosAlerts /></Suspense></ProtectedRoute>} />
+                    <Route path="/journey" element={<ProtectedRoute allowedRoles={['user', 'guardian', 'admin']}><Suspense fallback={<PageLoader />}><JourneyPage /></Suspense></ProtectedRoute>} />
                     <Route path="/map" element={<ProtectedRoute allowedRoles={['user']}><Suspense fallback={<PageLoader />}><MapPage /></Suspense></ProtectedRoute>} />
                     <Route path="/report-incident" element={<ProtectedRoute allowedRoles={['user']}><Suspense fallback={<PageLoader />}><ReportIncident /></Suspense></ProtectedRoute>} />
                     <Route path="/nearby" element={<ProtectedRoute allowedRoles={['user']}><Suspense fallback={<PageLoader />}><SafePlaces /></Suspense></ProtectedRoute>} />

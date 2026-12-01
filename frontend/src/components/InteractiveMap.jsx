@@ -90,6 +90,9 @@ const createMapIcon = (type, category) => {
     case 'sos':
       color = 'bg-red-600'; border = 'border-red-400'; iconText = '🆘'; animate = true;
       break;
+    case 'community_pin':
+      color = 'bg-violet-500'; border = 'border-violet-300'; iconText = '👥';
+      break;
     case 'guardian':
       color = 'bg-green-500'; border = 'border-green-300'; iconText = '🛡️';
       break;

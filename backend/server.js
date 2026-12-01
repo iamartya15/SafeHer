@@ -154,6 +154,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/incidents', require('./routes/incidentRoutes'));
 app.use('/api/sos', require('./routes/sosRoutes'));
 app.use('/api/guardians', require('./routes/guardianRoutes'));
+app.use('/api/journeys', require('./routes/journeyRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/chat', require('./routes/chatRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
@@ -216,6 +217,10 @@ app.get('*', (req, res) => {
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
+
+// Journey check-in watcher: raises an SOS + guardian alert when a
+// journey's expected arrival time passes without confirmation.
+require('./services/journeyWatcher').startJourneyWatcher();
 
 app.listen(PORT, () => {
   logger.info(`SafeHer AI Server listening in http://localhost:${PORT}`);

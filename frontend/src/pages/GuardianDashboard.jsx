@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import * as guardianService from '../services/guardianService';
+import GuardianJourneys from '../components/GuardianJourneys';
 import {
   Users,
   UserPlus,
@@ -187,6 +188,9 @@ export const GuardianDashboard = () => {
         </h1>
         <p className="text-slate-400 text-xs mt-1">Manage safety permissions, send invites, and monitor live emergency feeds.</p>
       </div>
+
+      {/* Live journeys of monitored users (hidden when nobody travels) */}
+      <GuardianJourneys />
 
       {/* 1. Emergency Alerts Header (Visible only when alerts are active) */}
       {activeAlerts.length > 0 && (

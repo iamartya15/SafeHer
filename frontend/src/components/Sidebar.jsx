@@ -14,6 +14,7 @@ import {
   ShieldPlus,
   LogOut,
   Settings,
+  Navigation,
 } from 'lucide-react';
 
 export const Sidebar = () => {
@@ -27,6 +28,7 @@ export const Sidebar = () => {
   const allMenuItems = [
     { name: 'Dashboard',       path: '/dashboard',       icon: LayoutDashboard, roles: ['user'], section: 'main' },
     { name: 'Emergency SOS',   path: '/sos',             icon: ShieldAlert,     roles: ['user'], section: 'main' },
+    { name: 'Journey Share',   path: '/journey',         icon: Navigation,      roles: ['user'], section: 'main' },
     { name: 'Safety Map',      path: '/map',             icon: Map,             roles: ['user'], section: 'main' },
     { name: 'Safe Places',     path: '/nearby',          icon: MapPin,          roles: ['user'], section: 'main' },
     { name: 'Report Incident', path: '/report-incident', icon: PlusCircle,      roles: ['user'], section: 'main' },

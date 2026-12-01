@@ -24,6 +24,13 @@ const sosAlertSchema = new mongoose.Schema(
       enum: ['unsafe', 'threat', 'police'],
       default: 'unsafe'
     },
+    source: {
+      // How this alert was raised. 'journey' = the check-in timer
+      // expired without an arrival confirmation (see journeyWatcher).
+      type: String,
+      enum: ['manual', 'guest', 'journey'],
+      default: 'manual'
+    },
     batteryLevel: {
       // Only stored when the triggering device actually reported it
       // (navigator.getBattery). Never defaulted or fabricated.

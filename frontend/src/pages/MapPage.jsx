@@ -69,14 +69,16 @@ export const MapPage = () => {
 
   const [layers, setLayers] = useState({
     incidents: true,
-    safePlaces: true
+    safePlaces: true,
+    pins: false
   });
 
   const [activeCategory, setActiveCategory] = useState('all');
 
   const [data, setData] = useState({
     incidents: [],
-    safePlaces: []
+    safePlaces: [],
+    pins: []
   });
 
   const [selectedItem, setSelectedItem] = useState(null);
@@ -159,6 +161,37 @@ export const MapPage = () => {
     return () => clearInterval(incInt);
   }, [fetchIncidents]);
 
+  // Community pins: anonymous, area-level reports (rounded coords,
+  // category + date only). Fetched only when the layer is switched on.
+  const fetchPins = useCallback(async () => {
+    if (!layers.pins) return;
+    try {
+      const res = await incidentService.getMapPins();
+      if (res.success) {
+        setData(prev => ({
+          ...prev,
+          pins: (res.pins || []).map(p => ({
+            id: `pin-${p.id}`,
+            type: 'community_pin',
+            category: p.category || 'Unsafe Area',
+            title: `${p.category || 'Safety'} — Community Report`,
+            description: 'Samudaik report, bina pehchan ke. Ye pin sirf ilaaka dikhata hai, kisi vyakti ki sahi jagah nahi.',
+            address: 'Area-level pin (privacy ke liye jagah gol ki gayi hai)',
+            timestamp: p.createdAt,
+            lat: p.lat,
+            lng: p.lng
+          })).filter(item => item.lat && item.lng)
+        }));
+      }
+    } catch (err) {
+      toast.error('Live data temporarily unavailable (Community Reports)', { id: 'pins-err' });
+    }
+  }, [layers.pins]);
+
+  useEffect(() => {
+    fetchPins();
+  }, [fetchPins]);
+
   useEffect(() => {
     fetchSafePlaces();
     const spInt = setInterval(fetchSafePlaces, 1800000);
@@ -175,7 +208,8 @@ export const MapPage = () => {
 
   const allFilteredData = [
     ...(layers.incidents ? data.incidents : []),
-    ...(layers.safePlaces ? data.safePlaces : [])
+    ...(layers.safePlaces ? data.safePlaces : []),
+    ...(layers.pins ? data.pins : [])
   ].filter(item => {
     if (activeCategory === 'all') return true;
     return item.category?.toLowerCase() === activeCategory.toLowerCase();
@@ -228,6 +262,18 @@ export const MapPage = () => {
             }`}
           >
             🛡️ Safe Places ({data.safePlaces.length})
+          </button>
+
+          <button
+            onClick={() => toggleLayer('pins')}
+            className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all border ${
+              layers.pins
+                ? 'bg-violet-600 text-white border-violet-500 shadow-lg shadow-violet-900/40'
+                : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'
+            }`}
+            title="Bina pehchan wali samudaik reports — sirf ilaaka, koi naam nahi"
+          >
+            👥 Community Reports ({data.pins.length})
           </button>
         </div>
       </div>

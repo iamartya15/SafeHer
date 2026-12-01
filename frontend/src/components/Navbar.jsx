@@ -164,6 +164,7 @@ export const Navbar = () => {
   const appLinks = [
     { name: t('navDashboard'), path: '/dashboard' },
     { name: t('navSosCenter'), path: '/sos' },
+    { name: t('navJourney'), path: '/journey' },
     { name: t('navSafetyMap'), path: '/map' },
     { name: t('navSafePlaces'), path: '/nearby' },
     { name: t('navReportIncident'), path: '/report-incident' },
@@ -186,6 +187,8 @@ export const Navbar = () => {
     { name: t('navGuestSos'), path: '/guest-sos' },
     { name: t('navMissing'), path: '/missing-women' },
     { name: t('navReports'), path: '/reports' },
+    { name: t('navSchemes'), path: '/schemes-rights' },
+    { name: t('navFakeCall'), path: '/fake-call' },
     { name: t('navAbout') || 'About', path: '/about' },
   ];
 

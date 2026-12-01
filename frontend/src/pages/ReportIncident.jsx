@@ -20,6 +20,7 @@ export const ReportIncident = () => {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [anonymous, setAnonymous] = useState(false);
 
   const {
     register,
@@ -103,6 +104,7 @@ export const ReportIncident = () => {
       formData.append('latitude', data.latitude);
       formData.append('longitude', data.longitude);
       formData.append('address', data.address);
+      formData.append('isAnonymous', anonymous ? 'true' : 'false');
       if (imageFile) {
         formData.append('image', imageFile);
       }
@@ -170,6 +172,30 @@ export const ReportIncident = () => {
               {errors.description && (
                 <span className="text-[10px] text-red-400 block">{errors.description.message}</span>
               )}
+            </div>
+
+            {/* Anonymous toggle */}
+            <div className="flex items-start justify-between gap-3 rounded-xl px-3.5 py-3" style={{ background: 'rgba(217,70,239,0.07)', border: '1px solid rgba(217,70,239,0.25)' }}>
+              <div>
+                <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Naam chhupakar report karo</p>
+                <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                  Tumhara naam aur photo kisi ko nahi dikhega. Report map par bina pehchan ke aayegi.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={anonymous}
+                aria-label="Anonymous report"
+                onClick={() => setAnonymous((v) => !v)}
+                className="shrink-0 w-11 h-6 rounded-full relative transition-colors"
+                style={{ background: anonymous ? 'var(--brand)' : 'rgba(148,163,184,0.35)' }}
+              >
+                <span
+                  className="absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all"
+                  style={{ left: anonymous ? '22px' : '2px' }}
+                />
+              </button>
             </div>
 
             {/* Address */}
