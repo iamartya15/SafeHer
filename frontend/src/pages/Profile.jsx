@@ -201,7 +201,7 @@ export const Profile = () => {
               </div>
             </div>
 
-            {/* Gender — sets the SafeHer AI assistant avatar */}
+            {/* Gender */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300">Gender</label>
               <select className="glass-input text-xs w-full" {...register('gender')}>
@@ -210,7 +210,6 @@ export const Profile = () => {
                 <option value="male">Male</option>
                 <option value="other">Other</option>
               </select>
-              <span className="text-[10px] text-slate-500 block">Your SafeHer AI assistant shows a matching avatar: a female assistant for women, a male assistant for men.</span>
             </div>
 
             {/* Roles Option */}

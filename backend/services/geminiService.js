@@ -15,7 +15,7 @@ const SYSTEM_INSTRUCTION =
   "3) You cannot see the user's live location and cannot look places up yourself. Never claim you found the nearest place, and never invent place names, distances, ratings or phone numbers. " +
   "4) Reply in the user's language: Hindi or Hinglish if they write in Hindi or Hinglish, English if they write in English. " +
   "5) If the user is in immediate danger, lead with: trigger the SOS button and call 112. " +
-  "6) You CAN perform app tasks for signed-in users: add a guardian, list guardians, start or end a journey, send an SOS, find nearby places. The app shows a confirmation card and then does it. NEVER say you cannot add a guardian or cannot do an app task. If a task request reaches you as a plain question, ask for the one missing detail (for a guardian, their email address) and say you will do it as soon as they share it.";
+  "6) You CAN perform app tasks for signed-in users: add a guardian, list guardians, start, extend, check or end a journey, send an SOS, find nearby places, open app pages, start a fake call, and switch the app theme or language. The app does these right away as soon as the user asks — there is no confirmation step; an SOS is the only action with a short cancel window before it goes out. NEVER say you cannot add a guardian or cannot do an app task. If a task request reaches you as a plain question, ask for the one missing detail (for a guardian, their email address) and say you will do it as soon as they share it.";
 
 const ACTION_SYSTEM_INSTRUCTION =
   "You are the action router for the SafeHer app assistant. The user may ask the assistant to DO something inside the app. " +
@@ -25,9 +25,19 @@ const ACTION_SYSTEM_INSTRUCTION =
   '{"action":"start_journey","params":{"destination":"<place or empty>","minutes":<5-480>}}; ' +
   '{"action":"journey_arrived","params":{}}; ' +
   '{"action":"journey_cancel","params":{}}; ' +
+  '{"action":"journey_extend","params":{"minutes":<5-240>}}; ' +
+  '{"action":"journey_status","params":{}}; ' +
   '{"action":"send_sos","params":{"alertType":"unsafe"}}; ' +
   '{"action":"find_places","params":{"category":"hospital|police|pharmacy|all"}}; ' +
+  '{"action":"navigate","params":{"page":"home|map|nearby|sos|guest-sos|journey|fake-call|guardian|dashboard|reports|report-incident|missing|awareness|schemes-rights|ai|profile|settings|about"}}; ' +
+  '{"action":"fake_call","params":{"delaySeconds":<5-3600>}}; ' +
+  '{"action":"set_theme","params":{"theme":"dark|light"}}; ' +
+  '{"action":"set_language","params":{"language":"en|hi"}}; ' +
   'If the message is not clearly asking to perform one of these actions, reply {"action":"none"}. ' +
+  "navigate when the user asks to open, go to or show an app page (map kholo, journey page par jao). " +
+  "fake_call when the user asks for a fake or dummy call, now or after some seconds/minutes. " +
+  "journey_extend when the user wants more time added to their current journey; journey_status when they ask about their current journey (kitna time bacha, status kya hai). " +
+  "set_theme when the user asks for dark or light mode; set_language when they ask to switch the app language to Hindi or English. " +
   "Never invent an email address: add_guardian only when the user actually gave an email. " +
   "send_sos only when the user clearly asks to send or trigger an SOS or alert now, not for general fear or advice. " +
   "Users often misspell guardian (gurdian, gudaian, gardian, gudian) and write Hinglish (add kar do, jod do); treat those as guardian requests. " +
@@ -72,40 +82,128 @@ function relationshipOf(text) {
   return 'Family';
 }
 
+const NAV_VERB_RE = /(kholo|khul|open|jao|dikhao|dikha|le chalo|chalo|show|go to|take me)/;
+const THEME_VERB_RE = /(mode|theme|kar|karo|lagao|badal|badlo|chahiye|switch)/;
+const LANG_VERB_RE = /(badlo|badal|kar do|karo|switch|lagao|mein bolo|me bolo)/;
+
+// Page keywords for voice/text navigation, checked in order.
+function navigatePageOf(lower) {
+  if (/guest\s*sos/.test(lower)) return 'guest-sos';
+  if (/fake\s*call/.test(lower)) return 'fake-call';
+  if (/safe\s*places?|nearby/.test(lower)) return 'nearby';
+  if (/safety\s*map|\bmap\b|naksha/.test(lower)) return 'map';
+  if (/journey|yatra|safar/.test(lower)) return 'journey';
+  if (GUARDIAN_RE.test(lower)) return 'guardian';
+  if (/dashboard/.test(lower)) return 'dashboard';
+  if (/\breports\b/.test(lower) && /(dikhao|list|dekho|kholo|open|show)/.test(lower)) return 'reports';
+  if (/\breport\b/.test(lower) && /(karo|banao|likho|karna|file|submit)/.test(lower)) return 'report-incident';
+  if (/\breports?\b/.test(lower)) return 'reports';
+  if (/missing/.test(lower)) return 'missing';
+  if (/awareness|jagrukta/.test(lower)) return 'awareness';
+  if (/scheme|adhikar|rights|yojana/.test(lower)) return 'schemes-rights';
+  if (/profile/.test(lower)) return 'profile';
+  if (/setting/.test(lower)) return 'settings';
+  if (/\bai\b|assistant/.test(lower)) return 'ai';
+  if (/about/.test(lower)) return 'about';
+  if (/\bsos\b/.test(lower)) return 'sos';
+  if (/home|ghar/.test(lower)) return 'home';
+  return null;
+}
+
 function ruleBasedAction(message) {
   const text = String(message || '');
   const lower = text.toLowerCase();
   const emailMatch = text.match(EMAIL_RE);
-  // Guardian intent, tolerant of misspellings and Hinglish. With an
+  const minsMatch = lower.match(/(\d{1,3})\s*(min|minute)/);
+
+  // 1) Fake call — "fake call lagao", "nakli call 20 second mein".
+  if (/(fake|nakli)/.test(lower) && /(call|phone)/.test(lower)) {
+    let delaySeconds = 10;
+    const sec = lower.match(/(\d{1,4})\s*(second|sec)/);
+    const min = lower.match(/(\d{1,3})\s*(min|minute)/);
+    if (sec) delaySeconds = parseInt(sec[1], 10);
+    else if (min) delaySeconds = parseInt(min[1], 10) * 60;
+    else if (/(abhi|turant|now|immediately)/.test(lower)) delaySeconds = 5;
+    return { action: 'fake_call', params: { delaySeconds } };
+  }
+
+  // 2) SOS — only on a clear send/trigger ask.
+  if (/\b(sos|emergency)\b/.test(lower) && /(send|bhej|trigger|dabao|press|start|karo|kar do|now|abhi)/.test(lower)) {
+    return { action: 'send_sos', params: { alertType: 'unsafe' } };
+  }
+
+  // 3) Journey cancel — whitelisted before, but no rule produced it.
+  if (/(journey|yatra)/.test(lower) && /(cancel|band|rok|khatam|stop)/.test(lower)) {
+    return { action: 'journey_cancel', params: {} };
+  }
+
+  // 4) Journey extend — minutes plus badha/extend anywhere (with or
+  // without the word journey), or journey + aur + minutes.
+  if (minsMatch && /(badha|extend)/.test(lower)) {
+    return { action: 'journey_extend', params: { minutes: parseInt(minsMatch[1], 10) } };
+  }
+  if (/(journey|yatra)/.test(lower) && /(badha|extend|aur)/.test(lower) && minsMatch) {
+    return { action: 'journey_extend', params: { minutes: parseInt(minsMatch[1], 10) } };
+  }
+
+  // 5) Journey status.
+  if ((/(journey|yatra)/.test(lower) && /(status|kitna|kab|kahan|kaisi|kaisa|time bacha|chal rahi)/.test(lower)) || /meri journey/.test(lower)) {
+    return { action: 'journey_status', params: {} };
+  }
+
+  // 6) Journey start.
+  if (/(journey|yatra)/.test(lower) && /(start|shuru|share|begin)/.test(lower)) {
+    return { action: 'start_journey', params: { destination: '', minutes: minsMatch ? Math.min(480, Math.max(5, parseInt(minsMatch[1], 10))) : 30 } };
+  }
+
+  // 7) Journey arrived.
+  if (/(pahuch gayi|pahuch gaya|reached|arrived|pahunch)/.test(lower) && /(journey|yatra|ghar|home|hostel)/.test(lower)) {
+    return { action: 'journey_arrived', params: {} };
+  }
+
+  // 8) Guardian intent, tolerant of misspellings and Hinglish. With an
   // email it is a complete proposal; without one it is a slot-filling
-  // proposal (the app asks for the email, then shows the confirm card).
+  // proposal (the app asks for the email, then runs it right away).
   if ((GUARDIAN_RE.test(lower) && (emailMatch || ADD_RE.test(lower))) || (emailMatch && ADD_RE.test(lower) && !/list|dikhao|kaun/.test(lower))) {
     const relationship = relationshipOf(text);
     if (emailMatch) return { action: 'add_guardian', params: { email: emailMatch[0], relationship } };
     return { action: 'add_guardian', params: { relationship }, needsInput: 'email' };
   }
-  if (/\b(sos|emergency)\b/.test(lower) && /(send|bhej|trigger|dabao|press|start|karo|kar do|now|abhi)/.test(lower)) {
-    return { action: 'send_sos', params: { alertType: 'unsafe' } };
-  }
-  if (/(journey|yatra)/.test(lower) && /(start|shuru|share|begin)/.test(lower)) {
-    const mins = lower.match(/(\d{1,3})\s*(min|minute)/);
-    return { action: 'start_journey', params: { destination: '', minutes: mins ? Math.min(480, Math.max(5, parseInt(mins[1], 10))) : 30 } };
-  }
-  if (/(pahuch gayi|pahuch gaya|reached|arrived|pahunch)/.test(lower) && /(journey|yatra|ghar|home|hostel)/.test(lower)) {
-    return { action: 'journey_arrived', params: {} };
-  }
   if (/(mere|my|show|dikhao|list).*(guardian)/.test(lower) || /guardian.*(list|kaun|who)/.test(lower)) {
     return { action: 'list_guardians', params: {} };
   }
+
+  // 9) Nearest safe places.
   if (/(nearest|najdeek|nearby|aas ?paas)/.test(lower)) {
     if (/hospital|aspatal/.test(lower)) return { action: 'find_places', params: { category: 'hospital' } };
     if (/police|thana/.test(lower)) return { action: 'find_places', params: { category: 'police' } };
     if (/pharmacy|dawai|medical/.test(lower)) return { action: 'find_places', params: { category: 'pharmacy' } };
   }
+
+  // 10) Theme switch.
+  if (THEME_VERB_RE.test(lower)) {
+    if (/(dark|andhera)/.test(lower)) return { action: 'set_theme', params: { theme: 'dark' } };
+    if (/(light|roshni)/.test(lower)) return { action: 'set_theme', params: { theme: 'light' } };
+  }
+
+  // 11) Language switch.
+  if (LANG_VERB_RE.test(lower)) {
+    if (/hindi|हिंदी/.test(lower)) return { action: 'set_language', params: { language: 'hi' } };
+    if (/english|angrezi|angreji|अंग्रेज़ी/.test(lower)) return { action: 'set_language', params: { language: 'en' } };
+  }
+
+  // 12) Navigate — last, so specific intents above always win. Fires
+  // with a navigation verb, or when the message is just a page name.
+  const page = navigatePageOf(lower);
+  if (page && (NAV_VERB_RE.test(lower) || lower.replace(/[^a-z\s-]/g, '').trim().split(/\s+/).length <= 3)) {
+    return { action: 'navigate', params: { page } };
+  }
   return null;
 }
 
-const ACTION_WHITELIST = ['add_guardian', 'list_guardians', 'start_journey', 'journey_arrived', 'journey_cancel', 'send_sos', 'find_places'];
+const ACTION_WHITELIST = ['add_guardian', 'list_guardians', 'start_journey', 'journey_arrived', 'journey_cancel', 'journey_extend', 'journey_status', 'send_sos', 'find_places', 'navigate', 'fake_call', 'set_theme', 'set_language'];
+
+const NAVIGATE_PAGES = ['home', 'map', 'nearby', 'sos', 'guest-sos', 'journey', 'fake-call', 'guardian', 'dashboard', 'reports', 'report-incident', 'missing', 'awareness', 'schemes-rights', 'ai', 'profile', 'settings', 'about'];
 
 function sanitizeAction(candidate) {
   if (!candidate || !ACTION_WHITELIST.includes(candidate.action)) return null;
@@ -132,6 +230,27 @@ function sanitizeAction(candidate) {
       const category = ['hospital', 'police', 'pharmacy', 'all'].includes(p.category) ? p.category : 'all';
       return { action: 'find_places', params: { category } };
     }
+    case 'journey_extend': {
+      const minutes = Math.min(240, Math.max(5, parseInt(p.minutes, 10) || 15));
+      return { action: 'journey_extend', params: { minutes } };
+    }
+    case 'navigate': {
+      const page = String(p.page || '');
+      if (!NAVIGATE_PAGES.includes(page)) return null;
+      return { action: 'navigate', params: { page } };
+    }
+    case 'fake_call': {
+      const delaySeconds = Math.min(3600, Math.max(5, parseInt(p.delaySeconds, 10) || 10));
+      return { action: 'fake_call', params: { delaySeconds } };
+    }
+    case 'set_theme': {
+      if (!['dark', 'light'].includes(p.theme)) return null;
+      return { action: 'set_theme', params: { theme: p.theme } };
+    }
+    case 'set_language': {
+      if (!['en', 'hi'].includes(p.language)) return null;
+      return { action: 'set_language', params: { language: p.language } };
+    }
     default:
       return { action: candidate.action, params: {} };
   }
@@ -141,7 +260,8 @@ function sanitizeAction(candidate) {
  * Decide whether a chat message is asking the assistant to perform an
  * in-app action. Rules first (they also work without Gemini); Gemini
  * only classifies, and every candidate is whitelist-sanitized. The
- * frontend always asks the user to confirm before anything executes.
+ * frontend executes proposals right away (the voice agent); an SOS
+ * proposal gets a short cancel window in the UI before it goes out.
  */
 const proposeActionFromText = async (message) => {
   const ruled = ruleBasedAction(message);

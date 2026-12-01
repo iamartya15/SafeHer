@@ -1,25 +1,39 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { X, Send, Loader2, Check, PhoneCall, Mic } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { X, Send, Loader2, PhoneCall, Mic, Volume2, VolumeX } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../context/i18nContext';
+import { useTheme } from '../context/ThemeContext';
 import * as chatService from '../services/chatService';
 import AiAvatar from './AiAvatar';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
+import { speak, stopSpeaking } from '../utils/speak';
 
 /**
- * SafeHer AI, one tap away on every page (owner request, 1 Dec 2026).
- * A floating button opens a chat panel: signed-in users can ask
- * questions AND get app tasks done (the assistant proposes an action,
- * the user confirms, then it runs through the real APIs). Guests who
- * cannot sign in still get advice and guidance here; account actions
- * ask them to sign in, and Guest SOS stays one tap away.
+ * SafeHer AI Agent, one tap away on every page (owner request,
+ * 1 Dec 2026; upgraded 2 Dec 2026 to a voice agent). A floating
+ * button opens a chat panel: signed-in users speak or type a
+ * command and the agent does it right away through the real APIs —
+ * no confirmation card. An SOS is the one exception: it starts a
+ * 6-second countdown the user can cancel by tapping Cancel or by
+ * saying/typing "cancel". Replies are spoken back when voice
+ * replies are on, and a conversation started by voice keeps
+ * listening after each reply. Guests still get advice and guidance
+ * here; account actions ask them to sign in, and Guest SOS stays
+ * one tap away.
  */
+
+const SOS_CANCEL_RE = /(cancel|ruko|rok do|band karo|mat bhejo|stop)/i;
+const VOICE_STOP_RE = /(band karo|stop|bas karo|chup)/i;
+const SOS_COUNTDOWN_SECONDS = 6;
+
 const FloatingAI = () => {
   const { user } = useAuth();
-  const { t, language } = useTranslation();
+  const { t, language, setLanguage } = useTranslation();
+  const { setTheme } = useTheme();
+  const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -27,14 +41,21 @@ const FloatingAI = () => {
   const [loading, setLoading] = useState(false);
   const [pendingSlot, setPendingSlot] = useState(null);
   const [listening, setListening] = useState(false);
-  const [photoFailed, setPhotoFailed] = useState(false);
-  // The toggle shows the signed-in user's own photo (their Google profile
-  // photo, or one they uploaded in Profile) when they have a real one.
-  // Guests and users without a photo keep the AI assistant avatar.
-  const userPhoto = user?.avatar && !user.avatar.includes('default-avatar.png') ? user.avatar : null;
+  const [voiceReplies, setVoiceReplies] = useState(() => {
+    try { return localStorage.getItem('sh-agent-voice') !== 'off'; } catch { return true; }
+  });
   const endRef = useRef(null);
   const listRef = useRef(null);
   const recogRef = useRef(null);
+  const midRef = useRef(0);
+  const sosRef = useRef(null);
+  const voiceLoopRef = useRef(false);
+  const lastVoiceRef = useRef(false);
+  const voiceRepliesRef = useRef(voiceReplies);
+  voiceRepliesRef.current = voiceReplies;
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const handleSendRef = useRef(null);
 
   // On open, start from the first message, fully visible.
   useEffect(() => {
@@ -44,15 +65,85 @@ const FloatingAI = () => {
     if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
 
-  const pushModel = (content) => setMessages((prev) => [...prev, { role: 'model', content }]);
+  const agentCtx = () => ({ navigate, setTheme, setLanguage });
 
-  const handleSend = async (rawText) => {
+  /** Append a model reply; speak it when voice replies are on or the
+   * conversation is voice-driven, then re-open the mic if the voice
+   * loop is active (only after speech has finished). */
+  const pushModel = (content) => {
+    setMessages((prev) => [...prev, { role: 'model', content }]);
+    const restartMic = () => {
+      if (voiceLoopRef.current) {
+        setTimeout(() => { if (voiceLoopRef.current) startVoice(true); }, 300);
+      }
+    };
+    if (voiceRepliesRef.current || lastVoiceRef.current) {
+      speak(content, languageRef.current).then(restartMic);
+    } else {
+      restartMic();
+    }
+  };
+
+  /** Run a proposal right away and report the result in the chat. */
+  const runProposal = async (proposal) => {
+    const mid = ++midRef.current;
+    setMessages((prev) => [...prev, { role: 'action', proposal, status: 'running', mid }]);
+    const result = await executeAction(proposal, agentCtx());
+    setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
+    pushModel(result.message);
+  };
+
+  const cancelSosCountdown = (announce) => {
+    const pending = sosRef.current;
+    if (!pending) return;
+    clearInterval(pending.interval);
+    clearTimeout(pending.timeout);
+    sosRef.current = null;
+    setMessages((prev) => prev.map((m) => (m.mid === pending.mid ? { ...m, status: 'cancelled' } : m)));
+    if (announce) pushModel(t('aiActionCancelled'));
+  };
+
+  /** SOS is the one action that does not fire instantly: a short
+   * countdown gives the user time to cancel an accidental trigger. */
+  const startSosCountdown = (proposal) => {
+    const mid = ++midRef.current;
+    setMessages((prev) => [...prev, { role: 'action', proposal, status: 'countdown', mid, secondsLeft: SOS_COUNTDOWN_SECONDS }]);
+    const startedAt = Date.now();
+    const interval = setInterval(() => {
+      const left = SOS_COUNTDOWN_SECONDS - Math.floor((Date.now() - startedAt) / 1000);
+      setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, secondsLeft: Math.max(0, left) } : m)));
+    }, 250);
+    const timeout = setTimeout(async () => {
+      clearInterval(interval);
+      sosRef.current = null;
+      setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: 'running' } : m)));
+      const result = await executeAction(proposal, agentCtx());
+      setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
+      pushModel(result.message);
+    }, SOS_COUNTDOWN_SECONDS * 1000);
+    sosRef.current = { mid, interval, timeout };
+  };
+
+  const dispatchProposal = (proposal) => {
+    if (proposal.action === 'send_sos') startSosCountdown(proposal);
+    else runProposal(proposal);
+  };
+
+  const handleSend = async (rawText, opts = {}) => {
     const text = (rawText ?? input).trim();
     if (!text || loading) return;
+    lastVoiceRef.current = !!opts.viaVoice;
     setInput('');
+    // A pending SOS countdown is cancelled by any cancel-word message.
+    if (sosRef.current && SOS_CANCEL_RE.test(text)) {
+      setMessages((prev) => [...prev, { role: 'user', content: text }]);
+      cancelSosCountdown(true);
+      return;
+    }
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
     // Slot filling: the assistant asked for a missing detail (the
-    // guardian's email). This reply belongs to that pending action.
+    // guardian's email). This reply belongs to that pending action,
+    // which then runs right away.
     if (user && pendingSlot) {
       if (isCancelText(text)) {
         setPendingSlot(null);
@@ -64,9 +155,9 @@ const FloatingAI = () => {
         const params = { ...pendingSlot.params, email };
         const rel = relationshipFrom(text);
         if (rel) params.relationship = rel;
-        const actionName = pendingSlot.action;
+        const proposal = { action: pendingSlot.action, params };
         setPendingSlot(null);
-        setMessages((prev) => [...prev, { role: 'action', proposal: { action: actionName, params }, status: 'pending' }]);
+        dispatchProposal(proposal);
       } else {
         pushModel(t('aiAskEmailAgain'));
       }
@@ -86,7 +177,7 @@ const FloatingAI = () => {
             pushModel(t('aiAskGuardianEmail'));
             return;
           }
-          setMessages((prev) => [...prev, { role: 'action', proposal, status: 'pending' }]);
+          dispatchProposal(proposal);
           return;
         }
         const res = await chatService.sendChatMessage(text);
@@ -102,13 +193,22 @@ const FloatingAI = () => {
       setLoading(false);
     }
   };
+  handleSendRef.current = handleSend;
 
   const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
-  const startVoice = () => {
-    if (!SR || listening || loading) return;
+
+  const stopVoiceLoop = () => {
+    voiceLoopRef.current = false;
+    try { recogRef.current?.stop(); } catch { /* noop */ }
+    setListening(false);
+  };
+
+  const startVoice = (fromLoop = false) => {
+    if (!SR || listening) return;
+    if (loading && !fromLoop) return;
     try {
       const rec = new SR();
-      rec.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.lang = languageRef.current === 'hi' ? 'hi-IN' : 'en-IN';
       rec.interimResults = true;
       rec.continuous = false;
       rec.onresult = (e) => {
@@ -118,29 +218,43 @@ const FloatingAI = () => {
           if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
           else interim += e.results[i][0].transcript;
         }
-        if (finalText) { setListening(false); handleSend(finalText); }
-        else if (interim) setInput(interim);
+        if (finalText) {
+          setListening(false);
+          if (VOICE_STOP_RE.test(finalText)) { stopVoiceLoop(); return; }
+          lastVoiceRef.current = true;
+          voiceLoopRef.current = true;
+          handleSendRef.current?.(finalText, { viaVoice: true });
+        } else if (interim) setInput(interim);
       };
       rec.onend = () => setListening(false);
-      rec.onerror = () => setListening(false);
+      rec.onerror = (e) => {
+        if (e?.error === 'not-allowed' || e?.error === 'audio-capture') voiceLoopRef.current = false;
+        setListening(false);
+      };
       recogRef.current = rec;
       setListening(true);
       rec.start();
     } catch (err) { setListening(false); }
   };
 
-  const handleConfirm = async (idx) => {
-    const card = messages[idx];
-    if (!card || card.status !== 'pending') return;
-    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, status: 'working' } : m)));
-    const result = await executeAction(card.proposal);
-    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
-    pushModel(result.message);
+  const onMicClick = () => {
+    if (listening || voiceLoopRef.current) { stopVoiceLoop(); return; }
+    startVoice();
   };
 
-  const handleCancel = (idx) => {
-    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, status: 'cancelled' } : m)));
-    pushModel(t('aiCancelledNote'));
+  const toggleVoiceReplies = () => {
+    setVoiceReplies((v) => {
+      const next = !v;
+      try { localStorage.setItem('sh-agent-voice', next ? 'on' : 'off'); } catch { /* noop */ }
+      if (!next) stopSpeaking();
+      return next;
+    });
+  };
+
+  const closePanel = () => {
+    stopVoiceLoop();
+    stopSpeaking();
+    setOpen(false);
   };
 
   // On the full AI page the assistant is already open full-screen;
@@ -161,11 +275,14 @@ const FloatingAI = () => {
             <AiAvatar gender={user?.gender} size={38} typing={loading} alive />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>
-                SafeHer AI {!user && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold uppercase tracking-wider">{t('aiGuestBadge')}</span>}
+                {t('aiAgentTitle')} {!user && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold uppercase tracking-wider">{t('aiGuestBadge')}</span>}
               </p>
               <p className="text-[11px] truncate" style={{ color: 'var(--text-secondary)' }}>{t('aiPanelSub')}</p>
             </div>
-            <button onClick={() => setOpen(false)} className="p-1.5 rounded-full hover:bg-white/10" style={{ color: 'var(--text-secondary)' }} aria-label="Close AI chat">
+            <button onClick={toggleVoiceReplies} className="p-1.5 rounded-full hover:bg-white/10" style={{ color: 'var(--text-secondary)' }} aria-label={t('aiVoiceReplies')} title={t('aiVoiceReplies')}>
+              {voiceReplies ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+            </button>
+            <button onClick={closePanel} className="p-1.5 rounded-full hover:bg-white/10" style={{ color: 'var(--text-secondary)' }} aria-label="Close AI chat">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -187,7 +304,7 @@ const FloatingAI = () => {
             {messages.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-4">
                 <AiAvatar gender={user?.gender} size={72} alive />
-                <p className="text-xs max-w-[240px]" style={{ color: 'var(--text-secondary)' }}>{t('aiPanelSub')}</p>
+                <p className="text-xs max-w-[240px]" style={{ color: 'var(--text-secondary)' }}>{t('aiAgentHint')}</p>
                 <div className="flex flex-wrap justify-center gap-1.5 px-2">
                   {quickChips.map((chip) => (
                     <button key={chip} onClick={() => handleSend(chip)}
@@ -205,21 +322,18 @@ const FloatingAI = () => {
                     <AiAvatar gender={user?.gender} size={26} />
                     <div className="p-3 rounded-2xl rounded-tl-none text-xs max-w-[85%]" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-muted)', color: 'var(--text-primary)' }}>
                       <p className="font-semibold leading-relaxed">{describeAction(msg.proposal, t)}</p>
-                      {msg.status === 'pending' && (
+                      {msg.status === 'countdown' && (
                         <>
-                          <p className="mt-1" style={{ color: 'var(--text-secondary)' }}>{t('aiConfirmQ')}</p>
+                          <p className="mt-1 font-semibold text-red-400">{t('aiSosCountdown').replace('{seconds}', String(msg.secondsLeft ?? SOS_COUNTDOWN_SECONDS))}</p>
                           <div className="flex gap-2 mt-2">
-                            <button onClick={() => handleConfirm(i)} className="btn-primary py-1.5 px-3 text-[11px] inline-flex items-center gap-1">
-                              <Check className="w-3.5 h-3.5" /> {t('aiYesDoIt')}
-                            </button>
-                            <button onClick={() => handleCancel(i)} className="btn-secondary py-1.5 px-3 text-[11px]">{t('aiNotNow')}</button>
+                            <button onClick={() => cancelSosCountdown(true)} className="btn-secondary py-1.5 px-3 text-[11px]">{t('aiCancelBtn')}</button>
                           </div>
                         </>
                       )}
-                      {msg.status === 'working' && <p className="mt-1.5 inline-flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}><Loader2 className="w-3 h-3 animate-spin" /> {t('aiWorking')}</p>}
+                      {msg.status === 'running' && <p className="mt-1.5 inline-flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}><Loader2 className="w-3 h-3 animate-spin" /> {t('aiWorking')}</p>}
                       {msg.status === 'done' && <p className="mt-1.5 font-bold text-emerald-400">✓ Done</p>}
                       {msg.status === 'failed' && <p className="mt-1.5 font-bold text-red-400">✕ Could not be done</p>}
-                      {msg.status === 'cancelled' && <p className="mt-1.5" style={{ color: 'var(--text-secondary)' }}>Cancelled</p>}
+                      {msg.status === 'cancelled' && <p className="mt-1.5" style={{ color: 'var(--text-secondary)' }}>{t('aiActionCancelled')}</p>}
                     </div>
                   </div>
                 );
@@ -257,7 +371,7 @@ const FloatingAI = () => {
               className="flex-1 glass-input text-xs py-2.5"
             />
             {SR && (
-              <button type="button" onClick={startVoice} disabled={loading}
+              <button type="button" onClick={onMicClick} disabled={loading}
                 className="py-2.5 px-3 shrink-0 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10 inline-flex items-center justify-center"
                 style={listening ? { background: '#dc2626', color: '#fff', borderColor: '#dc2626' } : { color: 'var(--brand)' }}
                 aria-label="Voice input">
@@ -273,7 +387,7 @@ const FloatingAI = () => {
 
       {/* Floating button */}
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => (open ? closePanel() : setOpen(true))}
         className="fixed z-[1560] bottom-5 right-5 w-14 h-14 rounded-full shadow-2xl overflow-hidden ring-2 ring-fuchsia-400/60 hover:scale-105 active:scale-95 transition-transform ai-fab-halo"
         aria-label={open ? 'Close SafeHer AI' : 'Open SafeHer AI'}
         title="SafeHer AI"
@@ -282,8 +396,6 @@ const FloatingAI = () => {
           <span className="w-full h-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg,#d946ef,#7c3aed)' }}>
             <X className="w-6 h-6" />
           </span>
-        ) : userPhoto && !photoFailed ? (
-          <img src={userPhoto} alt="" referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} className="w-full h-full object-cover" />
         ) : (
           <AiAvatar gender={user?.gender} size={56} alive bare />
         )}

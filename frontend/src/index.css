@@ -824,3 +824,15 @@ body.drawer-open { overflow: hidden; }
   100% { box-shadow: 0 10px 25px -5px rgba(217, 70, 239, 0.45), 0 0 0 0 rgba(217, 70, 239, 0); }
 }
 .ai-fab-halo { animation: ai-halo 2.8s ease-out infinite; }
+/* Mascot sway: the robot tilts side to side like it is looking
+   around, and its antenna lights breathe with a soft glow. */
+@keyframes ai-sway {
+  0%, 100% { transform: rotate(-1.8deg); }
+  50% { transform: rotate(1.8deg); }
+}
+.ai-avatar-sway { animation: ai-sway 3.2s ease-in-out infinite; transform-origin: 50% 72%; }
+@keyframes ai-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(240, 171, 252, 0.45)); }
+  50% { filter: drop-shadow(0 0 7px rgba(217, 70, 239, 0.8)); }
+}
+.ai-avatar-glow { animation: ai-glow 2.4s ease-in-out infinite; }

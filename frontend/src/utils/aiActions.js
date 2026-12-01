@@ -4,12 +4,44 @@ import * as sosService from '../services/sosService';
 import * as mapService from '../services/mapService';
 
 /**
- * In-app actions the AI assistant can perform for a signed-in user
- * (owner request, 1 Dec 2026: "Gemini se keh ke karwa sakta hai").
- * The backend only PROPOSES an action; this module runs it after the
- * user taps Confirm in the chat, through the same services the pages
- * use, with the user's own login. Nothing here runs on its own.
+ * In-app actions the AI agent can perform for a signed-in user
+ * (owner request, 1 Dec 2026: "Gemini se keh ke karwa sakta hai";
+ * upgraded 2 Dec 2026 to a voice agent that acts right away).
+ * The backend only PROPOSES an action; this module runs it through
+ * the same services the pages use, with the user's own login. The
+ * chat executes proposals immediately — an SOS gets a short cancel
+ * window in the UI before executeAction is called for it.
  */
+
+const NAV_ROUTES = {
+  home: '/',
+  map: '/map',
+  nearby: '/nearby',
+  sos: '/sos',
+  'guest-sos': '/guest-sos',
+  journey: '/journey',
+  'fake-call': '/fake-call',
+  guardian: '/guardian',
+  dashboard: '/dashboard',
+  reports: '/reports',
+  'report-incident': '/report-incident',
+  missing: '/missing-women',
+  awareness: '/awareness',
+  'schemes-rights': '/schemes-rights',
+  ai: '/ai',
+  profile: '/profile',
+  settings: '/settings',
+  about: '/about'
+};
+
+/** The active-journey endpoints have returned both { data } and
+ * { journey } shapes; read all of them defensively. */
+function activeJourneyOf(active) {
+  const j = active?.data || active?.journey || active;
+  if (!j || typeof j !== 'object') return null;
+  const id = j._id || j.id;
+  return id ? { ...j, id } : null;
+}
 
 export function getPosition() {
   return new Promise((resolve, reject) => {
@@ -48,13 +80,27 @@ export function describeAction(proposal, t) {
       return t('aiActSOS');
     case 'find_places':
       return t('aiActPlaces').replace('{category}', t(`aiCat_${p.category || 'all'}`));
+    case 'navigate':
+      return t('aiActNavigate').replace('{page}', String(p.page || '').replace(/-/g, ' '));
+    case 'journey_extend':
+      return t('aiActExtend').replace('{minutes}', String(p.minutes || 15));
+    case 'journey_status':
+      return t('aiActStatus');
+    case 'fake_call':
+      return t('aiActFakeCall').replace('{seconds}', String(p.delaySeconds || 10));
+    case 'set_theme':
+      return t('aiActTheme').replace('{theme}', p.theme || 'dark');
+    case 'set_language':
+      return t('aiActLanguage').replace('{language}', p.language === 'hi' ? 'Hindi' : 'English');
     default:
       return proposal.action;
   }
 }
 
-/** Execute a confirmed action. Returns { ok, message }. */
-export async function executeAction(proposal) {
+/** Execute an action right away. ctx carries the app-level powers
+ * only a component can provide: { navigate, setTheme, setLanguage }.
+ * Returns { ok, message }. */
+export async function executeAction(proposal, ctx = {}) {
   const p = proposal.params || {};
   try {
     switch (proposal.action) {
@@ -84,18 +130,57 @@ export async function executeAction(proposal) {
         return { ok: true, message: `Journey started. Check-in in ${p.minutes || 30} minutes.${link ? `\nShare this live link with family: ${link}` : ''}` };
       }
       case 'journey_arrived': {
-        const active = await journeyService.getMyActiveJourney();
-        const journey = active.data;
+        const journey = activeJourneyOf(await journeyService.getMyActiveJourney());
         if (!journey) return { ok: false, message: 'You have no active journey right now.' };
-        await journeyService.confirmArrived(journey._id);
+        await journeyService.confirmArrived(journey.id);
         return { ok: true, message: 'Done. Your guardians have been told that you arrived safely.' };
       }
       case 'journey_cancel': {
-        const active = await journeyService.getMyActiveJourney();
-        const journey = active.data;
+        const journey = activeJourneyOf(await journeyService.getMyActiveJourney());
         if (!journey) return { ok: false, message: 'You have no active journey right now.' };
-        await journeyService.cancelJourney(journey._id);
+        await journeyService.cancelJourney(journey.id);
         return { ok: true, message: 'Journey cancelled. No alert was sent.' };
+      }
+      case 'journey_extend': {
+        const journey = activeJourneyOf(await journeyService.getMyActiveJourney());
+        if (!journey) return { ok: false, message: 'You have no active journey right now.' };
+        await journeyService.extendJourney(journey.id, p.minutes || 15);
+        return { ok: true, message: `Journey extended by ${p.minutes || 15} minutes. Your guardians were not alerted.` };
+      }
+      case 'journey_status': {
+        const journey = activeJourneyOf(await journeyService.getMyActiveJourney());
+        if (!journey) return { ok: false, message: 'You have no active journey right now.' };
+        const leftMs = new Date(journey.expectedArrivalAt).getTime() - Date.now();
+        const leftMin = Math.max(0, Math.round(leftMs / 60000));
+        const byTime = new Date(journey.expectedArrivalAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+        const dest = journey.destinationLabel || journey.destinationText || 'your destination';
+        return { ok: true, message: `Your journey to ${dest} is active. About ${leftMin} minutes left — please check in by ${byTime}, or your guardians will be alerted.` };
+      }
+      case 'navigate': {
+        const route = NAV_ROUTES[p.page];
+        if (!route) return { ok: false, message: 'That page is not available.' };
+        if (!ctx.navigate) return { ok: false, message: 'That is not available here.' };
+        ctx.navigate(route);
+        return { ok: true, message: `Opening ${String(p.page).replace(/-/g, ' ')}…` };
+      }
+      case 'fake_call': {
+        if (!ctx.navigate) return { ok: false, message: 'That is not available here.' };
+        const delaySeconds = p.delaySeconds || 10;
+        try {
+          localStorage.setItem('sh-fakecall-intent', JSON.stringify({ delaySeconds, at: Date.now() }));
+        } catch { /* storage unavailable — the page still opens */ }
+        ctx.navigate('/fake-call');
+        return { ok: true, message: `Fake call set. Keep the Fake Call page open — it will ring in about ${delaySeconds} seconds.` };
+      }
+      case 'set_theme': {
+        if (!ctx.setTheme) return { ok: false, message: 'That is not available here.' };
+        ctx.setTheme(p.theme);
+        return { ok: true, message: `Switched to ${p.theme} mode.` };
+      }
+      case 'set_language': {
+        if (!ctx.setLanguage) return { ok: false, message: 'That is not available here.' };
+        ctx.setLanguage(p.language);
+        return { ok: true, message: p.language === 'hi' ? 'Language switched to Hindi.' : 'Language switched to English.' };
       }
       case 'send_sos': {
         const pos = await getPosition();

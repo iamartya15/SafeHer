@@ -663,20 +663,43 @@ export default function FakeCallPage() {
     try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* noop */ }
   };
 
-  const schedule = () => {
+  const schedule = (seconds, opts = {}) => {
+    const secs = typeof seconds === 'number' ? seconds : delay;
     lsSet(LS.name, callerName);
-    enterFullscreen(); // must happen inside the tap gesture
+    // Fullscreen only inside a real tap gesture; the AI-agent auto
+    // path passes fullscreen:false and skips it (browsers would
+    // reject the call without a gesture anyway).
+    if (opts.fullscreen !== false) enterFullscreen();
     clearTimers();
     setPhase('waiting');
-    setWaitLeft(delay);
+    setWaitLeft(secs);
     const countdown = setInterval(() => setWaitLeft((v) => Math.max(0, v - 1)), 1000);
     const ringAt = setTimeout(() => {
       clearInterval(countdown);
       setPhase('ringing');
       ring.start(ringtone, ringAudio);
-    }, delay * 1000);
+    }, secs * 1000);
     timersRef.current = [countdown, ringAt];
   };
+
+  // AI agent intent: the assistant can set a fake call by voice
+  // ("fake call 20 second mein lagao"). It stores the intent and
+  // navigates here; if the intent is fresh, start the wait right
+  // away so the call rings after the delay with no tap needed.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('sh-fakecall-intent');
+      if (!raw) return;
+      localStorage.removeItem('sh-fakecall-intent');
+      const intent = JSON.parse(raw);
+      const secs = Math.min(3600, Math.max(5, parseInt(intent.delaySeconds, 10) || 0));
+      if (secs && Date.now() - (intent.at || 0) < 3 * 60 * 1000) {
+        setDelay(secs);
+        schedule(secs, { fullscreen: false });
+      }
+    } catch { /* a bad intent is ignored */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const cancelWait = () => { clearTimers(); exitFullscreen(); setPhase('setup'); };
 

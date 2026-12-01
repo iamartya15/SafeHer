@@ -1,23 +1,43 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as chatService from '../services/chatService';
-import { Send, Trash2, Sparkles, Loader2, MapPin, Mic } from 'lucide-react';
+import { Send, Trash2, Sparkles, Loader2, MapPin, Mic, Volume2, VolumeX } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import ReactMarkdown from 'react-markdown';
 import AiAvatar from '../components/AiAvatar';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../context/i18nContext';
-import { Check } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
+import { speak, stopSpeaking } from '../utils/speak';
+
+const SOS_CANCEL_RE = /(cancel|ruko|rok do|band karo|mat bhejo|stop)/i;
+const VOICE_STOP_RE = /(band karo|stop|bas karo|chup)/i;
+const SOS_COUNTDOWN_SECONDS = 6;
 
 export const AIAssistant = () => {
   const { user } = useAuth();
-  const { t, language } = useTranslation();
+  const { t, language, setLanguage } = useTranslation();
+  const { setTheme } = useTheme();
+  const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [pendingSlot, setPendingSlot] = useState(null);
   const [listening, setListening] = useState(false);
+  const [voiceReplies, setVoiceReplies] = useState(() => {
+    try { return localStorage.getItem('sh-agent-voice') !== 'off'; } catch { return true; }
+  });
   const recogRef = useRef(null);
+  const midRef = useRef(0);
+  const sosRef = useRef(null);
+  const voiceLoopRef = useRef(false);
+  const lastVoiceRef = useRef(false);
+  const voiceRepliesRef = useRef(voiceReplies);
+  voiceRepliesRef.current = voiceReplies;
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const handleSendRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [fetchingHistory, setFetchingHistory] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -58,10 +78,92 @@ export const AIAssistant = () => {
     };
   }, []);
 
+  // Leaving the page stops the voice loop, any speech and any
+  // pending SOS countdown timer (the countdown card goes with it).
+  useEffect(() => {
+    return () => {
+      voiceLoopRef.current = false;
+      try { recogRef.current?.stop(); } catch { /* noop */ }
+      stopSpeaking();
+      if (sosRef.current) {
+        clearInterval(sosRef.current.interval);
+        clearTimeout(sosRef.current.timeout);
+        sosRef.current = null;
+      }
+    };
+  }, []);
+
   // Auto-scroll
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  const agentCtx = () => ({ navigate, setTheme, setLanguage });
+
+  /** Speak a model reply when voice replies are on or the
+   * conversation is voice-driven; re-open the mic afterwards if
+   * the voice loop is active (only once speech has finished). */
+  const speakReply = (content) => {
+    const restartMic = () => {
+      if (voiceLoopRef.current) {
+        setTimeout(() => { if (voiceLoopRef.current) startVoice(true); }, 300);
+      }
+    };
+    if (voiceRepliesRef.current || lastVoiceRef.current) {
+      speak(content, languageRef.current).then(restartMic);
+    } else {
+      restartMic();
+    }
+  };
+
+  const appendModel = (content) => {
+    setMessages((prev) => [...prev, { role: 'model', content, timestamp: new Date() }]);
+    speakReply(content);
+  };
+
+  /** Run a proposal right away and report the result in the chat. */
+  const runProposal = async (proposal) => {
+    const mid = ++midRef.current;
+    setMessages((prev) => [...prev, { role: 'action', proposal, status: 'running', mid, timestamp: new Date() }]);
+    const result = await executeAction(proposal, agentCtx());
+    setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
+    appendModel(result.message);
+  };
+
+  const cancelSosCountdown = (announce) => {
+    const pending = sosRef.current;
+    if (!pending) return;
+    clearInterval(pending.interval);
+    clearTimeout(pending.timeout);
+    sosRef.current = null;
+    setMessages((prev) => prev.map((m) => (m.mid === pending.mid ? { ...m, status: 'cancelled' } : m)));
+    if (announce) appendModel(t('aiActionCancelled'));
+  };
+
+  /** SOS fires only after a short cancel window (see FloatingAI). */
+  const startSosCountdown = (proposal) => {
+    const mid = ++midRef.current;
+    setMessages((prev) => [...prev, { role: 'action', proposal, status: 'countdown', mid, secondsLeft: SOS_COUNTDOWN_SECONDS, timestamp: new Date() }]);
+    const startedAt = Date.now();
+    const interval = setInterval(() => {
+      const left = SOS_COUNTDOWN_SECONDS - Math.floor((Date.now() - startedAt) / 1000);
+      setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, secondsLeft: Math.max(0, left) } : m)));
+    }, 250);
+    const timeout = setTimeout(async () => {
+      clearInterval(interval);
+      sosRef.current = null;
+      setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: 'running' } : m)));
+      const result = await executeAction(proposal, agentCtx());
+      setMessages((prev) => prev.map((m) => (m.mid === mid ? { ...m, status: result.ok ? 'done' : 'failed' } : m)));
+      appendModel(result.message);
+    }, SOS_COUNTDOWN_SECONDS * 1000);
+    sosRef.current = { mid, interval, timeout };
+  };
+
+  const dispatchProposal = (proposal) => {
+    if (proposal.action === 'send_sos') startSosCountdown(proposal);
+    else runProposal(proposal);
+  };
 
   // Fetch Location Context logic
   const fetchLocationData = async () => {
@@ -78,7 +180,7 @@ export const AIAssistant = () => {
         const data = await res.json();
         const city = data.address?.city || data.address?.town || data.address?.village || 'Local Region';
         const state = data.address?.state || '';
-        
+
         setLocationDetails({ latitude, longitude, accuracy, city, state, display: data.display_name });
         const contextStr = `[SYSTEM: USER LOCATION CONTEXT: Coordinates: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}. Accuracy: ${accuracy}m. Address: ${data.display_name || city}]`;
         setLocationContext(contextStr);
@@ -140,18 +242,28 @@ export const AIAssistant = () => {
     }
   };
 
-  const handleSendMessage = async (textToSend) => {
-    const text = textToSend || inputMessage.trim();
+  const handleSendMessage = async (textToSend, opts = {}) => {
+    const text = (typeof textToSend === 'string' ? textToSend : inputMessage).trim();
     if (!text) return;
+    lastVoiceRef.current = !!opts.viaVoice;
+
+    // A pending SOS countdown is cancelled by any cancel-word message.
+    if (sosRef.current && SOS_CANCEL_RE.test(text)) {
+      setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
+      setInputMessage('');
+      cancelSosCountdown(true);
+      return;
+    }
 
     // Slot filling: a previous answer asked for a missing detail
-    // (the guardian's email); this message belongs to that action.
+    // (the guardian's email); this message belongs to that action,
+    // which then runs right away.
     if (pendingSlot) {
       setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
       setInputMessage('');
       if (isCancelText(text)) {
         setPendingSlot(null);
-        setMessages((prev) => [...prev, { role: 'model', content: t('aiCancelledNote'), timestamp: new Date() }]);
+        appendModel(t('aiCancelledNote'));
         return;
       }
       const email = extractEmail(text);
@@ -159,17 +271,17 @@ export const AIAssistant = () => {
         const params = { ...pendingSlot.params, email };
         const rel = relationshipFrom(text);
         if (rel) params.relationship = rel;
-        const actionName = pendingSlot.action;
+        const proposal = { action: pendingSlot.action, params };
         setPendingSlot(null);
-        setMessages((prev) => [...prev, { role: 'action', proposal: { action: actionName, params }, status: 'pending', sourceText: text }]);
+        dispatchProposal(proposal);
       } else {
-        setMessages((prev) => [...prev, { role: 'model', content: t('aiAskEmailAgain'), timestamp: new Date() }]);
+        appendModel(t('aiAskEmailAgain'));
       }
       return;
     }
 
-    // Action first: if the message asks the assistant to DO something
-    // in the app, show a confirm card instead of a plain answer.
+    // Action first: if the message asks the agent to DO something in
+    // the app, it runs right away — no confirmation card.
     try {
       const act = await chatService.proposeAction(text);
       if (act?.success && act.proposal) {
@@ -183,12 +295,9 @@ export const AIAssistant = () => {
           setInputMessage('');
           return;
         }
-        setMessages((prev) => [
-          ...prev,
-          { role: 'user', content: text, timestamp: new Date() },
-          { role: 'action', proposal: act.proposal, status: 'pending', sourceText: text }
-        ]);
+        setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
         setInputMessage('');
+        dispatchProposal(act.proposal);
         return;
       }
     } catch (e) { /* fall through to a normal answer */ }
@@ -203,6 +312,8 @@ export const AIAssistant = () => {
       const res = await chatService.sendChatMessage(text, locationContext);
       if (res.success) {
         setMessages(res.history);
+        const last = [...(res.history || [])].reverse().find((m) => m.role === 'model');
+        if (last) speakReply(last.content);
       }
     } catch (err) {
       console.error(err);
@@ -212,13 +323,22 @@ export const AIAssistant = () => {
       setLoading(false);
     }
   };
+  handleSendRef.current = handleSendMessage;
 
   const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
-  const startVoice = () => {
-    if (!SR || listening || loading) return;
+
+  const stopVoiceLoop = () => {
+    voiceLoopRef.current = false;
+    try { recogRef.current?.stop(); } catch { /* noop */ }
+    setListening(false);
+  };
+
+  const startVoice = (fromLoop = false) => {
+    if (!SR || listening) return;
+    if ((loading || fetchingHistory) && !fromLoop) return;
     try {
       const rec = new SR();
-      rec.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.lang = languageRef.current === 'hi' ? 'hi-IN' : 'en-IN';
       rec.interimResults = true;
       rec.continuous = false;
       rec.onresult = (e) => {
@@ -228,47 +348,37 @@ export const AIAssistant = () => {
           if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
           else interim += e.results[i][0].transcript;
         }
-        if (finalText) { setListening(false); handleSendMessage(finalText); }
-        else if (interim) setInputMessage(interim);
+        if (finalText) {
+          setListening(false);
+          if (VOICE_STOP_RE.test(finalText)) { stopVoiceLoop(); return; }
+          lastVoiceRef.current = true;
+          voiceLoopRef.current = true;
+          handleSendRef.current?.(finalText, { viaVoice: true });
+        } else if (interim) setInputMessage(interim);
       };
       rec.onend = () => setListening(false);
-      rec.onerror = () => setListening(false);
+      rec.onerror = (e) => {
+        if (e?.error === 'not-allowed' || e?.error === 'audio-capture') voiceLoopRef.current = false;
+        setListening(false);
+      };
       recogRef.current = rec;
       setListening(true);
       rec.start();
     } catch (err) { setListening(false); }
   };
 
-  const handleActionConfirm = async (idx) => {
-    const card = messages[idx];
-    if (!card || card.status !== 'pending') return;
-    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, status: 'working' } : m)));
-    const result = await executeAction(card.proposal);
-    setMessages((prev) => [
-      ...prev.map((m, i) => (i === idx ? { ...m, status: result.ok ? 'done' : 'failed' } : m)),
-      { role: 'model', content: result.message, timestamp: new Date() }
-    ]);
+  const onMicClick = () => {
+    if (listening || voiceLoopRef.current) { stopVoiceLoop(); return; }
+    startVoice();
   };
 
-  const handleActionCancel = (idx) => {
-    const card = messages[idx];
-    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, status: 'cancelled' } : m)));
-    if (card?.sourceText) {
-      // Still answer the original message as a normal question.
-      setTimeout(() => handleSendMessageNormal(card.sourceText), 50);
-    }
-  };
-
-  const handleSendMessageNormal = async (text) => {
-    setLoading(true);
-    try {
-      const res = await chatService.sendChatMessage(text, locationContext);
-      if (res.success) setMessages(res.history);
-    } catch (err) {
-      toast.error('Failed to communicate with AI model.');
-    } finally {
-      setLoading(false);
-    }
+  const toggleVoiceReplies = () => {
+    setVoiceReplies((v) => {
+      const next = !v;
+      try { localStorage.setItem('sh-agent-voice', next ? 'on' : 'off'); } catch { /* noop */ }
+      if (!next) stopSpeaking();
+      return next;
+    });
   };
 
   const handleClearHistory = async () => {
@@ -294,14 +404,14 @@ export const AIAssistant = () => {
 
   return (
     <div className="flex flex-col h-[calc(100vh-100px)] space-y-4">
-      
+
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center shrink-0 gap-4">
         <div className="flex items-center gap-3">
           <AiAvatar gender={user?.gender} size={48} typing={loading} />
           <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">
-            AI Emergency Advisor
+            {t('aiAgentTitle')}
           </h1>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             <p className="text-slate-400 text-xs">Ask for safety advice.</p>
@@ -314,6 +424,17 @@ export const AIAssistant = () => {
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto">
+          {/* Voice replies toggle */}
+          <button
+            onClick={toggleVoiceReplies}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all whitespace-nowrap bg-slate-800/50 border-slate-700/50 text-slate-400 hover:text-slate-300"
+            aria-label={t('aiVoiceReplies')}
+            title={t('aiVoiceReplies')}
+          >
+            {voiceReplies ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span className="hidden md:inline">{t('aiVoiceReplies')}</span>
+          </button>
+
           {/* Location Toggle */}
           <button
             onClick={handleToggleLocation}
@@ -350,7 +471,7 @@ export const AIAssistant = () => {
 
       {/* Main Chat Area */}
       <div className="flex-1 glass-card rounded-2xl border border-white/5 overflow-hidden flex flex-col relative bg-slate-900/30">
-        
+
         {/* Honest scope disclaimer: always visible, not dismissible. */}
         <div className="alert-info border-x-0 border-t-0 rounded-none px-4 py-2 text-[11px]" role="note">
           <span>SafeHer AI gives safety information and can do app tasks for you, like adding a guardian, starting a journey or sending an SOS, only after you confirm in the chat. It is not an emergency service. In an emergency, call <a href="tel:112" className="font-bold underline">112</a>.</span>
@@ -389,18 +510,18 @@ export const AIAssistant = () => {
               <div>
                 <h3 className="text-sm font-bold text-white">AI Safety Helper</h3>
                 <p className="text-xs text-slate-400 leading-relaxed mt-1">
-                  Ask a question, or turn on location for nearby help.
+                  {t('aiAgentHint')}
                 </p>
               </div>
-              
+
               <div className="flex flex-col gap-2 w-full pt-2">
-                {templates.map((t, idx) => (
+                {templates.map((tpl, idx) => (
                   <button
                     key={idx}
-                    onClick={() => handleSendMessage(t.text)}
+                    onClick={() => handleSendMessage(tpl.text)}
                     className="w-full text-left p-3 rounded-xl border border-white/5 bg-slate-950/40 hover:bg-slate-950/70 hover:border-purple-500/20 text-xs text-slate-300 transition-all font-medium leading-tight"
                   >
-                    👉 {t.label}
+                    👉 {tpl.label}
                   </button>
                 ))}
               </div>
@@ -414,21 +535,18 @@ export const AIAssistant = () => {
                       <AiAvatar gender={user?.gender} size={32} />
                       <div className="p-4 rounded-2xl rounded-tl-none bg-slate-900/80 border border-fuchsia-500/25 text-xs leading-relaxed text-slate-200">
                         <p className="font-semibold">{describeAction(msg.proposal, t)}</p>
-                        {msg.status === 'pending' && (
+                        {msg.status === 'countdown' && (
                           <>
-                            <p className="text-slate-400 mt-1">{t('aiConfirmQ')}</p>
+                            <p className="text-red-400 font-semibold mt-1">{t('aiSosCountdown').replace('{seconds}', String(msg.secondsLeft ?? SOS_COUNTDOWN_SECONDS))}</p>
                             <div className="flex gap-2 mt-2.5">
-                              <button onClick={() => handleActionConfirm(i)} className="btn-primary py-1.5 px-3 text-[11px] inline-flex items-center gap-1">
-                                <Check className="w-3.5 h-3.5" /> {t('aiYesDoIt')}
-                              </button>
-                              <button onClick={() => handleActionCancel(i)} className="btn-secondary py-1.5 px-3 text-[11px]">{t('aiNotNow')}</button>
+                              <button onClick={() => cancelSosCountdown(true)} className="btn-secondary py-1.5 px-3 text-[11px]">{t('aiCancelBtn')}</button>
                             </div>
                           </>
                         )}
-                        {msg.status === 'working' && <p className="text-slate-400 mt-1.5 inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {t('aiWorking')}</p>}
+                        {msg.status === 'running' && <p className="text-slate-400 mt-1.5 inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {t('aiWorking')}</p>}
                         {msg.status === 'done' && <p className="mt-1.5 font-bold text-emerald-400">✓ Done</p>}
                         {msg.status === 'failed' && <p className="mt-1.5 font-bold text-red-400">✕ Could not be done</p>}
-                        {msg.status === 'cancelled' && <p className="text-slate-500 mt-1.5">Cancelled</p>}
+                        {msg.status === 'cancelled' && <p className="text-slate-500 mt-1.5">{t('aiActionCancelled')}</p>}
                       </div>
                     </div>
                   );
@@ -444,8 +562,8 @@ export const AIAssistant = () => {
                       </div>
                     )}
                     <div className={`p-4 rounded-2xl text-xs leading-relaxed ${
-                      isModel 
-                        ? 'bg-slate-900/80 border border-white/5 text-slate-200 rounded-tl-none font-light markdown-body prose prose-invert max-w-none' 
+                      isModel
+                        ? 'bg-slate-900/80 border border-white/5 text-slate-200 rounded-tl-none font-light markdown-body prose prose-invert max-w-none'
                         : 'bg-gradient-to-br from-purple-600 to-fuchsia-600 text-white rounded-tr-none font-medium'
                     }`}>
                       {isModel ? (
@@ -486,8 +604,6 @@ export const AIAssistant = () => {
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              onFocus={() => setInputFocused(true)}
-              onBlur={() => setInputFocused(false)}
               placeholder={listening ? t('aiListening') : "What's happening?"}
               disabled={loading || fetchingHistory}
               className="flex-1 glass-input text-xs py-3 pr-10 focus:ring-purple-500 focus:border-purple-500"
@@ -495,7 +611,7 @@ export const AIAssistant = () => {
             {SR && (
               <button
                 type="button"
-                onClick={startVoice}
+                onClick={onMicClick}
                 disabled={loading || fetchingHistory}
                 className="py-3 px-4 flex items-center justify-center shrink-0 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10"
                 style={listening ? { background: '#dc2626', color: '#fff', borderColor: '#dc2626' } : { color: 'var(--brand)' }}
