@@ -13,6 +13,7 @@ import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 import { speak, stopSpeaking } from '../utils/speak';
 import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
+import { runLocalCommand } from '../utils/localCommands';
 
 const SOS_CANCEL_RE = /(cancel|ruko|rok do|band karo|mat bhejo|stop)/i;
 const VOICE_STOP_RE = /(stop|band karo|ruko|chup|bas karo|बस करो)/i;
@@ -271,6 +272,16 @@ export const AIAssistant = () => {
       setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
       setInputMessage('');
       cancelSosCountdown(true);
+      return;
+    }
+
+    // Instant on-device commands (theme, language, scroll, back,
+    // click by name) run before anything else — no server, no model.
+    const local = runLocalCommand(text, { navigate, setTheme, setLanguage, t });
+    if (local.handled) {
+      setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
+      setInputMessage('');
+      if (local.reply) appendModel(local.reply);
       return;
     }
 
