@@ -32,7 +32,7 @@
   --text-secondary: #B9B3DC;
   --text-muted:     #8F88B5;
   --text-placeholder: #6E6798;
-  --scrollbar-thumb: #A855F7;
+  --scrollbar-thumb: rgba(168, 85, 247, 0.35);
   --scrollbar-track: #17112B;
   --input-bg:       rgba(23, 17, 43, 0.85);
   --input-border:   rgba(139, 92, 246, 0.35);
@@ -77,7 +77,7 @@
   --text-secondary: #5C4633;
   --text-muted:     #7A6350;
   --text-placeholder: #A68B74;
-  --scrollbar-thumb: #D97706;
+  --scrollbar-thumb: rgba(160, 120, 50, 0.4);
   --scrollbar-track: #F1E6D2;
   --input-bg:       #FFFDF8;
   --input-border:   rgba(166, 28, 92, 0.35);
@@ -118,9 +118,9 @@
   }
 
   ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+  ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #a855f7; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb); }
 }
 
 @layer components {

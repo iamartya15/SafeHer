@@ -13,7 +13,7 @@ export const DashboardLayout = () => {
           <Sidebar />
           
           {/* Dashboard Content Container */}
-          <main className="flex-1 p-4 md:p-8 overflow-y-auto overflow-x-hidden bg-slate-950/40 backdrop-blur-md min-h-[calc(100vh-64px)] fade-in">
+          <main className="flex-1 p-4 md:p-8 overflow-y-auto overflow-x-hidden min-h-[calc(100vh-64px)] fade-in">
             <Outlet />
           </main>
         </div>

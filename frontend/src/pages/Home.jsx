@@ -291,7 +291,9 @@ export const Home = () => {
                     <span>{article.publishedAt ? new Date(article.publishedAt).toLocaleDateString() : 'Verified'}</span>
                   </span>
                   <h3 className="text-lg font-bold text-white mb-3 line-clamp-2 group-hover:text-fuchsia-400 transition-colors leading-tight">{article.title}</h3>
-                  <p className="text-sm text-slate-400 line-clamp-3 mb-6 flex-1 leading-relaxed">{article.description}</p>
+                  {article.description && !article.description.includes('<') && (
+                    <p className="text-sm text-slate-400 line-clamp-3 mb-6 flex-1 leading-relaxed">{article.description}</p>
+                  )}
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fuchsia-400 group-hover:text-fuchsia-300 transition-colors uppercase tracking-widest">
                     Read Article <ExternalLink className="w-3.5 h-3.5" />
                   </span>

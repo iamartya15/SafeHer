@@ -339,6 +339,17 @@ export const Navbar = () => {
               </div>
             )}
           </div>
+          {isAuthenticated && (
+            <div className="px-3 py-3" style={{ borderTop: '1px solid var(--border-color)' }}>
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold text-red-400 hover:text-red-300 transition-colors"
+                style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)' }}
+              >
+                <LogOut className="w-4 h-4" /> Logout
+              </button>
+            </div>
+          )}
         </div>
       </>,
       document.body

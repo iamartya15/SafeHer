@@ -51,7 +51,14 @@ const decodeEntities = (s = '') =>
     .replace(/&amp;/g, '&')
     .trim();
 
-const stripTags = (s = '') => decodeEntities(s.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+// Decode entities FIRST, then strip tags: Google News descriptions arrive
+// entity-encoded (&lt;a href=...&gt;), so stripping before decoding leaves
+// the decoded markup behind as visible text on the card (the 1 Dec bug).
+const stripTags = (s = '') =>
+  decodeEntities(decodeEntities(s).replace(/<[^>]*>/g, ' '))
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const pick = (block, tag) => {
   const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`));
@@ -72,12 +79,22 @@ function parseRss(xml, fallbackSource) {
       title = title.slice(0, -(sourceName.length + 3)).trim();
     }
     if (!title || !link) continue;
+    // Google News RSS descriptions are just "<title> <source>" repeated —
+    // useless on the card. Keep a description only when it adds real text.
+    let description = stripTags(pick(block, 'description'));
+    if (
+      !description ||
+      description.toLowerCase().startsWith(title.toLowerCase().slice(0, 30)) ||
+      description.toLowerCase() === (sourceName || '').toLowerCase()
+    ) {
+      description = '';
+    }
     items.push({
       title,
       source: sourceName,
       publishedAt: pubDate ? new Date(pubDate).toISOString() : null,
       url: link,
-      description: stripTags(pick(block, 'description')).slice(0, 220)
+      description: description.slice(0, 220)
     });
   }
   return items;
@@ -110,7 +127,7 @@ async function fetchGNews(category) {
     source: (a.source && a.source.name) || 'GNews',
     publishedAt: a.publishedAt || null,
     url: a.url,
-    description: (a.description || '').slice(0, 220),
+    description: stripTags(a.description || '').slice(0, 220),
     urlToImage: a.image || null
   })).filter((a) => a.title && a.url);
 }
