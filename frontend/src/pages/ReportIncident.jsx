@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { useGeolocation } from '../hooks/useGeolocation';
+import { useTranslation } from '../context/i18nContext';
 import * as incidentService from '../services/incidentService';
 import InteractiveMap from '../components/InteractiveMap';
 import {
@@ -13,6 +14,7 @@ import {
 import { toast } from 'react-hot-toast';
 
 export const ReportIncident = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { latitude: currentLat, longitude: currentLng, loading: geoLoading } = useGeolocation();
 
@@ -177,9 +179,9 @@ export const ReportIncident = () => {
             {/* Anonymous toggle */}
             <div className="flex items-start justify-between gap-3 rounded-xl px-3.5 py-3" style={{ background: 'rgba(217,70,239,0.07)', border: '1px solid rgba(217,70,239,0.25)' }}>
               <div>
-                <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Naam chhupakar report karo</p>
+                <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>{t('rpAnonTitle')}</p>
                 <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  Tumhara naam aur photo kisi ko nahi dikhega. Report map par bina pehchan ke aayegi.
+                  {t('rpAnonSub')}
                 </p>
               </div>
               <button

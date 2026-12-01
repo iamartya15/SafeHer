@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Share, PlusSquare, Download } from 'lucide-react';
+import { useTranslation } from '../context/i18nContext';
 
 /**
  * "Add to Home Screen" prompt.
@@ -13,6 +14,7 @@ import { X, Share, PlusSquare, Download } from 'lucide-react';
 const DISMISS_KEY = 'safeher-install-dismissed';
 
 export default function InstallPrompt() {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [isIos, setIsIos] = useState(false);
   const deferredRef = useRef(null);
@@ -77,11 +79,11 @@ export default function InstallPrompt() {
       <div className="flex gap-3">
         <img src="/icon-192.png" alt="" className="w-11 h-11 rounded-xl shrink-0" />
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>SafeHer ko home screen par lagao</p>
+          <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>{t('ipTitle')}</p>
           <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {isIos
-              ? 'Safari ke Share button se "Add to Home Screen" chuno — phir SOS ek tap me khulega, bina browser khole.'
-              : 'App ki tarah chalega, bina Play Store ke. SOS ek tap me khulega.'}
+              ? t('ipIos')
+              : t('ipAndroid')}
           </p>
           {!isIos && (
             <button
@@ -89,7 +91,7 @@ export default function InstallPrompt() {
               className="mt-2.5 px-4 py-2 rounded-lg text-xs font-bold text-white flex items-center gap-1.5"
               style={{ background: 'linear-gradient(135deg, #d946ef, #7c3aed)' }}
             >
-              <Download className="w-3.5 h-3.5" /> Abhi lagao
+              <Download className="w-3.5 h-3.5" /> {t('ipInstall')}
             </button>
           )}
           {isIos && (
@@ -100,7 +102,7 @@ export default function InstallPrompt() {
             </p>
           )}
         </div>
-        <button onClick={dismiss} className="self-start p-1.5 rounded-full shrink-0" style={{ color: 'var(--text-muted)' }} aria-label="Band karo">
+        <button onClick={dismiss} className="self-start p-1.5 rounded-full shrink-0" style={{ color: 'var(--text-muted)' }} aria-label={t('ipClose')}>
           <X className="w-4 h-4" />
         </button>
       </div>

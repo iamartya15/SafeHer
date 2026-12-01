@@ -4,23 +4,25 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Shield, MapPin, Clock, Flag, ShieldAlert, XCircle, Navigation } from 'lucide-react';
 import * as journeyService from '../services/journeyService';
+import { useTranslation } from '../context/i18nContext';
 
 const STATUS_VIEW = {
-  active: { label: 'Yatra chal rahi hai', color: '#4ade80', bg: 'rgba(34,197,94,0.12)', border: 'rgba(34,197,94,0.4)', Icon: Navigation },
-  alerted: { label: 'Samay khatm — check-in nahi hua, alert bhej diya gaya hai', color: '#f87171', bg: 'rgba(239,68,68,0.12)', border: 'rgba(239,68,68,0.45)', Icon: ShieldAlert },
-  arrived: { label: 'Surakshit pahuch gayi', color: '#4ade80', bg: 'rgba(34,197,94,0.12)', border: 'rgba(34,197,94,0.4)', Icon: Flag },
-  cancelled: { label: 'Journey band kar di gayi', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', border: 'rgba(148,163,184,0.4)', Icon: XCircle }
+  active: { labelKey: 'tkActive', color: '#4ade80', bg: 'rgba(34,197,94,0.12)', border: 'rgba(34,197,94,0.4)', Icon: Navigation },
+  alerted: { labelKey: 'tkAlerted', color: '#f87171', bg: 'rgba(239,68,68,0.12)', border: 'rgba(239,68,68,0.45)', Icon: ShieldAlert },
+  arrived: { labelKey: 'tkArrived', color: '#4ade80', bg: 'rgba(34,197,94,0.12)', border: 'rgba(34,197,94,0.4)', Icon: Flag },
+  cancelled: { labelKey: 'tkCancelled', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', border: 'rgba(148,163,184,0.4)', Icon: XCircle }
 };
 
-function minutesAgo(iso) {
+function minutesAgo(iso, t) {
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diff / 60000);
-  if (m < 1) return 'abhi-abhi';
-  if (m === 1) return '1 minute pehle';
-  return `${m} minute pehle`;
+  if (m < 1) return t('tkJustNow');
+  if (m === 1) return t('tkMinAgo');
+  return t('tkMinsAgo').replace('{m}', m);
 }
 
 export default function TrackJourneyPage() {
+  const { t } = useTranslation();
   const { token } = useParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -36,12 +38,12 @@ export default function TrackJourneyPage() {
         const res = await journeyService.trackJourney(token);
         if (alive) setData(res.journey);
       } catch {
-        if (alive) setError('Ye tracking link sahi nahi hai ya band ho chuka hai.');
+        if (alive) setError(t('tkInvalid'));
       }
     };
     load();
-    const t = setInterval(load, 20000);
-    return () => { alive = false; clearInterval(t); };
+    const timer = setInterval(load, 20000);
+    return () => { alive = false; clearInterval(timer); };
   }, [token]);
 
   // Build/update the Leaflet map whenever fresh data lands
@@ -89,17 +91,17 @@ export default function TrackJourneyPage() {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
         <Shield className="w-12 h-12 text-fuchsia-500 mx-auto" />
-        <h1 className="text-xl font-bold mt-4" style={{ color: 'var(--text-primary)' }}>Link kaam nahi kar raha</h1>
+        <h1 className="text-xl font-bold mt-4" style={{ color: 'var(--text-primary)' }}>{t('tkInvalidTitle')}</h1>
         <p className="text-sm mt-2" style={{ color: 'var(--text-secondary)' }}>{error}</p>
         <Link to="/" className="inline-block mt-6 px-5 py-2.5 rounded-xl text-sm font-bold text-white" style={{ background: 'linear-gradient(135deg, #d946ef, #7c3aed)' }}>
-          SafeHer par jao
+          {t('tkGoHome')}
         </Link>
       </div>
     );
   }
 
   if (!data) {
-    return <div className="p-16 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>Journey load ho rahi hai…</div>;
+    return <div className="p-16 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>{t('tkLoading')}</div>;
   }
 
   const view = STATUS_VIEW[data.status] || STATUS_VIEW.active;
@@ -111,11 +113,11 @@ export default function TrackJourneyPage() {
       <div className="text-center">
         <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>SafeHer Live Journey</p>
         <h1 className="text-2xl font-extrabold mt-1.5" style={{ color: 'var(--text-primary)' }}>
-          {data.travellerFirstName} ki yatra
+          {t('tkJourneyOf').replace('{n}', data.travellerFirstName)}
         </h1>
         {data.destinationLabel && (
           <p className="text-sm mt-1 flex items-center justify-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-            <MapPin className="w-4 h-4 text-fuchsia-400" /> Manzil: {data.destinationLabel}
+            <MapPin className="w-4 h-4 text-fuchsia-400" /> {t('tkDestination')}: {data.destinationLabel}
           </p>
         )}
       </div>
@@ -123,11 +125,11 @@ export default function TrackJourneyPage() {
       <div className="rounded-2xl px-4 py-3.5 flex items-center gap-3" style={{ background: view.bg, border: `1px solid ${view.border}` }}>
         <StatusIcon className="w-6 h-6 shrink-0" style={{ color: view.color }} />
         <div>
-          <p className="font-bold text-sm" style={{ color: view.color }}>{view.label}</p>
+          <p className="font-bold text-sm" style={{ color: view.color }}>{t(view.labelKey)}</p>
           <p className="text-[11px] mt-0.5 flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
             <Clock className="w-3 h-3" />
-            {data.status === 'active' && <>Pahuchne ka samay: {new Date(data.expectedArrivalAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} · </>}
-            Aakhri update: {minutesAgo(data.updatedAt)}
+            {data.status === 'active' && <>{t('tkReachBy')}: {new Date(data.expectedArrivalAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} · </>}
+            {t('tkLastUpdate')}: {minutesAgo(data.updatedAt, t)}
           </p>
         </div>
       </div>
@@ -144,16 +146,15 @@ export default function TrackJourneyPage() {
           className="px-4 py-2.5 rounded-xl text-xs font-bold"
           style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
         >
-          Google Maps me kholo
+          {t('tkOpenMaps')}
         </a>
         <a href="tel:112" className="px-4 py-2.5 rounded-xl text-xs font-bold text-white" style={{ background: '#dc2626' }}>
-          Emergency 112 par call karo
+          {t('tkCall112')}
         </a>
       </div>
 
       <p className="text-center text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-        Ye page har 20 second me apne aap update hota hai. Ye link sirf usi ko dikhao jis par bharosa ho,
-        kyunki link wala har vyakti live jagah dekh sakta hai.
+        {t('tkNote')}
       </p>
     </div>
   );

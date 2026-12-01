@@ -175,8 +175,8 @@ export const MapPage = () => {
             type: 'community_pin',
             category: p.category || 'Unsafe Area',
             title: `${p.category || 'Safety'} — Community Report`,
-            description: 'Samudaik report, bina pehchan ke. Ye pin sirf ilaaka dikhata hai, kisi vyakti ki sahi jagah nahi.',
-            address: 'Area-level pin (privacy ke liye jagah gol ki gayi hai)',
+            description: t('mpPinDesc'),
+            address: t('mpPinAddr'),
             timestamp: p.createdAt,
             lat: p.lat,
             lng: p.lng
@@ -184,7 +184,7 @@ export const MapPage = () => {
         }));
       }
     } catch (err) {
-      toast.error('Live data temporarily unavailable (Community Reports)', { id: 'pins-err' });
+      toast.error(t('mpPinsErr'), { id: 'pins-err' });
     }
   }, [layers.pins]);
 
@@ -271,7 +271,7 @@ export const MapPage = () => {
                 ? 'bg-violet-600 text-white border-violet-500 shadow-lg shadow-violet-900/40'
                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'
             }`}
-            title="Bina pehchan wali samudaik reports — sirf ilaaka, koi naam nahi"
+            title={t('mpPinsTip')}
           >
             👥 Community Reports ({data.pins.length})
           </button>

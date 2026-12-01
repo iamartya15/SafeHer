@@ -5,6 +5,7 @@ import {
   Plus, X, ShieldAlert, TimerReset, Flag
 } from 'lucide-react';
 import * as journeyService from '../services/journeyService';
+import { useTranslation } from '../context/i18nContext';
 
 const MINUTE_CHIPS = [15, 30, 45, 60, 90];
 
@@ -25,6 +26,7 @@ function formatLeft(ms) {
 }
 
 export default function JourneyPage() {
+  const { t } = useTranslation();
   const [journey, setJourney] = useState(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -89,11 +91,11 @@ export default function JourneyPage() {
   const handleStart = async () => {
     const mins = customMinutes ? Number(customMinutes) : minutes;
     if (!Number.isFinite(mins) || mins < 5 || mins > 480) {
-      toast.error('Samay 5 se 480 minute ke beech rakho');
+      toast.error(t('jyToastTime'));
       return;
     }
     if (!('geolocation' in navigator)) {
-      toast.error('Is device par location uplabdh nahi hai');
+      toast.error(t('jyToastNoGeo'));
       return;
     }
     setStarting(true);
@@ -108,16 +110,16 @@ export default function JourneyPage() {
             longitude: pos.coords.longitude
           });
           setJourney(data.journey);
-          toast.success('Journey shuru ho gayi. Link apno ko bhej do.');
+          toast.success(t('jyToastStarted'));
         } catch (err) {
-          toast.error(err?.response?.data?.message || 'Journey shuru nahi ho payi');
+          toast.error(err?.response?.data?.message || t('jyToastStartFail'));
         } finally {
           setStarting(false);
         }
       },
       () => {
         setStarting(false);
-        toast.error('Location nahi mili. Location on karke phir koshish karo.');
+        toast.error(t('jyToastNoLoc'));
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
@@ -128,11 +130,11 @@ export default function JourneyPage() {
     try {
       const data = await journeyService.confirmArrived(journey.id);
       setJourney(null);
-      toast.success('Bahut badhiya! Pahuchna confirm ho gaya.');
+      toast.success(t('jyToastArrived'));
       setDestination(''); setNote(''); setCustomMinutes('');
       return data;
     } catch {
-      toast.error('Confirm nahi ho paya, phir koshish karo');
+      toast.error(t('jyToastConfirmFail'));
     } finally {
       setBusy(false);
     }
@@ -143,9 +145,9 @@ export default function JourneyPage() {
     try {
       const data = await journeyService.extendJourney(journey.id, 10);
       setJourney(data.journey);
-      toast.success('10 minute badha diye gaye');
+      toast.success(t('jyToastExtended'));
     } catch {
-      toast.error('Samay nahi badh paya');
+      toast.error(t('jyToastExtendFail'));
     } finally {
       setBusy(false);
     }
@@ -156,9 +158,9 @@ export default function JourneyPage() {
     try {
       await journeyService.cancelJourney(journey.id);
       setJourney(null);
-      toast.success('Journey band kar di gayi');
+      toast.success(t('jyToastCancelled'));
     } catch {
-      toast.error('Band nahi ho payi');
+      toast.error(t('jyToastCancelFail'));
     } finally {
       setBusy(false);
     }
@@ -171,7 +173,7 @@ export default function JourneyPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Copy nahi ho paya, link ko haath se copy karo');
+      toast.error(t('jyToastCopyFail'));
     }
   };
 
@@ -186,7 +188,7 @@ export default function JourneyPage() {
           <Navigation className="w-7 h-7 text-fuchsia-500" /> Journey Share
         </h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Apni yatra ka live link apno ko bhejo. Samay par pahuchna confirm na ho to tumhare trusted contacts ko apne aap alert chala jayega.
+          {t('jySubtitle')}
         </p>
       </div>
 
@@ -194,14 +196,14 @@ export default function JourneyPage() {
         <div className="rounded-3xl p-6 space-y-5" style={cardStyle}>
           <div>
             <label className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Kahan ja rahi ho? (khali chhoda to sirf check-in timer)
+              {t('jyDestLabel')}
             </label>
             <div className="relative mt-2">
               <MapPin className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-fuchsia-400" />
               <input
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
-                placeholder="Hostel, Metro Station, Didi ka ghar…"
+                placeholder={t('jyDestPh')}
                 maxLength={120}
                 className="w-full rounded-xl py-3 pl-10 pr-3 text-sm outline-none"
                 style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
@@ -211,7 +213,7 @@ export default function JourneyPage() {
 
           <div>
             <label className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-              <Clock className="w-3.5 h-3.5" /> Kitne samay me pahuchna hai?
+              <Clock className="w-3.5 h-3.5" /> {t('jyTimeLabel')}
             </label>
             <div className="flex flex-wrap gap-2 mt-2">
               {MINUTE_CHIPS.map((m) => (
@@ -231,7 +233,7 @@ export default function JourneyPage() {
               <input
                 value={customMinutes}
                 onChange={(e) => setCustomMinutes(e.target.value.replace(/[^0-9]/g, ''))}
-                placeholder="Apna samay (min)"
+                placeholder={t('jyCustomPh')}
                 inputMode="numeric"
                 className="w-36 rounded-full py-2 px-4 text-sm outline-none"
                 style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
@@ -241,12 +243,12 @@ export default function JourneyPage() {
 
           <div>
             <label className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Note (chaaho to)
+              {t('jyNoteLabel')}
             </label>
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Auto number, bus route, kuch bhi jo kaam ka ho"
+              placeholder={t('jyNotePh')}
               maxLength={300}
               className="w-full rounded-xl py-3 px-3.5 text-sm outline-none mt-2"
               style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
@@ -259,11 +261,10 @@ export default function JourneyPage() {
             className="w-full py-3.5 rounded-xl font-bold text-white text-sm flex items-center justify-center gap-2 disabled:opacity-60"
             style={{ background: 'linear-gradient(135deg, #d946ef, #7c3aed)' }}
           >
-            <Navigation className="w-4 h-4" /> {starting ? 'Shuru ho rahi hai…' : 'Journey Shuru Karo'}
+            <Navigation className="w-4 h-4" /> {starting ? t('jyStarting') : t('jyStart')}
           </button>
           <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Phone ki location on rakho aur ye page beech-beech me khula rakho to live jagah update hoti rahegi.
-            Samay khatm hone par alert server se jayega, chahe page band bhi ho.
+            {t('jyFormNote')}
           </p>
         </div>
       )}
@@ -274,27 +275,27 @@ export default function JourneyPage() {
             <div className="rounded-2xl p-4 flex gap-3" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.35)' }}>
               <ShieldAlert className="w-6 h-6 text-red-400 shrink-0" />
               <div>
-                <p className="font-bold text-red-400 text-sm">Samay khatm — guardians ko alert bhej diya gaya hai</p>
+                <p className="font-bold text-red-400 text-sm">{t('jyAlertTitle')}</p>
                 <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-                  Agar tum surakshit pahuch gayi ho to neeche wala button dabao, alert band ho jayega.
+                  {t('jyAlertSub')}
                 </p>
               </div>
             </div>
           ) : (
             <div className="text-center py-2">
               <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
-                {journey.destinationLabel ? `${journey.destinationLabel} pahuchne me bacha samay` : 'Check-in me bacha samay'}
+                {journey.destinationLabel ? t('jyTimeLeftDest').replace('{d}', journey.destinationLabel) : t('jyTimeLeft')}
               </p>
               <p className="text-5xl font-extrabold mt-2 tabular-nums" style={{ color: 'var(--text-primary)' }}>{formatLeft(msLeft)}</p>
               <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>
-                Samay: {new Date(journey.expectedArrivalAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} tak
+                {t('jyByTime')} {new Date(journey.expectedArrivalAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
               </p>
             </div>
           )}
 
           <div>
             <label className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-              <Share2 className="w-3.5 h-3.5" /> Ye live link apno ko bhejo
+              <Share2 className="w-3.5 h-3.5" /> {t('jyShareLabel')}
             </label>
             <div className="flex gap-2 mt-2">
               <input
@@ -305,10 +306,10 @@ export default function JourneyPage() {
                 style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}
               />
               <button onClick={handleCopy} className="px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5" style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}>
-                {copied ? <CheckCheck className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />} {copied ? 'Ho gaya' : 'Copy'}
+                {copied ? <CheckCheck className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />} {copied ? t('jyCopied') : t('jyCopy')}
               </button>
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(`Main SafeHer par apni live journey share kar rahi hu. Yahan dekho main kahan hu: ${shareUrl}`)}`}
+                href={`https://wa.me/?text=${encodeURIComponent(`${t('jyWaText')} ${shareUrl}`)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="px-3.5 rounded-xl text-xs font-bold flex items-center"
@@ -326,7 +327,7 @@ export default function JourneyPage() {
               className="py-3 rounded-xl font-bold text-white text-sm flex items-center justify-center gap-2 disabled:opacity-60"
               style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}
             >
-              <Flag className="w-4 h-4" /> Main Pahuch Gayi
+              <Flag className="w-4 h-4" /> {t('jyArrived')}
             </button>
             <button
               onClick={handleExtend}
@@ -334,7 +335,7 @@ export default function JourneyPage() {
               className="py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
               style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
             >
-              <TimerReset className="w-4 h-4" /> +10 Minute
+              <TimerReset className="w-4 h-4" /> {t('jyExtend')}
             </button>
             <button
               onClick={handleCancel}
@@ -342,11 +343,11 @@ export default function JourneyPage() {
               className="py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 text-red-400 disabled:opacity-60"
               style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)' }}
             >
-              <X className="w-4 h-4" /> Band Karo
+              <X className="w-4 h-4" /> {t('jyCancel')}
             </button>
           </div>
           <p className="text-[11px] flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-            <Plus className="w-3 h-3" /> Tumhari live jagah har kuch second me update ho rahi hai jab tak ye page khula hai.
+            <Plus className="w-3 h-3" /> {t('jyLiveNote')}
           </p>
         </div>
       )}

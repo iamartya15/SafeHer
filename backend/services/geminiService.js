@@ -63,11 +63,11 @@ const getFallbackSafetyResponse = (userPrompt) => {
   }
 
   if (prompt.includes('hospital') || prompt.includes('police') || prompt.includes('nearest') || prompt.includes('safe place') || prompt.includes('pharmacy')) {
-    return `🏥 **Sabse nazdeek ki madad — SafeHer me hi milegi:**
-- SafeHer ka **Safe Places** page kholo — tumhari live location se sabse nazdeek ke hospital, police station aur pharmacy asli map par dikhte hain, directions ke saath.
-- Chot lagi hai ya turant khatra hai to pehle **112** par call karo.
-- Khatra mehsoos ho raha hai to SafeHer ka **SOS** button dabakar rakho — tumhare guardians ko tumhari location ke saath alert chala jayega.
-(Mai khud jagah dhoondh nahi sakta, isliye koi naam ya doori nahi bata raha — Safe Places page par asli, live jaankari milegi.)`;
+    return `🏥 **The nearest help — right inside SafeHer:**
+- Open the **Safe Places** page in SafeHer — it shows the hospitals, police stations and pharmacies nearest to your live location on a real map, with directions.
+- If you are injured or in immediate danger, call **112** first.
+- If you feel unsafe, press and hold the SafeHer **SOS** button — your guardians will be alerted with your location.
+(I cannot search for places myself, so I am not naming any place or distance — the Safe Places page has the real, live information.)`;
   }
 
   // Default response

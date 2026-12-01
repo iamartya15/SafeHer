@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Navigation, ShieldAlert, ExternalLink } from 'lucide-react';
 import * as journeyService from '../services/journeyService';
+import { useTranslation } from '../context/i18nContext';
 
 /**
  * Live journeys of the people this guardian protects. Polls every 30s.
@@ -9,6 +10,7 @@ import * as journeyService from '../services/journeyService';
  * guardian dashboard.
  */
 export default function GuardianJourneys() {
+  const { t } = useTranslation();
   const [journeys, setJourneys] = useState([]);
 
   useEffect(() => {
@@ -47,12 +49,12 @@ export default function GuardianJourneys() {
               : <Navigation className="w-6 h-6 text-fuchsia-400 shrink-0" />}
             <div className="flex-1 min-w-[180px]">
               <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
-                {j.travellerName}{j.destinationLabel ? ` → ${j.destinationLabel}` : ' — check-in timer'}
+                {j.travellerName}{j.destinationLabel ? ` → ${j.destinationLabel}` : ` — ${t('gjTimerSuffix')}`}
               </p>
               <p className="text-[11px] mt-0.5" style={{ color: alerted ? '#f87171' : 'var(--text-secondary)' }}>
                 {alerted
-                  ? 'Samay khatm ho gaya, check-in nahi hua. SOS alert ban gaya hai.'
-                  : `Yatra chal rahi hai · pahuchne me lagbhag ${minsLeft} minute bache`}
+                  ? t('gjAlerted')
+                  : t('gjRunning').replace('{m}', minsLeft)}
               </p>
             </div>
             <Link
@@ -60,7 +62,7 @@ export default function GuardianJourneys() {
               className="px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 text-white"
               style={{ background: alerted ? '#dc2626' : 'linear-gradient(135deg, #d946ef, #7c3aed)' }}
             >
-              Live Dekho <ExternalLink className="w-3.5 h-3.5" />
+              {t('gjWatch')} <ExternalLink className="w-3.5 h-3.5" />
             </Link>
           </div>
         );

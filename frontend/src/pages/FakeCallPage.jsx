@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Phone, PhoneOff, Mic, MicOff, Volume2, Grid3X3, User, Clock, X } from 'lucide-react';
+import { useTranslation } from '../context/i18nContext';
 
 /**
  * Fake Call — an escape prop for uncomfortable situations.
@@ -13,10 +14,10 @@ import { Phone, PhoneOff, Mic, MicOff, Volume2, Grid3X3, User, Clock, X } from '
  */
 
 const DELAYS = [
-  { label: 'Abhi turant', seconds: 3 },
-  { label: '10 second', seconds: 10 },
-  { label: '1 minute', seconds: 60 },
-  { label: '5 minute', seconds: 300 }
+  { labelKey: 'fcNow', seconds: 3 },
+  { labelKey: 'fc10s', seconds: 10 },
+  { labelKey: 'fc1m', seconds: 60 },
+  { labelKey: 'fc5m', seconds: 300 }
 ];
 
 function useRingtone() {
@@ -73,6 +74,7 @@ function formatCallTime(sec) {
 }
 
 export default function FakeCallPage() {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState('setup'); // setup | waiting | ringing | incall
   const [callerName, setCallerName] = useState('Mummy');
   const [delay, setDelay] = useState(10);
@@ -134,22 +136,21 @@ export default function FakeCallPage() {
         </span>
         <h1 className="text-2xl md:text-3xl font-extrabold mt-4" style={{ color: 'var(--text-primary)' }}>Fake Call</h1>
         <p className="text-sm mt-2 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-          Asahaj sthiti se nikalne ke liye nakli call. Naam aur samay chuno, phone par asal jaisi call screen aayegi.
-          Koi asal call nahi lagti — ye sirf ek bahana hai, surakshit nikalne ke liye.
+          {t('fcSubtitle')}
         </p>
       </div>
 
       {phase === 'setup' && (
         <div className="rounded-3xl p-6 mt-8 space-y-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
           <div>
-            <label className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Kis ke naam se call aaye?</label>
+            <label className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>{t('fcCallerLabel')}</label>
             <div className="relative mt-2">
               <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-fuchsia-400" />
               <input
                 value={callerName}
                 onChange={(e) => setCallerName(e.target.value)}
                 maxLength={30}
-                placeholder="Mummy, Didi, Papa…"
+                placeholder={t('fcCallerPh')}
                 className="w-full rounded-xl py-3 pl-10 pr-3 text-sm outline-none"
                 style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
               />
@@ -157,7 +158,7 @@ export default function FakeCallPage() {
           </div>
           <div>
             <label className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-              <Clock className="w-3.5 h-3.5" /> Call kitni der me aaye?
+              <Clock className="w-3.5 h-3.5" /> {t('fcDelayLabel')}
             </label>
             <div className="flex flex-wrap gap-2 mt-2">
               {DELAYS.map((d) => (
@@ -169,7 +170,7 @@ export default function FakeCallPage() {
                     ? { background: 'var(--brand)', color: '#fff' }
                     : { background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}
                 >
-                  {d.label}
+                  {t(d.labelKey)}
                 </button>
               ))}
             </div>
@@ -179,7 +180,7 @@ export default function FakeCallPage() {
             className="w-full py-3.5 rounded-xl font-bold text-white text-sm flex items-center justify-center gap-2"
             style={{ background: 'linear-gradient(135deg, #d946ef, #7c3aed)' }}
           >
-            <Phone className="w-4 h-4" /> Call Schedule Karo
+            <Phone className="w-4 h-4" /> {t('fcSchedule')}
           </button>
         </div>
       )}
@@ -187,12 +188,12 @@ export default function FakeCallPage() {
       {phase === 'waiting' && (
         <div className="rounded-3xl p-8 mt-8 text-center" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            <strong style={{ color: 'var(--text-primary)' }}>{callerName || 'Mummy'}</strong> ki call aane wali hai
+            {t('fcWaitingFrom').replace('{n}', callerName || 'Mummy')}
           </p>
           <p className="text-5xl font-extrabold mt-3 tabular-nums" style={{ color: 'var(--text-primary)' }}>{waitLeft}s</p>
-          <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>Phone ko haath me rakho aur screen band mat karo.</p>
+          <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>{t('fcWaitingNote')}</p>
           <button onClick={cancelWait} className="mt-5 px-5 py-2.5 rounded-xl text-xs font-bold text-red-400" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)' }}>
-            Cancel karo
+            {t('fcCancel')}
           </button>
         </div>
       )}
@@ -205,7 +206,7 @@ export default function FakeCallPage() {
             </div>
             <h2 className="text-3xl font-bold text-white mt-5">{callerName || 'Mummy'}</h2>
             <p className="text-sm mt-1.5" style={{ color: 'rgba(255,255,255,0.65)' }}>
-              {phase === 'ringing' ? 'mobile se call aa rahi hai…' : formatCallTime(callSeconds)}
+              {phase === 'ringing' ? t('fcIncoming') : formatCallTime(callSeconds)}
             </p>
           </div>
 
@@ -256,7 +257,7 @@ export default function FakeCallPage() {
               </div>
             )}
             <p className="text-center text-[10px] mt-6 flex items-center justify-center gap-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
-              <X className="w-3 h-3" /> SafeHer Fake Call — ye nakli call hai
+              <X className="w-3 h-3" /> {t('fcWatermark')}
             </p>
           </div>
         </div>

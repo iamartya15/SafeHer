@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Ear } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { useTranslation } from '../context/i18nContext';
 
 /**
  * Voice SOS — hands-free trigger for the SOS page.
@@ -20,6 +21,7 @@ const RecognitionCtor =
     : null;
 
 export default function VoiceSOS({ onTrigger }) {
+  const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [heard, setHeard] = useState('');
   const [error, setError] = useState('');
@@ -54,13 +56,13 @@ export default function VoiceSOS({ onTrigger }) {
         firedRef.current = true;
         stop();
         setEnabled(false);
-        toast.success('Awaaz suni gayi — SOS bheja ja raha hai!');
+        toast.success(t('vsToast'));
         onTrigger();
       }
     };
     recog.onerror = (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        setError('Mic ki anumati nahi mili. Browser settings me mic allow karo.');
+        setError(t('vsMicError'));
         enabledRef.current = false;
         setEnabled(false);
       }
@@ -98,25 +100,25 @@ export default function VoiceSOS({ onTrigger }) {
           {enabled ? <Ear className="w-5 h-5 text-red-400 animate-pulse" /> : <Mic className="w-5 h-5 text-fuchsia-400" />}
         </span>
         <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>Voice SOS — awaaz se madad</h3>
+          <h3 className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>{t('vsTitle')}</h3>
           <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            On karne par ye page sunta rahega. Mushkil me bas bolo — <strong>"Madad"</strong>, <strong>"Bachao"</strong>,
-            <strong> "Help"</strong> ya <strong>"SOS"</strong> — aur SOS apne aap chal jayega.
+            {t('vsDesc')} <strong>"Madad"</strong>, <strong>"Bachao"</strong>,
+            <strong> "Help"</strong>, <strong>"SOS"</strong> {t('vsDesc2')}
           </p>
           {enabled && (
             <p className="text-[11px] mt-2 text-red-300 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-ping inline-block" />
-              Sun raha hai… {heard && <span style={{ color: 'var(--text-muted)' }}>({heard})</span>}
+              {t('vsListening')} {heard && <span style={{ color: 'var(--text-muted)' }}>({heard})</span>}
             </p>
           )}
           {error && <p className="text-[11px] mt-2 text-amber-400">{error}</p>}
           {!supported && (
             <p className="text-[11px] mt-2 text-amber-400">
-              Is browser me awaaz wali suvidha nahi hai — Chrome ya Android Chrome par milegi.
+              {t('vsUnsupported')}
             </p>
           )}
           <p className="text-[11px] mt-2" style={{ color: 'var(--text-muted)' }}>
-            Seema: sirf Chrome/Android par, page khula aur mic on rehna chahiye. Ye sahayata hai, dabakar rakhne wale SOS button ka badal nahi.
+            {t('vsLimit')}
           </p>
         </div>
         <button
@@ -127,7 +129,7 @@ export default function VoiceSOS({ onTrigger }) {
             ? { background: '#dc2626', color: '#fff' }
             : { background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
         >
-          {enabled ? <><MicOff className="w-3.5 h-3.5" /> Band karo</> : <><Mic className="w-3.5 h-3.5" /> On karo</>}
+          {enabled ? <><MicOff className="w-3.5 h-3.5" /> {t('vsOff')}</> : <><Mic className="w-3.5 h-3.5" /> {t('vsOn')}</>}
         </button>
       </div>
     </div>
