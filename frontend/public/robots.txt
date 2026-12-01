@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://safeher.ai/sitemap.xml
+
+Sitemap: https://safeher.live/sitemap.xml
