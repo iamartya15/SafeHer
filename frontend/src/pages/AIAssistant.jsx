@@ -11,9 +11,10 @@ import { useTheme } from '../context/ThemeContext';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 import { speak, stopSpeaking } from '../utils/speak';
+import { createVoiceLoop } from '../utils/voiceLoop';
 
 const SOS_CANCEL_RE = /(cancel|ruko|rok do|band karo|mat bhejo|stop)/i;
-const VOICE_STOP_RE = /(band karo|stop|bas karo|chup)/i;
+const VOICE_STOP_RE = /(stop|band karo|ruko|chup|bas karo|बस करो)/i;
 const SOS_COUNTDOWN_SECONDS = 6;
 
 export const AIAssistant = () => {
@@ -24,15 +25,17 @@ export const AIAssistant = () => {
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [pendingSlot, setPendingSlot] = useState(null);
-  const [listening, setListening] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [voiceReplies, setVoiceReplies] = useState(() => {
     try { return localStorage.getItem('sh-agent-voice') !== 'off'; } catch { return true; }
   });
-  const recogRef = useRef(null);
+  const loopRef = useRef(null);
   const midRef = useRef(0);
   const sosRef = useRef(null);
-  const voiceLoopRef = useRef(false);
+  const voiceOnRef = useRef(false);
   const lastVoiceRef = useRef(false);
+  const onTranscriptRef = useRef(null);
   const voiceRepliesRef = useRef(voiceReplies);
   voiceRepliesRef.current = voiceReplies;
   const languageRef = useRef(language);
@@ -82,8 +85,8 @@ export const AIAssistant = () => {
   // pending SOS countdown timer (the countdown card goes with it).
   useEffect(() => {
     return () => {
-      voiceLoopRef.current = false;
-      try { recogRef.current?.stop(); } catch { /* noop */ }
+      voiceOnRef.current = false;
+      loopRef.current?.stop();
       stopSpeaking();
       if (sosRef.current) {
         clearInterval(sosRef.current.interval);
@@ -101,18 +104,19 @@ export const AIAssistant = () => {
   const agentCtx = () => ({ navigate, setTheme, setLanguage });
 
   /** Speak a model reply when voice replies are on or the
-   * conversation is voice-driven; re-open the mic afterwards if
-   * the voice loop is active (only once speech has finished). */
+   * conversation is voice-driven. Recognition pauses while the
+   * reply is spoken and resumes afterwards when voice mode is
+   * still on. */
   const speakReply = (content) => {
-    const restartMic = () => {
-      if (voiceLoopRef.current) {
-        setTimeout(() => { if (voiceLoopRef.current) startVoice(true); }, 300);
-      }
-    };
     if (voiceRepliesRef.current || lastVoiceRef.current) {
-      speak(content, languageRef.current).then(restartMic);
-    } else {
-      restartMic();
+      setSpeaking(true);
+      loopRef.current?.stop();
+      speak(content, languageRef.current).then(() => {
+        setSpeaking(false);
+        if (voiceOnRef.current) {
+          setTimeout(() => { if (voiceOnRef.current) loopRef.current?.start(); }, 250);
+        }
+      });
     }
   };
 
@@ -327,50 +331,60 @@ export const AIAssistant = () => {
 
   const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 
-  const stopVoiceLoop = () => {
-    voiceLoopRef.current = false;
-    try { recogRef.current?.stop(); } catch { /* noop */ }
-    setListening(false);
+  const ensureLoop = () => {
+    if (!loopRef.current) {
+      loopRef.current = createVoiceLoop({
+        lang: () => languageRef.current,
+        onFinal: (text) => onTranscriptRef.current?.(text),
+        onInterim: (interim) => setInputMessage(interim),
+        onError: () => {
+          voiceOnRef.current = false;
+          setVoiceOn(false);
+        },
+      });
+    }
+    return loopRef.current;
   };
 
-  const startVoice = (fromLoop = false) => {
-    if (!SR || listening) return;
-    if ((loading || fetchingHistory) && !fromLoop) return;
-    try {
-      const rec = new SR();
-      rec.lang = languageRef.current === 'hi' ? 'hi-IN' : 'en-IN';
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.onresult = (e) => {
-        let interim = '';
-        let finalText = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
-          else interim += e.results[i][0].transcript;
-        }
-        if (finalText) {
-          setListening(false);
-          if (VOICE_STOP_RE.test(finalText)) { stopVoiceLoop(); return; }
-          lastVoiceRef.current = true;
-          voiceLoopRef.current = true;
-          handleSendRef.current?.(finalText, { viaVoice: true });
-        } else if (interim) setInputMessage(interim);
-      };
-      rec.onend = () => setListening(false);
-      rec.onerror = (e) => {
-        if (e?.error === 'not-allowed' || e?.error === 'audio-capture') voiceLoopRef.current = false;
-        setListening(false);
-      };
-      recogRef.current = rec;
-      setListening(true);
-      rec.start();
-    } catch (err) { setListening(false); }
+  const turnVoiceOff = () => {
+    voiceOnRef.current = false;
+    setVoiceOn(false);
+    loopRef.current?.stop();
+    stopSpeaking();
+    setSpeaking(false);
   };
+
+  const turnVoiceOn = () => {
+    if (ensureLoop().start()) {
+      voiceOnRef.current = true;
+      setVoiceOn(true);
+      lastVoiceRef.current = true;
+    }
+  };
+
+  /** One spoken phrase in: a stop phrase ends voice mode (not a
+   * command), a cancel word during the SOS countdown cancels the
+   * SOS, everything else goes through the normal send pipeline. */
+  const onTranscript = (text) => {
+    lastVoiceRef.current = true;
+    if (sosRef.current && SOS_CANCEL_RE.test(text)) {
+      handleSendRef.current?.(text, { viaVoice: true });
+      return;
+    }
+    if (VOICE_STOP_RE.test(text)) {
+      turnVoiceOff();
+      return;
+    }
+    handleSendRef.current?.(text, { viaVoice: true });
+  };
+  onTranscriptRef.current = onTranscript;
 
   const onMicClick = () => {
-    if (listening || voiceLoopRef.current) { stopVoiceLoop(); return; }
-    startVoice();
+    if (voiceOn) { turnVoiceOff(); return; }
+    turnVoiceOn();
   };
+
+
 
   const toggleVoiceReplies = () => {
     setVoiceReplies((v) => {
@@ -506,7 +520,7 @@ export const AIAssistant = () => {
             </div>
           ) : messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto space-y-4">
-              <AiAvatar gender={user?.gender} size={88} typing={loading} alive />
+              <AiAvatar gender={user?.gender} size={190} typing={loading} alive full />
               <div>
                 <h3 className="text-sm font-bold text-white">AI Safety Helper</h3>
                 <p className="text-xs text-slate-400 leading-relaxed mt-1">
@@ -604,7 +618,7 @@ export const AIAssistant = () => {
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              placeholder={listening ? t('aiListening') : "What's happening?"}
+              placeholder={voiceOn ? t('aiListening') : "What's happening?"}
               disabled={loading || fetchingHistory}
               className="flex-1 glass-input text-xs py-3 pr-10 focus:ring-purple-500 focus:border-purple-500"
             />
@@ -614,7 +628,7 @@ export const AIAssistant = () => {
                 onClick={onMicClick}
                 disabled={loading || fetchingHistory}
                 className="py-3 px-4 flex items-center justify-center shrink-0 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10"
-                style={listening ? { background: '#dc2626', color: '#fff', borderColor: '#dc2626' } : { color: 'var(--brand)' }}
+                style={voiceOn ? { background: '#dc2626', color: '#fff', borderColor: '#dc2626' } : { color: 'var(--brand)' }}
                 aria-label="Voice input"
               >
                 <Mic className="w-5 h-5" />

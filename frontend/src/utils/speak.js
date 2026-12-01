@@ -22,6 +22,54 @@ const stripForSpeech = (text) =>
 
 const synth = () => (typeof window !== 'undefined' ? window.speechSynthesis : null);
 
+/**
+ * Natural voice selection: the default system voice often sounds
+ * robotic, while the Google voices shipped on Android/Chrome sound
+ * human. Warm the voice list up early (it loads asynchronously)
+ * and score candidates: Google first, then "natural/neural" named
+ * voices, exact-locale matches, and female voices as a soft
+ * preference for the SafeHer assistant.
+ */
+let voicesCache = [];
+const loadVoices = () => {
+  try {
+    const s = synth();
+    if (s && typeof s.getVoices === 'function') voicesCache = s.getVoices() || [];
+  } catch { /* noop */ }
+};
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  loadVoices();
+  try {
+    if (typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    } else {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  } catch { /* noop */ }
+}
+
+export function pickVoice(lang) {
+  try {
+    if (!voicesCache.length) loadVoices();
+    const prefix = lang === 'hi' ? 'hi' : 'en';
+    const exact = lang === 'hi' ? 'hi-in' : 'en-in';
+    const matching = (voicesCache || []).filter((v) => (v.lang || '').toLowerCase().startsWith(prefix));
+    if (!matching.length) return null;
+    const score = (v) => {
+      const name = (v.name || '').toLowerCase();
+      let s = 0;
+      if (name.includes('google')) s += 5;
+      if (name.includes('natural') || name.includes('neural')) s += 4;
+      if ((v.lang || '').toLowerCase() === exact) s += 2;
+      if (name.includes('female')) s += 1;
+      return s;
+    };
+    return matching.slice().sort((a, b) => score(b) - score(a))[0] || null;
+  } catch {
+    return null;
+  }
+}
+
 export function stopSpeaking() {
   try {
     const s = synth();
@@ -41,6 +89,12 @@ export function speak(text, lang) {
       if (typeof s.cancel === 'function') s.cancel();
       const utterance = new SpeechSynthesisUtterance(clean);
       utterance.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+      const voice = pickVoice(lang);
+      if (voice) {
+        utterance.voice = voice;
+        if (voice.lang) utterance.lang = voice.lang;
+      }
+      utterance.pitch = 1.05;
       utterance.rate = 1.0;
       let done = false;
       const finish = () => {

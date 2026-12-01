@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { X, Send, Loader2, PhoneCall, Mic, Volume2, VolumeX } from 'lucide-react';
+import { X, Loader2, PhoneCall, Mic, Volume2, VolumeX } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../context/i18nContext';
@@ -10,23 +10,26 @@ import AiAvatar from './AiAvatar';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 import { speak, stopSpeaking } from '../utils/speak';
+import { createVoiceLoop } from '../utils/voiceLoop';
 
 /**
  * SafeHer AI Agent, one tap away on every page (owner request,
- * 1 Dec 2026; upgraded 2 Dec 2026 to a voice agent). A floating
- * button opens a chat panel: signed-in users speak or type a
- * command and the agent does it right away through the real APIs —
- * no confirmation card. An SOS is the one exception: it starts a
- * 6-second countdown the user can cancel by tapping Cancel or by
- * saying/typing "cancel". Replies are spoken back when voice
- * replies are on, and a conversation started by voice keeps
- * listening after each reply. Guests still get advice and guidance
+ * 1 Dec 2026; upgraded 2 Dec 2026 to a voice agent). The floating
+ * panel is VOICE-ONLY: one tap on the big mic starts a continuous
+ * listening loop (utils/voiceLoop) and every spoken command runs
+ * right away through the real APIs — no confirmation card, no
+ * re-tapping the mic. Saying "stop" (or band karo / ruko) ends
+ * voice mode. An SOS is the one exception: it starts a 6-second
+ * countdown the user can cancel by tapping Cancel or by saying
+ * "cancel". Replies are spoken back when voice replies are on
+ * (recognition pauses while the agent speaks). The typed chat
+ * lives on the full /ai page. Guests still get advice and guidance
  * here; account actions ask them to sign in, and Guest SOS stays
  * one tap away.
  */
 
 const SOS_CANCEL_RE = /(cancel|ruko|rok do|band karo|mat bhejo|stop)/i;
-const VOICE_STOP_RE = /(band karo|stop|bas karo|chup)/i;
+const VOICE_STOP_RE = /(stop|band karo|ruko|chup|bas karo|बस करो)/i;
 const SOS_COUNTDOWN_SECONDS = 6;
 
 const FloatingAI = () => {
@@ -37,25 +40,28 @@ const FloatingAI = () => {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [pendingSlot, setPendingSlot] = useState(null);
-  const [listening, setListening] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceError, setVoiceError] = useState(false);
+  const [showStopped, setShowStopped] = useState(false);
   const [voiceReplies, setVoiceReplies] = useState(() => {
     try { return localStorage.getItem('sh-agent-voice') !== 'off'; } catch { return true; }
   });
   const endRef = useRef(null);
   const listRef = useRef(null);
-  const recogRef = useRef(null);
+  const loopRef = useRef(null);
   const midRef = useRef(0);
   const sosRef = useRef(null);
-  const voiceLoopRef = useRef(false);
+  const voiceOnRef = useRef(false);
   const lastVoiceRef = useRef(false);
   const voiceRepliesRef = useRef(voiceReplies);
   voiceRepliesRef.current = voiceReplies;
   const languageRef = useRef(language);
   languageRef.current = language;
-  const handleSendRef = useRef(null);
+  const handleCommandRef = useRef(null);
+  const onTranscriptRef = useRef(null);
 
   // On open, start from the first message, fully visible.
   useEffect(() => {
@@ -68,19 +74,20 @@ const FloatingAI = () => {
   const agentCtx = () => ({ navigate, setTheme, setLanguage });
 
   /** Append a model reply; speak it when voice replies are on or the
-   * conversation is voice-driven, then re-open the mic if the voice
-   * loop is active (only after speech has finished). */
+   * conversation is voice-driven. Recognition pauses while the reply
+   * is spoken (so the agent does not hear itself) and resumes
+   * afterwards when voice mode is still on. */
   const pushModel = (content) => {
     setMessages((prev) => [...prev, { role: 'model', content }]);
-    const restartMic = () => {
-      if (voiceLoopRef.current) {
-        setTimeout(() => { if (voiceLoopRef.current) startVoice(true); }, 300);
-      }
-    };
     if (voiceRepliesRef.current || lastVoiceRef.current) {
-      speak(content, languageRef.current).then(restartMic);
-    } else {
-      restartMic();
+      setSpeaking(true);
+      loopRef.current?.stop();
+      speak(content, languageRef.current).then(() => {
+        setSpeaking(false);
+        if (voiceOnRef.current) {
+          setTimeout(() => { if (voiceOnRef.current) loopRef.current?.start(); }, 250);
+        }
+      });
     }
   };
 
@@ -129,11 +136,10 @@ const FloatingAI = () => {
     else runProposal(proposal);
   };
 
-  const handleSend = async (rawText, opts = {}) => {
-    const text = (rawText ?? input).trim();
+  const handleCommand = async (rawText, opts = {}) => {
+    const text = (rawText ?? '').trim();
     if (!text || loading) return;
     lastVoiceRef.current = !!opts.viaVoice;
-    setInput('');
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
       setMessages((prev) => [...prev, { role: 'user', content: text }]);
@@ -193,54 +199,74 @@ const FloatingAI = () => {
       setLoading(false);
     }
   };
-  handleSendRef.current = handleSend;
+  handleCommandRef.current = handleCommand;
 
-  const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  const voiceSupported = typeof window !== 'undefined'
+    && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 
-  const stopVoiceLoop = () => {
-    voiceLoopRef.current = false;
-    try { recogRef.current?.stop(); } catch { /* noop */ }
-    setListening(false);
+  const ensureLoop = () => {
+    if (!loopRef.current) {
+      loopRef.current = createVoiceLoop({
+        lang: () => languageRef.current,
+        onFinal: (text) => onTranscriptRef.current?.(text),
+        onError: () => {
+          voiceOnRef.current = false;
+          setVoiceOn(false);
+          setVoiceError(true);
+        },
+      });
+    }
+    return loopRef.current;
   };
 
-  const startVoice = (fromLoop = false) => {
-    if (!SR || listening) return;
-    if (loading && !fromLoop) return;
-    try {
-      const rec = new SR();
-      rec.lang = languageRef.current === 'hi' ? 'hi-IN' : 'en-IN';
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.onresult = (e) => {
-        let interim = '';
-        let finalText = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
-          else interim += e.results[i][0].transcript;
-        }
-        if (finalText) {
-          setListening(false);
-          if (VOICE_STOP_RE.test(finalText)) { stopVoiceLoop(); return; }
-          lastVoiceRef.current = true;
-          voiceLoopRef.current = true;
-          handleSendRef.current?.(finalText, { viaVoice: true });
-        } else if (interim) setInput(interim);
-      };
-      rec.onend = () => setListening(false);
-      rec.onerror = (e) => {
-        if (e?.error === 'not-allowed' || e?.error === 'audio-capture') voiceLoopRef.current = false;
-        setListening(false);
-      };
-      recogRef.current = rec;
-      setListening(true);
-      rec.start();
-    } catch (err) { setListening(false); }
+  const turnVoiceOff = (note = true) => {
+    voiceOnRef.current = false;
+    setVoiceOn(false);
+    loopRef.current?.stop();
+    stopSpeaking();
+    setSpeaking(false);
+    if (note) setShowStopped(true);
   };
+
+  const turnVoiceOn = () => {
+    setShowStopped(false);
+    setVoiceError(false);
+    if (ensureLoop().start()) {
+      voiceOnRef.current = true;
+      setVoiceOn(true);
+      lastVoiceRef.current = true;
+    } else {
+      setVoiceError(true);
+    }
+  };
+
+  /** One spoken phrase in: a stop phrase ends voice mode (it is not
+   * a command), a cancel word during the SOS countdown cancels the
+   * SOS, everything else runs through the normal command pipeline. */
+  const onTranscript = (text) => {
+    lastVoiceRef.current = true;
+    if (sosRef.current && SOS_CANCEL_RE.test(text)) {
+      handleCommandRef.current?.(text, { viaVoice: true });
+      return;
+    }
+    if (VOICE_STOP_RE.test(text)) {
+      turnVoiceOff();
+      return;
+    }
+    handleCommandRef.current?.(text, { viaVoice: true });
+  };
+  onTranscriptRef.current = onTranscript;
 
   const onMicClick = () => {
-    if (listening || voiceLoopRef.current) { stopVoiceLoop(); return; }
-    startVoice();
+    if (voiceOn) { turnVoiceOff(); return; }
+    turnVoiceOn();
   };
+
+  // Leaving the page stops recognition and speech for good.
+  useEffect(() => () => {
+    loopRef.current?.stop();
+    stopSpeaking();
+  }, []);
 
   const toggleVoiceReplies = () => {
     setVoiceReplies((v) => {
@@ -252,10 +278,20 @@ const FloatingAI = () => {
   };
 
   const closePanel = () => {
-    stopVoiceLoop();
+    turnVoiceOff(false);
     stopSpeaking();
     setOpen(false);
   };
+
+  const voiceStatus = (!voiceSupported || voiceError)
+    ? t('aiVoiceUnsupported')
+    : speaking
+      ? t('aiSpeaking')
+      : voiceOn
+        ? `${t('aiListening')} · ${t('aiStopHint')}`
+        : showStopped
+          ? t('aiVoiceStopped')
+          : t('aiTapToTalk');
 
   // On the full AI page the assistant is already open full-screen;
   // the floating button would cover the page's own Send button.
@@ -303,11 +339,11 @@ const FloatingAI = () => {
           <div ref={listRef} className="flex-1 overflow-y-auto p-3 space-y-3">
             {messages.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-4">
-                <AiAvatar gender={user?.gender} size={72} alive />
+                <AiAvatar gender={user?.gender} size={168} alive full />
                 <p className="text-xs max-w-[240px]" style={{ color: 'var(--text-secondary)' }}>{t('aiAgentHint')}</p>
                 <div className="flex flex-wrap justify-center gap-1.5 px-2">
                   {quickChips.map((chip) => (
-                    <button key={chip} onClick={() => handleSend(chip)}
+                    <button key={chip} onClick={() => handleCommand(chip)}
                       className="text-[11px] px-2.5 py-1.5 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 font-semibold" style={{ color: 'var(--brand)' }}>
                       {chip}
                     </button>
@@ -360,28 +396,18 @@ const FloatingAI = () => {
             <div ref={endRef} />
           </div>
 
-          {/* Input */}
-          <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="p-3 shrink-0 flex gap-2 border-t border-white/5" style={{ background: 'var(--bg-surface)' }}>
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={listening ? t('aiListening') : t('aiInputPh')}
-              disabled={loading}
-              className="flex-1 glass-input text-xs py-2.5"
-            />
-            {SR && (
-              <button type="button" onClick={onMicClick} disabled={loading}
-                className="py-2.5 px-3 shrink-0 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10 inline-flex items-center justify-center"
-                style={listening ? { background: '#dc2626', color: '#fff', borderColor: '#dc2626' } : { color: 'var(--brand)' }}
-                aria-label="Voice input">
-                <Mic className="w-4 h-4" />
-              </button>
-            )}
-            <button type="submit" disabled={loading || !input.trim()} className="btn-primary py-2.5 px-3.5 shrink-0" aria-label="Send message">
-              <Send className="w-4 h-4" />
+          {/* Voice-only footer: one big mic button. Tap once and the
+              agent keeps listening; say "stop" or tap again to end. */}
+          <div className="p-3 shrink-0 flex flex-col items-center gap-1.5 border-t border-white/5" style={{ background: 'var(--bg-surface)' }}>
+            <button type="button" onClick={onMicClick}
+              className="relative w-14 h-14 rounded-full inline-flex items-center justify-center text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
+              style={{ background: voiceOn ? '#dc2626' : 'linear-gradient(135deg,#d946ef,#7c3aed)' }}
+              aria-label="Voice input">
+              {voiceOn && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(220,38,38,.35)' }} />}
+              <Mic className="w-6 h-6 relative" />
             </button>
-          </form>
+            <p className="text-[11px] text-center leading-snug" style={{ color: 'var(--text-secondary)' }}>{voiceStatus}</p>
+          </div>
         </div>
       )}
 
