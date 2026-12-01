@@ -270,8 +270,8 @@ export const Navbar = () => {
       <>
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[999]" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />
         <div
-          className="fixed top-0 right-0 h-full w-[min(320px,100vw)] z-[1000] shadow-2xl flex flex-col"
-          style={{ background: 'var(--bg-surface)', borderLeft: '1px solid var(--border-color)' }}
+          className="fixed top-3 right-3 bottom-3 w-[min(280px,84vw)] z-[1000] shadow-2xl flex flex-col rounded-3xl overflow-hidden"
+          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}
           role="dialog" aria-modal="true" aria-label="Navigation menu"
         >
           <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--border-color)' }}>
@@ -312,7 +312,7 @@ export const Navbar = () => {
               ].map((link) => {
                 if (link.heading) {
                   return (
-                    <span key={`h-${link.heading}`} className="block px-4 pt-5 pb-1.5 text-[9px] font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+                    <span key={`h-${link.heading}`} className="block px-4 pt-4 pb-1.5 text-[9px] font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
                       {link.heading}
                     </span>
                   );
@@ -322,7 +322,7 @@ export const Navbar = () => {
                 return (
                   <Link key={link.name} to={link.path} onClick={() => setMobileMenuOpen(false)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center px-4 py-3.5 rounded-lg text-sm font-medium transition-colors ${active ? 'text-fuchsia-400' : ''}`}
+                    className={`flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors ${active ? 'text-fuchsia-400' : ''}`}
                     style={{
                       color: active ? undefined : 'var(--text-secondary)',
                       backgroundColor: active ? 'rgba(168, 85, 247, 0.12)' : undefined,

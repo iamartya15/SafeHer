@@ -22,6 +22,18 @@ const ESRI_TILES = {
 };
 const ESRI_ATTRIBUTION = 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ; Data &copy; OpenStreetMap contributors';
 
+// OpenStreetMap's own tiles carry the most local names in India
+// (mohallas, chowks, small roads) because local contributors map
+// them. Offered as the default base layer since the owner's repeated
+// complaint was missing place names on the clean Esri canvas; the
+// Esri pair stays one tap away in the layers control for the calmer,
+// theme-matched look.
+const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const MAP_STYLE_KEY = 'safeher-map-style';
+const LAYER_NAME_OSM = 'OSM — Zyada Naam';
+const LAYER_NAME_ESRI = 'Esri — Saaf Map';
+
 // Track the app's resolved theme. data-theme is always resolved to
 // dark|light by the pre-paint script / ThemeContext (even when the
 // stored preference is 'system'), so observing the attribute keeps
@@ -134,6 +146,8 @@ export const InteractiveMap = ({
   const mapInstanceRef = useRef(null);
   const baseLayerRef = useRef(null);
   const labelsLayerRef = useRef(null);
+  const osmLayerRef = useRef(null);
+  const esriGroupRef = useRef(null);
   const userMarkerRef = useRef(null);
   const userCircleRef = useRef(null);
   const clickMarkerRef = useRef(null);
@@ -167,10 +181,34 @@ export const InteractiveMap = ({
 
     baseLayerRef.current = L.tileLayer(tiles.base, {
       attribution: ESRI_ATTRIBUTION
-    }).addTo(map);
+    });
     labelsLayerRef.current = L.tileLayer(tiles.labels, {
       pane: 'labels'
-    }).addTo(map);
+    });
+    esriGroupRef.current = L.layerGroup([baseLayerRef.current, labelsLayerRef.current]);
+    osmLayerRef.current = L.tileLayer(OSM_TILES, {
+      attribution: OSM_ATTRIBUTION,
+      maxZoom: 19
+    });
+
+    // Default to OSM (most local names); restore the user's last
+    // choice when they used the layers control before.
+    let savedStyle = null;
+    try { savedStyle = localStorage.getItem(MAP_STYLE_KEY); } catch { savedStyle = null; }
+    if (savedStyle === 'esri') esriGroupRef.current.addTo(map);
+    else osmLayerRef.current.addTo(map);
+
+    const layersControl = L.control.layers(
+      {
+        [LAYER_NAME_OSM]: osmLayerRef.current,
+        [LAYER_NAME_ESRI]: esriGroupRef.current
+      },
+      null,
+      { position: 'topright', collapsed: true }
+    ).addTo(map);
+    map.on('baselayerchange', (e) => {
+      try { localStorage.setItem(MAP_STYLE_KEY, e.name === LAYER_NAME_ESRI ? 'esri' : 'osm'); } catch { /* private mode */ }
+    });
 
     mapInstanceRef.current = map;
 
@@ -205,6 +243,8 @@ export const InteractiveMap = ({
       markerClusterGroupRef.current = null;
       baseLayerRef.current = null;
       labelsLayerRef.current = null;
+      osmLayerRef.current = null;
+      esriGroupRef.current = null;
     };
   }, [center, onBoundsChange, onMapClick, zoom]);
 
