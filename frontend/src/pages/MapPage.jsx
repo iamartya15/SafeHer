@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from '../context/i18nContext';
 import { useGeolocation } from '../hooks/useGeolocation';
 import * as incidentService from '../services/incidentService';
 import * as mapService from '../services/mapService';
@@ -25,6 +26,7 @@ import { formatDate } from '../utils/dateFormatter';
 import axios from 'axios';
 
 export const MapPage = () => {
+  const { t } = useTranslation();
   // Full geolocation state (2.3 fix): until now this page read only
   // latitude/longitude, so a fallback (IP / cached / Delhi default)
   // position was silently presented as the user's real location and
