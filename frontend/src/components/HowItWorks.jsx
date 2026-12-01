@@ -36,7 +36,7 @@ export const HowItWorks = () => {
   ];
 
   return (
-    <section className="py-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
+    <section className="py-12 px-4 md:px-8 max-w-7xl mx-auto space-y-8">
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300 text-xs font-bold uppercase tracking-wider">
           How It Works
@@ -47,15 +47,15 @@ export const HowItWorks = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="reveal-stagger grid grid-cols-2 lg:grid-cols-4 gap-4">
         {steps.map((s, idx) => {
           const Icon = s.icon;
           return (
-            <div key={idx} className="glass-card rounded-3xl p-6 border border-white/10 flex flex-col justify-between relative group hover:-translate-y-1 transition-all duration-300">
-              <div className="space-y-4">
+            <div key={idx} className="glass-card rounded-2xl p-4 border border-white/10 flex flex-col justify-between relative group hover:-translate-y-1 transition-all duration-300">
+              <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${s.color} border flex items-center justify-center`}>
-                    <Icon className="w-6 h-6" />
+                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${s.color} border flex items-center justify-center`}>
+                    <Icon className="w-5 h-5" />
                   </div>
                   <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest bg-white/5 px-2.5 py-1 rounded-full border border-white/5">
                     {s.badge}

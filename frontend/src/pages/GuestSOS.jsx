@@ -247,7 +247,7 @@ export const GuestSOS = () => {
       </div>
 
       {/* Loud Sounds — synthesized, tap again to stop */}
-      <div className="glass-card rounded-3xl p-6 border border-white/10 space-y-4">
+      <div className="reveal glass-card rounded-3xl p-6 border border-white/10 space-y-4">
         <h3 className="text-lg font-bold text-white flex items-center gap-2">
           <Volume2 className="w-5 h-5 text-amber-400" /> Loud Sounds
         </h3>
@@ -281,7 +281,7 @@ export const GuestSOS = () => {
       </div>
 
       {/* GPS Location & Live Dispatch */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="reveal grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* GPS Card */}
         <div className="glass-card rounded-3xl p-6 border border-white/10 space-y-4">

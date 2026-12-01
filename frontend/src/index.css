@@ -44,28 +44,32 @@
 }
 
 [data-theme="light"] {
-  --bg-base:        #f8fafc;
+  /* Round-2 (2.3): light mode gets a real palette instead of washed
+     slate-on-white — a soft lavender base, brand-tinted borders and
+     shadows, a visible fuchsia/violet wash behind the page, and a
+     darker muted text for genuine contrast. */
+  --bg-base:        #f4f1fa;
   --bg-surface:     #ffffff;
-  --bg-card:        rgba(255, 255, 255, 0.85);
-  --bg-elevated:    rgba(255, 255, 255, 0.95);
+  --bg-card:        rgba(255, 255, 255, 0.92);
+  --bg-elevated:    rgba(255, 255, 255, 0.98);
   --bg-input:       #ffffff;
-  --border-color:   rgba(0, 0, 0, 0.08);
-  --border-muted:   rgba(0, 0, 0, 0.06);
+  --border-color:   rgba(124, 58, 237, 0.18);
+  --border-muted:   rgba(124, 58, 237, 0.10);
   --text-primary:   #0f172a;
   --text-secondary: #475569;
-  --text-muted:     #64748b;
-  --text-placeholder: #94a3b8;
+  --text-muted:     #5b6b84;
+  --text-placeholder: #8494ad;
   --scrollbar-thumb: #9333ea;
-  --scrollbar-track: #e2e8f0;
+  --scrollbar-track: #eae5f6;
   --input-bg:       #ffffff;
-  --input-border:   rgba(148, 163, 184, 0.4);
-  --card-shadow:    0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
-  --body-gradient-1: rgba(192, 38, 211, 0.03);
-  --body-gradient-2: rgba(124, 58, 237, 0.03);
+  --input-border:   rgba(124, 58, 237, 0.32);
+  --card-shadow:    0 10px 30px -12px rgba(124, 58, 237, 0.22), 0 2px 6px rgba(30, 27, 75, 0.06);
+  --body-gradient-1: rgba(192, 38, 211, 0.10);
+  --body-gradient-2: rgba(124, 58, 237, 0.10);
   --dropdown-bg:    #ffffff;
-  --hover-bg:       rgba(0, 0, 0, 0.04);
-  --badge-bg:       #f1f5f9;
-  --focus-ring-offset: #f8fafc;
+  --hover-bg:       rgba(147, 51, 234, 0.07);
+  --badge-bg:       #f0eafd;
+  --focus-ring-offset: #f4f1fa;
   /* SafeHer 2.0 semantic tokens */
   --brand:          #c026d3;
   --brand-strong:   #a21caf;
@@ -253,11 +257,11 @@
 [data-theme="light"] .bg-slate-950\/90,
 [data-theme="light"] .bg-slate-950\/80,
 [data-theme="light"] .bg-slate-950\/60,
-[data-theme="light"] .bg-slate-950\/40 { background-color: rgba(248, 250, 252, 0.92) !important; }
+[data-theme="light"] .bg-slate-950\/40 { background-color: rgba(250, 249, 253, 0.94) !important; }
 [data-theme="light"] .bg-slate-900\/80,
 [data-theme="light"] .bg-slate-900\/50,
 [data-theme="light"] .bg-slate-900\/40,
-[data-theme="light"] .bg-slate-900\/30 { background-color: rgba(241, 245, 249, 0.6) !important; }
+[data-theme="light"] .bg-slate-900\/30 { background-color: rgba(242, 239, 250, 0.65) !important; }
 
 [data-theme="light"] .bg-white\/5 { background-color: rgba(0, 0, 0, 0.03) !important; }
 [data-theme="light"] .bg-white\/10 { background-color: rgba(0, 0, 0, 0.05) !important; }
@@ -274,20 +278,20 @@
 
 /* ─── Glass card override ──────────────────────────────────────── */
 [data-theme="light"] .glass-card {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(0, 0, 0, 0.07);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(124, 58, 237, 0.16);
+  box-shadow: 0 10px 30px -12px rgba(124, 58, 237, 0.20), 0 2px 6px rgba(30, 27, 75, 0.05);
 }
 
 /* ─── Navbar / Sidebar / Dropdowns ─────────────────────────────── */
 [data-theme="light"] nav {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border-bottom-color: rgba(0, 0, 0, 0.06) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom-color: rgba(124, 58, 237, 0.14) !important;
+  box-shadow: 0 4px 20px -8px rgba(124, 58, 237, 0.18);
 }
 [data-theme="light"] aside {
-  background: rgba(248, 250, 252, 0.95) !important;
-  border-right-color: rgba(0, 0, 0, 0.06) !important;
+  background: rgba(248, 246, 253, 0.97) !important;
+  border-right-color: rgba(124, 58, 237, 0.12) !important;
 }
 
 [data-theme="light"] .bg-slate-900 {
@@ -357,6 +361,11 @@
 [data-theme="light"] .hold-for-help .text-slate-100 { color: #f1f5f9 !important; }
 [data-theme="light"] .hold-for-help .text-slate-500 { color: #a8b3c7 !important; }
 
+/* 2.3 round-2: toasts are deliberately dark in both themes (inline
+   near-black background in App.jsx), so the global .text-white
+   override must not flip their text dark-on-dark in light mode. */
+[data-theme="light"] .toast-dark { color: #ffffff !important; }
+
 /* 2.1.1: the app-download banner is also a deliberately-dark showcase
    card in both themes; keep its dark gradient and light text in light
    mode (found unreadable in the 2.1.1 simplicity screenshot pass). */
@@ -366,10 +375,11 @@
 [data-theme="light"] .app-download-banner .text-slate-300 { color: #cbd5e1 !important; }
 [data-theme="light"] .app-download-banner .text-slate-400 { color: #94a3b8 !important; }
 
-/* 2.1: readable placeholders on light form fields */
+/* 2.1: readable placeholders on light form fields (darkened a step
+   further in the 2.3 light-palette pass for real contrast). */
 [data-theme="light"] input::placeholder,
 [data-theme="light"] textarea::placeholder {
-  color: #94a3b8 !important;
+  color: #8494ad !important;
 }
 
 [data-theme="light"] .bg-red-600 .text-white,
@@ -478,6 +488,58 @@ body.drawer-open { overflow: hidden; }
   animation: themeIconSpin 0.35s ease-out forwards;
 }
 
+/* ─── Ambient background (2.3): continuous slow drift behind all pages.
+   Fixed layer, transform-only keyframes, cheap on slow phones. The
+   blobs use low-alpha brand gradients; light mode softens them further.
+   Disabled under prefers-reduced-motion. ─────────────────────────── */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  will-change: transform;
+}
+.ambient-blob-1 {
+  width: 55vmax; height: 55vmax;
+  top: -18vmax; left: -14vmax;
+  background: radial-gradient(circle at 35% 35%, rgba(217, 70, 239, 0.20), rgba(217, 70, 239, 0) 65%);
+  animation: ambientDrift1 36s ease-in-out infinite alternate;
+}
+.ambient-blob-2 {
+  width: 48vmax; height: 48vmax;
+  right: -16vmax; top: 22vh;
+  background: radial-gradient(circle at 60% 40%, rgba(139, 92, 246, 0.18), rgba(139, 92, 246, 0) 65%);
+  animation: ambientDrift2 44s ease-in-out infinite alternate;
+}
+.ambient-blob-3 {
+  width: 42vmax; height: 42vmax;
+  left: 18vw; bottom: -20vmax;
+  background: radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.13), rgba(244, 63, 94, 0) 65%);
+  animation: ambientDrift3 30s ease-in-out infinite alternate;
+}
+@keyframes ambientDrift1 {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(9vw, 6vh) scale(1.12); }
+}
+@keyframes ambientDrift2 {
+  from { transform: translate(0, 0) scale(1.05); }
+  to   { transform: translate(-7vw, 9vh) scale(0.94); }
+}
+@keyframes ambientDrift3 {
+  from { transform: translate(0, 0) scale(0.95); }
+  to   { transform: translate(6vw, -7vh) scale(1.1); }
+}
+[data-theme="light"] .ambient-blob { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) {
+  .ambient-blob { animation: none; }
+}
+
 /* ─── Scroll reveal (light movement, transform/opacity only) ──────── */
 .reveal {
   opacity: 0;
@@ -497,7 +559,45 @@ body.drawer-open { overflow: hidden; }
   0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(1); }
   50%      { opacity: 0.95; transform: translate(-50%, -50%) scale(1.08); }
 }
-.hero-glow { animation: heroGlow 7s ease-in-out infinite; }
+.hero-glow { animation: heroGlow 7s ease-in-out infinite, heroGlowDrift 16s ease-in-out infinite; }
+
+/* Slow drift for the hero glow. Uses the standalone `translate`
+   property so it composes with heroGlow's transform instead of
+   fighting it. */
+@keyframes heroGlowDrift {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 26px -20px; }
+}
+
+/* Soft float for the hero SOS call-to-action. */
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+.hero-float { animation: heroFloat 6s ease-in-out infinite; }
+
+/* Slow gradient shift for the hero headline accent. */
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+.gradient-animate { background-size: 200% auto; animation: gradientShift 9s ease-in-out infinite; }
+
+/* Staggered reveal for card groups (2.3): children fade up in
+   sequence when the group enters the viewport. The final keyframe
+   holds only opacity, so hover transforms on the cards keep working
+   after the entrance. */
+.reveal-stagger > * { opacity: 0; }
+.reveal-stagger.is-visible > * { animation: staggerUp 0.55s ease forwards; }
+.reveal-stagger.is-visible > *:nth-child(2) { animation-delay: 0.07s; }
+.reveal-stagger.is-visible > *:nth-child(3) { animation-delay: 0.14s; }
+.reveal-stagger.is-visible > *:nth-child(4) { animation-delay: 0.21s; }
+.reveal-stagger.is-visible > *:nth-child(5) { animation-delay: 0.28s; }
+.reveal-stagger.is-visible > *:nth-child(6) { animation-delay: 0.35s; }
+@keyframes staggerUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; }
+}
 
 .sos-pulse { position: relative; }
 .sos-pulse::after {
@@ -518,8 +618,10 @@ body.drawer-open { overflow: hidden; }
 
 .card-lift { transition: transform 0.3s ease, border-color 0.3s ease; }
 .card-lift:hover { transform: translateY(-4px); }
+.card-lift:active { transform: translateY(-1px) scale(0.99); }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-glow, .sos-pulse::after { animation: none; }
-  .card-lift:hover { transform: none; }
+  .hero-glow, .sos-pulse::after, .hero-float, .gradient-animate { animation: none; }
+  .card-lift:hover, .card-lift:active { transform: none; }
+  .reveal-stagger > * { opacity: 1; animation: none; }
 }

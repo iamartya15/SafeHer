@@ -11,6 +11,7 @@ import { getLatestNews } from '../services/newsService';
 import { OFFICIAL_STATISTICS, SUCCESS_STORIES, EMERGENCY_DIRECTORY } from '../data/verifiedData';
 import ComingSoonCard from '../components/ComingSoonCard';
 import HowItWorks from '../components/HowItWorks';
+import ImageRotator from '../components/ImageRotator';
 import AppDownloadBadges from '../components/AppDownloadBadges';
 import { Route, Gauge, Flame, Footprints } from 'lucide-react';
 
@@ -27,22 +28,8 @@ export const Home = () => {
   const [isLiveNewsApi, setIsLiveNewsApi] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
 
-  // Light scroll-reveal: fade sections up as they enter the viewport.
-  useEffect(() => {
-    const els = document.querySelectorAll('.reveal');
-    if (!('IntersectionObserver' in window)) {
-      els.forEach((el) => el.classList.add('is-visible'));
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
-      }),
-      { threshold: 0.08 }
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
+  // Scroll reveal is handled site-wide by RevealObserver (App level)
+  // since 2.3; this page only carries the .reveal classes.
 
   const fetchNews = async (cat, page) => {
     setNewsLoading(true);
@@ -87,12 +74,17 @@ export const Home = () => {
       
       {/* 1. HERO SECTION */}
       <section className="reveal relative pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto flex flex-col items-center text-center">
-        {/* Decorative backdrop photo (city street at dusk) — illustrative only */}
-        <img
-          src="/images/hero-street.jpg"
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover opacity-[0.14] -z-10 rounded-[2.5rem] pointer-events-none"
+        {/* Decorative backdrop photos (city streets) — illustrative
+            only, crossfading rotator; static under reduced motion */}
+        <ImageRotator
+          images={[
+            '/images/hero-street.jpg',
+            '/images/street-crossing-night.jpg',
+            '/images/street-market.jpg',
+            '/images/street-walk-night.jpg'
+          ]}
+          className="absolute inset-0 -z-10 rounded-[2.5rem] overflow-hidden opacity-[0.14] pointer-events-none"
+          imgClassName="absolute inset-0 w-full h-full object-cover"
         />
         <div className="hero-glow absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] md:w-[700px] h-[400px] md:h-[700px] bg-purple-600/10 rounded-full blur-3xl -z-10" />
         
@@ -103,7 +95,7 @@ export const Home = () => {
 
           <motion.h1 variants={itemVariants} className="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.1]">
             {t('heroTitleLine1')} <br />
-            <span className="bg-gradient-to-r from-fuchsia-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent">
+            <span className="gradient-animate bg-gradient-to-r from-fuchsia-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent">
               {t('heroTitleLine2')}
             </span>
           </motion.h1>
@@ -113,7 +105,7 @@ export const Home = () => {
           </motion.p>
 
           <motion.div variants={itemVariants} className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link to="/guest-sos" className="sos-pulse btn-primary bg-red-600 hover:bg-red-500 border-red-400 text-white font-extrabold flex items-center gap-2 group py-3.5 px-8 text-base shadow-xl shadow-red-950/40">
+            <Link to="/guest-sos" className="hero-float sos-pulse btn-primary bg-red-600 hover:bg-red-500 border-red-400 text-white font-extrabold flex items-center gap-2 group py-3.5 px-8 text-base shadow-xl shadow-red-950/40">
               <PhoneCall className="w-6 h-6" />
               <span>{t('btnGuestSosNow')}</span>
             </Link>
@@ -195,11 +187,14 @@ export const Home = () => {
          </div>
 
          <figure className="rounded-3xl overflow-hidden border border-white/5">
-           <img
-             src="/images/street-people.jpg"
-             alt="People walking on a city street at dusk (illustrative photo)"
-             loading="lazy"
-             className="w-full h-48 md:h-64 object-cover"
+           <ImageRotator
+             images={[
+               '/images/street-people.jpg',
+               '/images/street-market.jpg',
+               '/images/street-crossing-night.jpg'
+             ]}
+             className="relative w-full h-48 md:h-64"
+             imgClassName="absolute inset-0 w-full h-full object-cover"
            />
            <figcaption className="text-[10px] text-slate-500 px-4 py-2 bg-slate-900/60 text-left">
              Illustrative photo — not a SafeHer location.

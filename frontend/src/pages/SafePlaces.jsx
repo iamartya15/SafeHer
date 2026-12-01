@@ -48,7 +48,7 @@ const PlaceCard = ({ place, latitude, longitude, dataProvider }) => {
   // (b) were not photos of the actual place. A category icon is honest
   // and keeps the card compact and information-focused.
   return (
-    <div className="glass-card rounded-2xl border border-white/5 hover:border-fuchsia-500/30 transition-all duration-300 shadow-xl overflow-hidden flex flex-col h-full">
+    <div className="card-lift glass-card rounded-2xl border border-white/5 hover:border-fuchsia-500/30 transition-all duration-300 shadow-xl overflow-hidden flex flex-col h-full">
       <div className="p-5 flex-1 flex flex-col">
          <div className="flex items-start gap-3 mb-2">
             <span className={`shrink-0 rounded-xl p-2.5 border ${details.color}`}>
@@ -215,7 +215,7 @@ export const SafePlaces = () => {
     <div className="min-h-screen pt-24 px-4 md:px-8 pb-20 max-w-7xl mx-auto space-y-10">
       
       {/* Header */}
-      <div className="space-y-4 max-w-3xl">
+      <div className="reveal space-y-4 max-w-3xl">
         <div className="inline-flex items-center gap-2 text-fuchsia-400 font-bold uppercase tracking-wider text-sm">
           <MapPin className="w-4 h-4" /> Community Map Data
         </div>

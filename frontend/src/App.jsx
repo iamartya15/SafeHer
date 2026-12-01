@@ -20,6 +20,7 @@ import Register from './pages/Register';
 
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
+import RevealObserver from './components/RevealObserver';
 
 // Global Floating SOS Component
 
@@ -64,6 +65,15 @@ function App() {
           <AuthProvider>
             <NotificationProvider>
               <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <RevealObserver />
+                {/* Continuous ambient background motion (2.3): three soft
+                    brand blobs drift slowly behind every page. Pure CSS,
+                    transform-only, off under prefers-reduced-motion. */}
+                <div className="ambient-bg" aria-hidden="true">
+                  <span className="ambient-blob ambient-blob-1" />
+                  <span className="ambient-blob ambient-blob-2" />
+                  <span className="ambient-blob ambient-blob-3" />
+                </div>
                 <Routes>
                   {/* Public Page Routes */}
                   <Route element={<MainLayout />}>
@@ -113,7 +123,7 @@ function App() {
               <Toaster
                 position="top-right"
                 toastOptions={{
-                  className: 'glass-card text-white border border-white/10 text-xs font-medium rounded-xl px-4 py-3',
+                  className: 'glass-card toast-dark text-white border border-white/10 text-xs font-medium rounded-xl px-4 py-3',
                   style: {
                     background: 'rgba(15, 23, 42, 0.9)',
                     backdropFilter: 'blur(12px)'

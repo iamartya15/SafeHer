@@ -45,7 +45,7 @@ const ThemeToggleButton = ({ theme, toggleTheme }) => {
   return (
     <button
       onClick={toggleTheme}
-      className="relative p-2 rounded-full transition-all duration-300 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+      className="relative p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full transition-all duration-300 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
       style={{
         color: effective === 'dark' ? '#c084fc' : '#f59e0b',
         backgroundColor: 'var(--hover-bg)'
@@ -210,6 +210,14 @@ export const Navbar = () => {
   const filteredMore = filterLinks(moreLinks);
   const filteredAdmin = filterLinks(adminGuardianLinks);
 
+  // Round-2 declutter: for signed-out visitors the header's red pill
+  // IS the Guest SOS action, so listing Guest SOS again inside the
+  // More menu / drawer only adds congestion. Signed-in users keep it
+  // in the menu because their pill leads to the SOS Center instead.
+  const moreMenuLinks = filteredMore.filter(
+    (link) => isAuthenticated || link.path !== '/guest-sos'
+  );
+
   const renderNotificationList = () => (
     <>
       <div className="px-4 py-3 flex justify-between items-center" style={{ borderBottom: '1px solid var(--border-color)', background: 'var(--bg-surface)' }}>
@@ -276,19 +284,20 @@ export const Navbar = () => {
             </button>
           </div>
 
-          <div className="px-5 py-3 border-b border-white/10 flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-300">Language</span>
+          <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border-color)' }}>
+            <span className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>Language</span>
             <button
               onClick={() => toggleLanguage()}
-              className="px-3 py-1 bg-purple-500/20 text-purple-300 font-bold text-xs rounded-lg border border-purple-500/30 flex items-center gap-1.5"
+              className="px-3.5 py-2 font-bold text-xs rounded-lg flex items-center gap-1.5"
+              style={{ backgroundColor: 'rgba(168, 85, 247, 0.14)', color: 'var(--brand)', border: '1px solid rgba(168, 85, 247, 0.35)' }}
             >
               <Languages className="w-3.5 h-3.5" /> {language === 'en' ? 'हिन्दी' : 'English'}
             </button>
           </div>
 
 
-          <div className="flex-1 overflow-y-auto px-3 py-3">
-            <nav className="space-y-1">
+          <div className="flex-1 overflow-y-auto px-3 py-4">
+            <nav className="space-y-1.5">
               {[
                 ...(isAuthenticated
                   ? [
@@ -297,13 +306,13 @@ export const Navbar = () => {
                       { heading: t('navAccount') },
                       ...accountLinks,
                       { heading: t('navPublicInfo') },
-                      ...filteredMore,
+                      ...moreMenuLinks,
                     ]
-                  : [...filteredPrimary, ...filteredMore]),
+                  : [...filteredPrimary, ...moreMenuLinks]),
               ].map((link) => {
                 if (link.heading) {
                   return (
-                    <span key={`h-${link.heading}`} className="block px-4 pt-4 pb-1 text-[9px] font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+                    <span key={`h-${link.heading}`} className="block px-4 pt-5 pb-1.5 text-[9px] font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
                       {link.heading}
                     </span>
                   );
@@ -313,7 +322,7 @@ export const Navbar = () => {
                 return (
                   <Link key={link.name} to={link.path} onClick={() => setMobileMenuOpen(false)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors ${active ? 'text-fuchsia-400' : ''}`}
+                    className={`flex items-center px-4 py-3.5 rounded-lg text-sm font-medium transition-colors ${active ? 'text-fuchsia-400' : ''}`}
                     style={{
                       color: active ? undefined : 'var(--text-secondary)',
                       backgroundColor: active ? 'rgba(168, 85, 247, 0.12)' : undefined,
@@ -369,17 +378,37 @@ export const Navbar = () => {
               More <ChevronDown className="w-3.5 h-3.5" />
             </button>
             {showMoreMenu && (
-              <div className="absolute top-full left-0 mt-4 w-48 rounded-xl overflow-hidden shadow-2xl z-50 py-2 border border-white/10"
+              <div className="absolute top-full left-0 mt-4 w-64 rounded-2xl overflow-hidden shadow-2xl z-50 px-2 py-2.5 border border-white/10"
                 style={{ background: 'var(--dropdown-bg)' }}>
-                {[...filteredMore, ...filteredAdmin].map((link) => (
+                <span className="block px-3 pt-1.5 pb-1 text-[9px] font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+                  {t('navPublicInfo')}
+                </span>
+                {moreMenuLinks.map((link) => (
                   <Link key={link.name} to={link.path}
                     onClick={() => setShowMoreMenu(false)}
-                    className="block px-4 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-purple-400"
+                    className="block px-3 py-3 rounded-lg text-sm transition-colors hover:bg-white/5 hover:text-purple-400"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {link.name}
                   </Link>
                 ))}
+                {filteredAdmin.length > 0 && (
+                  <>
+                    <div className="my-2 mx-1" style={{ borderTop: '1px solid var(--border-muted)' }} />
+                    <span className="block px-3 pt-1 pb-1 text-[9px] font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+                      Workspace
+                    </span>
+                    {filteredAdmin.map((link) => (
+                      <Link key={link.name} to={link.path}
+                        onClick={() => setShowMoreMenu(false)}
+                        className="block px-3 py-3 rounded-lg text-sm transition-colors hover:bg-white/5 hover:text-purple-400"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {link.name}
+                      </Link>
+                    ))}
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -431,20 +460,20 @@ export const Navbar = () => {
                     {user.role && <p className="text-[10px] truncate text-purple-300 capitalize mt-0.5">{user.role} account</p>}
                   </div>
                   {!onAppRoute && (
-                    <Link to="/dashboard" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:text-white">
+                    <Link to="/dashboard" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2.5 text-xs text-slate-300 hover:text-white">
                       <LayoutDashboard className="w-4 h-4 text-purple-400" /> Dashboard
                     </Link>
                   )}
-                  <Link to="/profile" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:text-white">
+                  <Link to="/profile" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2.5 text-xs text-slate-300 hover:text-white">
                     <User className="w-4 h-4 text-purple-400" /> My Profile
                   </Link>
-                  <Link to="/guardian" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:text-white">
+                  <Link to="/guardian" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2.5 text-xs text-slate-300 hover:text-white">
                     <HeartHandshake className="w-4 h-4 text-purple-400" /> Trusted Contacts
                   </Link>
-                  <Link to="/settings" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:text-white">
+                  <Link to="/settings" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2.5 text-xs text-slate-300 hover:text-white">
                     <Settings className="w-4 h-4 text-purple-400" /> Settings
                   </Link>
-                  <button onClick={() => { setShowProfileMenu(false); handleLogout(); }} className="w-full flex items-center gap-2 px-4 py-2 text-xs text-red-400 hover:text-red-300">
+                  <button onClick={() => { setShowProfileMenu(false); handleLogout(); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-red-400 hover:text-red-300">
                     <LogOut className="w-4 h-4" /> Logout
                   </button>
                 </div>
@@ -458,10 +487,13 @@ export const Navbar = () => {
           )}
         </div>
 
-        {/* Mobile Hamburger */}
-        <div className="flex items-center gap-2 lg:hidden">
+        {/* Mobile bar: the single emergency action, the theme toggle
+            (owner asked for it up top, not buried in the drawer) and
+            the hamburger. */}
+        <div className="flex items-center gap-1.5 lg:hidden">
           <Link to={isAuthenticated ? '/sos' : '/guest-sos'} className="bg-red-600 text-white font-extrabold text-[10px] px-2.5 py-1.5 rounded-full uppercase">SOS</Link>
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 text-slate-300">
+          <ThemeToggleButton theme={theme} toggleTheme={toggleTheme} />
+          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-300" aria-label="Menu">
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>

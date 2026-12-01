@@ -1,19 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
-import {  Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { useGeolocation } from '../hooks/useGeolocation';
 import * as sosService from '../services/sosService';
 import * as incidentService from '../services/incidentService';
 import * as guardianService from '../services/guardianService';
 import {
   ShieldAlert,
-  MapPin,
   AlertTriangle,
   Compass,
   ArrowUpRight,
-  RefreshCw,
-  PlusCircle,
-  HelpCircle,
   Activity,
   Battery,
   Loader2
@@ -22,26 +17,30 @@ import { toast } from 'react-hot-toast';
 import { getAvatarSrc } from '../utils/avatar';
 import { formatDate, formatTime } from '../utils/dateFormatter';
 import { useNotifications } from '../context/NotificationContext';
-import HoldForHelp from '../components/HoldForHelp';
-import { readBatteryLevel } from '../utils/mediaCapture';
+
+// 2.3: the Dashboard is a light overview only. The full hold-for-help
+// SOS panel lives solely on /sos (SosAlerts); here there is just an
+// entry card, or a compact banner while an SOS is active.
+const formatElapsed = (ms) => {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};
 
 export const Dashboard = () => {
   const { user } = useAuth();
   const { fetchNotifications } = useNotifications();
-  
-  const { latitude, longitude, accuracy, isFallback, locationSource, loading: geoLoading, refresh: refreshGeo } = useGeolocation();
 
-  const [locationUpdatedAt, setLocationUpdatedAt] = useState(null);
   const [guardiansCount, setGuardiansCount] = useState(null);
-
-  useEffect(() => {
-    if (latitude && longitude) setLocationUpdatedAt(new Date());
-  }, [latitude, longitude]);
-
   const [sosHistory, setSosHistory] = useState([]);
   const [activeSos, setActiveSos] = useState(null);
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [elapsed, setElapsed] = useState(0);
 
   const mountedRef = useRef(true);
 
@@ -50,6 +49,17 @@ export const Dashboard = () => {
       mountedRef.current = false;
     };
   }, []);
+
+  // Live elapsed timer while an SOS is active (same pattern as the
+  // /sos panel; display only, no API calls).
+  useEffect(() => {
+    if (!activeSos) { setElapsed(0); return; }
+    const from = activeSos.createdAt ? new Date(activeSos.createdAt).getTime() : Date.now();
+    const update = () => setElapsed(Date.now() - from);
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [activeSos]);
 
   const loadData = async () => {
     try {
@@ -90,49 +100,6 @@ export const Dashboard = () => {
     loadData();
   }, []);
 
-  const handleTriggerSOS = async (alertType = 'unsafe', media = {}) => {
-    if (!latitude || !longitude) {
-      toast.error('Location is required to trigger SOS. Please enable GPS permissions.');
-      return;
-    }
-    // useGeolocation always returns coordinates (IP/cache/Delhi default as fallback).
-    // Never block an emergency SOS, but warn honestly when it is not a real GPS fix.
-    if (isFallback) {
-      toast('GPS fix nahi mila — SOS approximate location ke saath jayega. GPS on karke retry karna behtar hoga.', { icon: '⚠️', duration: 5000 });
-    }
-
-    const loadToast = toast.loading('Sending emergency SOS alerts...');
-    try {
-      // Battery only when the browser actually reports it (null on
-      // iPhone Safari) — the field is then omitted, never faked.
-      const batteryLevel = await readBatteryLevel();
-
-      const res = await sosService.triggerSOS({
-        latitude,
-        longitude,
-        alertType,
-        ...(batteryLevel !== null ? { batteryLevel } : {}),
-        ...(media.photoData ? { photoData: media.photoData } : {}),
-        ...(media.videoData ? { videoData: media.videoData } : {}),
-        browserInfo: {
-          userAgent: navigator.userAgent,
-          platform: navigator.platform,
-          screenResolution: `${window.screen.width}x${window.screen.height}`
-        }
-      });
-
-      if (res.success) {
-        toast.success('SOS Alert Dispatched! Guardians notified.', { id: loadToast });
-        setActiveSos(res.sos);
-        loadData();
-        fetchNotifications();
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error(err.response?.data?.message || 'Failed to trigger SOS alert.', { id: loadToast });
-    }
-  };
-
   const handleResolveSOS = async () => {
     if (!activeSos) return;
     const loadToast = toast.loading('Resolving SOS Alert...');
@@ -152,170 +119,90 @@ export const Dashboard = () => {
 
   return (
     <div className="space-y-6">
-      
-      {/* 1. Header / Welcome Card */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
-            {(() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })()}, <span className="bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent">{user?.name}</span>
-          </h1>
-          <p className="text-slate-400 text-xs mt-1">Your SOS, contacts and location.</p>
-        </div>
-        
-        {/* Active SOS Panel */}
-        {activeSos ? (
-          <button
-            onClick={handleResolveSOS}
-            className="flex items-center gap-2 px-5 py-3 rounded-xl border border-red-500 bg-red-500/10 text-red-400 font-bold hover:bg-red-500/20 shadow-lg shadow-red-500/10 animate-pulse text-sm"
-          >
-            <ShieldAlert className="w-5 h-5" />
-            <span>Active SOS: Click to Resolve</span>
-          </button>
-        ) : null}
+
+      {/* 1. Header / Welcome */}
+      <div>
+        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+          {(() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })()}, <span className="bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent">{user?.name}</span>
+        </h1>
+        <p className="text-slate-400 text-xs mt-1">Your SOS, contacts and recent reports.</p>
       </div>
 
+      {/* 2. SOS: compact entry card, or the active-alert banner.
+            The full hold-for-help panel lives only on /sos. */}
+      {activeSos ? (
+        <div className="reveal rounded-2xl bg-red-500/10 border border-red-500/30 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <span className="relative flex w-3 h-3 shrink-0">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-60 animate-ping" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-red-300">SOS active</p>
+              <p className="text-xs text-slate-400">
+                Elapsed <span className="font-mono font-bold text-white">{formatElapsed(elapsed)}</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link to="/sos" className="btn-secondary text-xs py-2.5 px-4">
+              View SOS
+            </Link>
+            <button
+              onClick={handleResolveSOS}
+              className="py-2.5 px-4 rounded-xl border-2 border-emerald-500/70 text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/10 active:scale-[0.98] transition-all"
+            >
+              ✓ I&apos;m Safe
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="reveal glass-card rounded-2xl p-6 border border-red-500/20 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+          <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0">
+            <ShieldAlert className="w-8 h-8 text-red-400" />
+          </div>
+          <div className="flex-1">
+            <h2 className="text-lg font-bold text-white">Emergency SOS</h2>
+            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+              Press and hold on the SOS page to alert your trusted contacts with your location.
+            </p>
+          </div>
+          <Link
+            to="/sos"
+            className="sos-pulse w-full sm:w-auto text-center bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm py-3.5 px-8 rounded-xl shadow-lg shadow-red-950/40 transition-colors"
+          >
+            Open Emergency SOS
+          </Link>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* 2. Left side columns */}
+
+        {/* 3. Left column: contacts summary + recent reports */}
         <div className="lg:col-span-2 space-y-6">
 
-          {/* Hold-for-help SOS (reel-style UI, 29 Nov 2026) */}
-          <HoldForHelp onTrigger={handleTriggerSOS} activeSos={activeSos} onResolve={handleResolveSOS} accuracy={accuracy} locationUpdatedAt={locationUpdatedAt} guardiansCount={guardiansCount} />
+          {/* Trusted Contacts Summary */}
+          <div className="reveal glass-card rounded-2xl p-6 border border-white/5">
+            <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">Trusted Contacts</span>
+            <h3 className="text-lg font-bold text-white mt-1">Who gets your SOS</h3>
 
-          {/* Location & Safety Status Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            {/* GPS Telemetry Card */}
-            <div className="glass-card rounded-2xl p-6 border border-white/5 flex flex-col justify-between">
-              <div className="flex justify-between items-start">
-                <div className="space-y-1">
-                  <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">GPS Telemetry</span>
-                  <h3 className="text-lg font-bold text-white">Current Location</h3>
-                </div>
-                <button
-                  onClick={refreshGeo}
-                  disabled={geoLoading}
-                  className="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-colors"
-                >
-                  <RefreshCw className={`w-4 h-4 ${geoLoading ? 'animate-spin text-purple-500' : ''}`} />
-                </button>
+            <div className="mt-4 p-4 rounded-xl bg-purple-500/5 border border-purple-500/10 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 shrink-0">
+                <Activity className="w-5 h-5 animate-pulse" />
               </div>
-
-              <div className="mt-4 space-y-2 bg-slate-950/40 p-3 rounded-lg border border-white/5 text-xs text-slate-300">
-                {geoLoading && !latitude ? (
-                  <div className="flex items-center justify-center py-2 text-slate-500">
-                    <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> Loading Coordinates...
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-500">Source</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                        locationSource === 'gps' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                        locationSource === 'gps-coarse' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
-                        locationSource === 'ip' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                        'bg-slate-700/50 text-slate-300 border border-slate-600/50'
-                      }`}>
-                        {locationSource === 'gps' ? 'GPS (High Precision)' :
-                         locationSource === 'gps-coarse' ? 'GPS (Standard)' :
-                         locationSource === 'ip' ? 'Approximate (IP)' : 'Default Area'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Latitude</span>
-                      <code className="text-white font-mono">{latitude?.toFixed(6) || 'N/A'}</code>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Longitude</span>
-                      <code className="text-white font-mono">{longitude?.toFixed(6) || 'N/A'}</code>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Accuracy</span>
-                      <span className={isFallback ? 'text-amber-400' : 'text-emerald-400'}>
-                        {isFallback ? (locationSource === 'ip' ? '~5 km' : 'City Level') : '~15 meters'}
-                      </span>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="mt-4">
-                <Link
-                  to="/map"
-                  className="w-full btn-secondary text-xs py-2.5 flex items-center justify-center gap-1.5"
-                >
-                  <Compass className="w-4 h-4" />
-                  <span>Open Map</span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Safety Overview Status Widget */}
-            <div className="glass-card rounded-2xl p-6 border border-white/5 flex flex-col justify-between">
               <div>
-                <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">Trusted Contacts</span>
-                <h3 className="text-lg font-bold text-white">Who gets your SOS</h3>
+                <h4 className="text-xs font-bold text-white">Your safety setup</h4>
+                <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
+                  {guardiansCount > 0
+                    ? `${guardiansCount} trusted contact${guardiansCount === 1 ? '' : 's'} will get your SOS alert.`
+                    : 'No trusted contacts yet. Add one so someone gets your SOS.'}
+                </p>
               </div>
-
-              <div className="mt-4 p-4 rounded-xl bg-purple-500/5 border border-purple-500/10 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400">
-                  <Activity className="w-5 h-5 animate-pulse" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-white">Your safety setup</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
-                    {guardiansCount > 0
-                      ? `${guardiansCount} trusted contact${guardiansCount === 1 ? '' : 's'} will get your SOS alert.`
-                      : 'No trusted contacts yet. Add one so someone gets your SOS.'}
-                  </p>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
-
-          {/* Quick Actions Panel */}
-          <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4">
-            <h3 className="text-base font-bold text-white">Quick Actions</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-
-              <Link
-                to="/report-incident"
-                className="p-4 rounded-xl bg-purple-950/10 border border-purple-500/10 hover:border-purple-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
-              >
-                <div className="p-2.5 bg-purple-500/10 rounded-lg text-purple-400 group-hover:scale-105 transition-transform"><PlusCircle className="w-6 h-6" /></div>
-                <span className="text-[11px] font-bold text-slate-200">Report Incident</span>
-              </Link>
-
-              <Link
-                to="/nearby"
-                className="p-4 rounded-xl bg-blue-950/10 border border-blue-500/10 hover:border-blue-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
-              >
-                <div className="p-2.5 bg-blue-500/10 rounded-lg text-blue-400 group-hover:scale-105 transition-transform"><MapPin className="w-6 h-6" /></div>
-                <span className="text-[11px] font-bold text-slate-200">Safe Places</span>
-              </Link>
-
-              <Link
-                to="/ai"
-                className="p-4 rounded-xl bg-fuchsia-950/10 border border-fuchsia-500/10 hover:border-fuchsia-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
-              >
-                <div className="p-2.5 bg-fuchsia-500/10 rounded-lg text-fuchsia-400 group-hover:scale-105 transition-transform"><HelpCircle className="w-6 h-6" /></div>
-                <span className="text-[11px] font-bold text-slate-200">AI Safety Bot</span>
-              </Link>
-
-              <Link
-                to="/map"
-                className="p-4 rounded-xl bg-emerald-950/10 border border-emerald-500/10 hover:border-emerald-500/30 flex flex-col items-center justify-center text-center gap-2 group transition-colors"
-              >
-                <div className="p-2.5 bg-emerald-500/10 rounded-lg text-emerald-400 group-hover:scale-105 transition-transform"><Compass className="w-6 h-6" /></div>
-                <span className="text-[11px] font-bold text-slate-200">Safety Map</span>
-              </Link>
             </div>
           </div>
 
-          {/* Recent Reports Map Panel */}
-          <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4">
+          {/* Recent Reports */}
+          <div className="reveal glass-card rounded-2xl p-6 border border-white/5 space-y-4">
             <div className="flex justify-between items-center">
               <h3 className="text-base font-bold text-white">Recent Reports</h3>
               <Link to="/map" className="text-xs text-purple-400 hover:underline flex items-center gap-1">
@@ -323,7 +210,7 @@ export const Dashboard = () => {
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            
+
             <div className="space-y-3">
               {loading ? (
                 <div className="flex items-center justify-center py-8 text-slate-500">
@@ -367,11 +254,11 @@ export const Dashboard = () => {
 
         </div>
 
-        {/* 3. Right side column - Profiles / SOS / Stats */}
+        {/* 4. Right column: profile + SOS history */}
         <div className="space-y-6">
-          
+
           {/* Profile Summary Widget */}
-          <div className="glass-card rounded-2xl p-6 border border-white/5 text-center space-y-4">
+          <div className="reveal glass-card rounded-2xl p-6 border border-white/5 text-center space-y-4">
             <div className="relative w-20 h-20 mx-auto">
               <img
                 src={getAvatarSrc(user?.avatar, user?.name)}
@@ -393,7 +280,7 @@ export const Dashboard = () => {
                 {user?.role === 'user' ? 'Ward / Monitored User' : user?.role === 'guardian' ? 'Active Guardian' : 'Admin'}
               </div>
             </div>
-            
+
             <div className="pt-2 flex justify-between items-center text-xs border-t border-white/5">
               <span className="text-slate-500">Phone Status</span>
               <span className="text-white font-mono">{user?.phone || 'Not configured'}</span>
@@ -404,9 +291,9 @@ export const Dashboard = () => {
           </div>
 
           {/* SOS Log History */}
-          <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4">
+          <div className="reveal glass-card rounded-2xl p-6 border border-white/5 space-y-4">
             <h3 className="text-base font-bold text-white">Your SOS History</h3>
-            
+
             <div className="space-y-3">
               {loading ? (
                 <div className="flex items-center justify-center py-6 text-slate-500">
@@ -417,7 +304,7 @@ export const Dashboard = () => {
                   <div className="p-3 bg-slate-800 rounded-full"><ShieldAlert className="w-5 h-5 text-slate-500" /></div>
                   <div>
                     <p className="text-sm font-bold text-white">No SOS history</p>
-                    <p className="text-xs text-slate-500 mt-1">You haven't triggered any emergency alerts.</p>
+                    <p className="text-xs text-slate-500 mt-1">You haven&apos;t triggered any emergency alerts.</p>
                   </div>
                 </div>
               ) : (

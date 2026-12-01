@@ -134,7 +134,7 @@ export const ReportIncident = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         
         {/* Form Column */}
-        <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-6 h-fit">
+        <div className="reveal glass-card rounded-2xl p-6 border border-white/5 space-y-6 h-fit">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-purple-400" />
             <h3 className="text-base font-bold text-white font-wide">Incident Information</h3>
@@ -252,7 +252,7 @@ export const ReportIncident = () => {
         </div>
 
         {/* Map Column */}
-        <div className="glass-card rounded-2xl p-6 border border-white/5 space-y-4 flex flex-col justify-between">
+        <div className="reveal glass-card rounded-2xl p-6 border border-white/5 space-y-4 flex flex-col justify-between">
           <div className="space-y-1">
             <h3 className="text-base font-bold text-white">Set Pin on Map</h3>
             <p className="text-slate-400 text-xs leading-relaxed">

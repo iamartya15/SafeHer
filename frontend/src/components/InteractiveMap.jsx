@@ -1,10 +1,45 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { formatShortDateTime } from '../utils/dateFormatter';
+
+// Esri's keyless gray canvas basemaps: the *_Base layer is almost
+// label-free by design; place names, road names and boundaries live
+// in the matching *_Reference overlay. Both layers must be paired,
+// per theme, or the map shows a blank gray canvas with no names.
+const ESRI_TILES = {
+  dark: {
+    base: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
+  },
+  light: {
+    base: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
+  }
+};
+const ESRI_ATTRIBUTION = 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ; Data &copy; OpenStreetMap contributors';
+
+// Track the app's resolved theme. data-theme is always resolved to
+// dark|light by the pre-paint script / ThemeContext (even when the
+// stored preference is 'system'), so observing the attribute keeps
+// the map in sync with whatever the user actually sees.
+const useResolvedTheme = () => {
+  const [resolved, setResolved] = useState(
+    () => document.documentElement.getAttribute('data-theme') || 'dark'
+  );
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setResolved(root.getAttribute('data-theme') || 'dark');
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+  return resolved === 'light' ? 'light' : 'dark';
+};
 
 const createPulseIcon = () => L.divIcon({
   className: 'custom-map-marker',
@@ -87,17 +122,23 @@ export const InteractiveMap = ({
   zoom = 5,
   mapData = [],
   userLocation = null,
+  recenterTo = null,
   onMapClick = null,
   onMarkerClick = null,
   selectedItem = null,
   selectedLocation = null,
   onBoundsChange = null
 }) => {
+  const resolvedTheme = useResolvedTheme();
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
+  const baseLayerRef = useRef(null);
+  const labelsLayerRef = useRef(null);
   const userMarkerRef = useRef(null);
+  const userCircleRef = useRef(null);
   const clickMarkerRef = useRef(null);
   const markerClusterGroupRef = useRef(null);
+  const lastRecenterNonceRef = useRef(0);
 
   // 1. Initialize Map
   useEffect(() => {
@@ -110,9 +151,25 @@ export const InteractiveMap = ({
     });
 
     // CARTO's free basemap CDN now stamps an "API KEY REQUIRED" watermark,
-    // so use Esri's keyless World Dark Gray canvas tiles instead.
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ; Data &copy; OpenStreetMap contributors'
+    // so use Esri's keyless gray canvas tiles instead: the *_Base layer
+    // for land/water/roads plus the *_Reference overlay for place names.
+    // The overlay sits in its own pane above the base tiles (tilePane
+    // zIndex 200) but below overlays, markers and popups (400/600/700).
+    const initialTheme =
+      document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    const tiles = ESRI_TILES[initialTheme];
+
+    if (!map.getPane('labels')) {
+      const labelsPane = map.createPane('labels');
+      labelsPane.style.zIndex = 350;
+      labelsPane.style.pointerEvents = 'none';
+    }
+
+    baseLayerRef.current = L.tileLayer(tiles.base, {
+      attribution: ESRI_ATTRIBUTION
+    }).addTo(map);
+    labelsLayerRef.current = L.tileLayer(tiles.labels, {
+      pane: 'labels'
     }).addTo(map);
 
     mapInstanceRef.current = map;
@@ -138,19 +195,65 @@ export const InteractiveMap = ({
     return () => {
       map.remove();
       mapInstanceRef.current = null;
+      // Layers die with their map instance. Resetting the refs here is
+      // what lets the sync effects below re-create them on the new
+      // map — previously the stale refs made the user marker silently
+      // vanish after the first map re-init (2.3 fix).
+      userMarkerRef.current = null;
+      userCircleRef.current = null;
+      clickMarkerRef.current = null;
+      markerClusterGroupRef.current = null;
+      baseLayerRef.current = null;
+      labelsLayerRef.current = null;
     };
   }, [center, onBoundsChange, onMapClick, zoom]);
 
-  // 2. Sync User Location Marker
+  // 1b. Swap basemap + label overlay when the app theme changes
+  useEffect(() => {
+    const tiles = ESRI_TILES[resolvedTheme];
+    if (baseLayerRef.current) baseLayerRef.current.setUrl(tiles.base);
+    if (labelsLayerRef.current) labelsLayerRef.current.setUrl(tiles.labels);
+  }, [resolvedTheme]);
+
+  // 2. Sync User Location Marker + accuracy circle
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
     if (userLocation && userLocation.latitude && userLocation.longitude) {
       const latlng = [userLocation.latitude, userLocation.longitude];
       if (userMarkerRef.current) userMarkerRef.current.setLatLng(latlng);
-      else userMarkerRef.current = L.marker(latlng, { icon: createPulseIcon() }).addTo(map).bindPopup('Your Current Location');
+      else userMarkerRef.current = L.marker(latlng, { icon: createPulseIcon(), zIndexOffset: 1000 }).addTo(map).bindPopup('You are here');
+      if (userLocation.accuracy) {
+        if (userCircleRef.current) {
+          userCircleRef.current.setLatLng(latlng);
+          userCircleRef.current.setRadius(userLocation.accuracy);
+        } else {
+          userCircleRef.current = L.circle(latlng, {
+            radius: userLocation.accuracy,
+            color: '#3b82f6',
+            weight: 1,
+            fillColor: '#3b82f6',
+            fillOpacity: 0.12
+          }).addTo(map);
+        }
+      } else if (userCircleRef.current) {
+        userCircleRef.current.remove();
+        userCircleRef.current = null;
+      }
+    } else {
+      if (userMarkerRef.current) { userMarkerRef.current.remove(); userMarkerRef.current = null; }
+      if (userCircleRef.current) { userCircleRef.current.remove(); userCircleRef.current = null; }
     }
   }, [userLocation]);
+
+  // 2b. Re-center on the user when the parent asks (nonce changes)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !recenterTo || !recenterTo.latitude || !recenterTo.longitude) return;
+    if (recenterTo.nonce === lastRecenterNonceRef.current) return;
+    lastRecenterNonceRef.current = recenterTo.nonce;
+    map.flyTo([recenterTo.latitude, recenterTo.longitude], Math.max(map.getZoom(), 13), { duration: 0.8 });
+  }, [recenterTo]);
 
   // 3. Sync Click/Selected Location Marker
   useEffect(() => {

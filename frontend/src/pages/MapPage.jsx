@@ -17,14 +17,55 @@ import {
   ExternalLink,
   ChevronRight,
   Filter,
-  Eye
+  Eye,
+  LocateFixed
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { formatDate } from '../utils/dateFormatter';
 import axios from 'axios';
 
 export const MapPage = () => {
-  const { latitude, longitude } = useGeolocation();
+  // Full geolocation state (2.3 fix): until now this page read only
+  // latitude/longitude, so a fallback (IP / cached / Delhi default)
+  // position was silently presented as the user's real location and
+  // the browser position was never honestly surfaced. A position
+  // counts as the user's own only when it is a real device fix
+  // (isFallback === false); anything else keeps the default view and
+  // shows the honest notice below. No position is ever fabricated.
+  const {
+    latitude,
+    longitude,
+    accuracy,
+    isFallback,
+    permissionDenied,
+    loading: geoLoading,
+    refresh: refreshGeo
+  } = useGeolocation();
+
+  const hasRealFix = !isFallback && !!latitude && !!longitude;
+
+  // Map viewport: starts on the default India view; the first real
+  // fix moves it to the user (once — later GPS refreshes update the
+  // marker, not the viewport, so the map never jumps while browsing).
+  const [mapCenter, setMapCenter] = useState([20.5937, 78.9629]);
+  const [mapZoom, setMapZoom] = useState(5);
+  const [recenterNonce, setRecenterNonce] = useState(0);
+  const centeredOnUserRef = useRef(false);
+
+  useEffect(() => {
+    if (hasRealFix && !centeredOnUserRef.current) {
+      centeredOnUserRef.current = true;
+      setMapCenter([latitude, longitude]);
+      setMapZoom(13);
+    }
+  }, [hasRealFix, latitude, longitude]);
+
+  const panToUser = useCallback(() => {
+    if (!hasRealFix) return;
+    setMapCenter((prev) => (prev[0] === latitude && prev[1] === longitude ? prev : [latitude, longitude]));
+    setMapZoom(13);
+    setRecenterNonce((n) => n + 1);
+  }, [hasRealFix, latitude, longitude]);
 
   const [layers, setLayers] = useState({
     incidents: true,
@@ -154,7 +195,7 @@ export const MapPage = () => {
   return (
     <div className="space-y-6 flex flex-col min-h-[calc(100vh-100px)] max-w-7xl mx-auto px-2 sm:px-4 pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 pb-4">
+      <div className="reveal flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 pb-4">
         <div>
           <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
             <MapPin className="w-8 h-8 text-fuchsia-500" />
@@ -191,6 +232,24 @@ export const MapPage = () => {
         </div>
       </div>
 
+      {/* Honest location notice: shown until a real device fix exists */}
+      {!hasRealFix && !geoLoading && (
+        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-300 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            {permissionDenied
+              ? 'Location is off — showing a default area.'
+              : 'Precise location unavailable — showing an approximate area.'}
+          </span>
+          <button
+            onClick={refreshGeo}
+            className="underline text-amber-200 hover:text-white font-semibold shrink-0"
+          >
+            Use my location
+          </button>
+        </div>
+      )}
+
       {/* Category Filter Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs">
         <Filter className="w-4 h-4 text-slate-500 shrink-0" />
@@ -225,18 +284,29 @@ export const MapPage = () => {
         {/* Left/Center Interactive Map */}
         <div className="lg:col-span-2 relative h-[500px] md:h-[600px] rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-slate-900">
           <InteractiveMap
-            userLocation={latitude && longitude ? { latitude, longitude } : null}
+            userLocation={hasRealFix ? { latitude, longitude, accuracy } : null}
             mapData={allFilteredData}
-            center={latitude && longitude ? [latitude, longitude] : [20.5937, 78.9629]}
-            zoom={latitude && longitude ? 13 : 5}
+            center={mapCenter}
+            zoom={mapZoom}
+            recenterTo={hasRealFix ? { latitude, longitude, nonce: recenterNonce } : null}
             onBoundsChange={handleBoundsChange}
             onMarkerClick={(item) => setSelectedItem(item)}
             selectedItem={selectedItem}
           />
+          {hasRealFix && (
+            <button
+              onClick={panToUser}
+              aria-label="Re-center on my location"
+              className="absolute bottom-4 right-4 z-[1200] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/90 border border-white/15 text-xs font-bold text-white shadow-xl hover:bg-slate-800 transition-colors"
+            >
+              <LocateFixed className="w-4 h-4 text-blue-400" />
+              My location
+            </button>
+          )}
         </div>
 
         {/* Right Side: Live Incident & Hazard Inspector Feed */}
-        <div className="glass-card rounded-2xl border border-white/10 p-4 flex flex-col h-[500px] md:h-[600px]">
+        <div className="reveal glass-card rounded-2xl border border-white/10 p-4 flex flex-col h-[500px] md:h-[600px]">
           <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-3">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Eye className="w-4 h-4 text-fuchsia-400" /> Reports ({allFilteredData.length})
