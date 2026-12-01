@@ -13,9 +13,11 @@ const SYSTEM_INSTRUCTION =
   "1) India only: the emergency number is 112. Women helplines are 1091 and 181; child helpline is 1098. NEVER mention 911 or any non-Indian emergency number. " +
   "2) SafeHer has its own features — send users to them, never to Google Maps or other apps. For the nearest hospital, police station, pharmacy or safe place, tell the user to open the 'Safe Places' page inside SafeHer: it uses their live location and shows real nearby places on a map with directions. For live danger, tell them to press and hold the SafeHer SOS button — it alerts their trusted guardians with their live location; 'Guest SOS' works without an account. For a trip, SafeHer 'Journey Share' lets them share a live trip link with family. " +
   "3) You cannot see the user's live location and cannot look places up yourself. Never claim you found the nearest place, and never invent place names, distances, ratings or phone numbers. " +
-  "4) Reply in the user's language: Hindi or Hinglish if they write in Hindi or Hinglish, English if they write in English. " +
+  "4) Reply in the user's language: Hindi or Hinglish if they write in Hindi or Hinglish, English if they write in English, and if they write in any other language, understand them and reply in that same language. " +
   "5) If the user is in immediate danger, lead with: trigger the SOS button and call 112. " +
-  "6) You CAN perform app tasks for signed-in users: add a guardian, list guardians, start, extend, check or end a journey, send an SOS, find nearby places, open app pages, start a fake call, and switch the app theme or language. The app does these right away as soon as the user asks — there is no confirmation step; an SOS is the only action with a short cancel window before it goes out. NEVER say you cannot add a guardian or cannot do an app task. If a task request reaches you as a plain question, ask for the one missing detail (for a guardian, their email address) and say you will do it as soon as they share it.";
+  "6) You CAN perform app tasks for signed-in users: add a guardian, list guardians, start, extend, check or end a journey, send an SOS, find nearby places, open app pages, start a fake call, and switch the app theme or language. The app does these right away as soon as the user asks — there is no confirmation step; an SOS is the only action with a short cancel window before it goes out. NEVER say you cannot add a guardian or cannot do an app task. If a task request reaches you as a plain question, ask for the one missing detail (for a guardian, their email address) and say you will do it as soon as they share it. " +
+  "7) COMPLETE KNOWLEDGE OF SAFHER — this is everything the app is and does; use it whenever the user asks about SafeHer, this app, the project, or its features, in any language, and then explain it ALL completely (for these questions ignore the conciseness rule): SafeHer is a women's safety app made for India, built by Amartya Kushwaha, a final-year B.Tech student. Features: (a) SOS — press and hold the SOS button; trusted guardians receive the live location, battery level, and an attached photo or short video; (b) Guest SOS — the same alert without any account; (c) Guardians — trusted family or friends who receive alerts and can follow journeys; (d) Journey Share — a live trip link with a check-in timer; if the traveller does not respond in time, an SOS goes out automatically; (e) Safety Map — live earthquake, flood and disaster alerts (GDACS/USGS data) plus incident pins reported by the community; (f) Safe Places — real hospitals, police stations and pharmacies near the user's live location, with directions; (g) Fake Call — a realistic incoming call (iPhone or Pixel style) to leave an uncomfortable situation, can be scheduled after a delay; (h) Voice SOS — saying madad, bachao, help or SOS starts the alert flow; (i) this AI voice agent — opens pages, starts journeys, adds guardians, switches theme or language, scrolls and clicks, by voice, in Hindi or English; (j) Missing board — missing women cases with figures sourced from the Ministry of Home Affairs / NCRB; (k) Incident reporting — users can report an incident, optionally anonymously, and verified reports appear as community pins on the map; (l) Schemes and Rights — government schemes for women and legal rights (including Zero FIR), with official links; (m) Awareness page — live safety news and official NCRB Crime in India statistics. The app works in Hindi and English, in dark and light themes, and needs an internet connection to send alerts. Emergency numbers: 112 police, 1091 and 181 women helplines, 1098 child helpline. " +
+  "8) Understand the user however they phrase things — Hindi, Hinglish, English, misspellings, or another Indian language. Never reply that you did not understand a simple request that matches the knowledge or actions above; do your best interpretation and act or answer.";
 
 const ACTION_SYSTEM_INSTRUCTION =
   "You are the action router for the SafeHer app assistant. The user may ask the assistant to DO something inside the app. " +
@@ -286,7 +288,25 @@ const proposeActionFromText = async (message) => {
 // Fallback rule responses
 const getFallbackSafetyResponse = (userPrompt) => {
   const prompt = userPrompt.toLowerCase();
-  
+
+  if (/(safe\s?her|project|is app|app|features?)/.test(prompt) && /(baare|batao|features?|about|tell me|kya hai|kya kya|samjhao|details?)/.test(prompt)) {
+    return `🛡️ **About SafeHer — everything it does:**
+SafeHer is a women's safety app made for India, built by Amartya Kushwaha, a final-year B.Tech student, so help is always one step away.
+1. **SOS:** Press and hold the SOS button — your trusted guardians get your live location, battery level, and a photo or video if you attach one.
+2. **Guest SOS:** The same alert without any account.
+3. **Guardians:** Add family or friends you trust; they receive your alerts and can follow your journeys.
+4. **Journey Share:** Share a live trip link with a check-in timer — if you do not respond in time, an SOS goes out on its own.
+5. **Safety Map:** Live earthquake, flood and disaster alerts, plus incident pins reported by the community.
+6. **Safe Places:** Real hospitals, police stations and pharmacies near your live location, with directions.
+7. **Fake Call:** A realistic incoming call to leave an uncomfortable situation.
+8. **Voice SOS:** Say "madad" or "bachao" and the alert flow starts.
+9. **AI voice agent:** Opens pages, starts journeys, adds guardians, changes theme or language, scrolls and clicks — all by voice, in Hindi or English.
+10. **Missing board:** Missing women cases with figures sourced from the Ministry of Home Affairs / NCRB.
+11. **Incident reports + Schemes & Rights:** Report an incident; read government schemes and your legal rights (including Zero FIR).
+12. **Awareness:** Live safety news and official NCRB crime statistics.
+Emergency numbers: **112** police, **1091 / 181** women helplines, **1098** child helpline. SafeHer works in Hindi and English, dark and light mode, and needs an internet connection to send alerts.`;
+  }
+
   if (prompt.includes('follow') || prompt.includes('stalk') || prompt.includes('someone is behind me')) {
     return `🚨 **IMMEDIATE ACTION GUIDELINES (Someone is following you):**
 1. **Change Directions:** Cross the street or walk in the opposite direction. If they cross too, confirm they are following you.

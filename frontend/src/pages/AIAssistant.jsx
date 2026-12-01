@@ -10,10 +10,11 @@ import { useTranslation } from '../context/i18nContext';
 import { useTheme } from '../context/ThemeContext';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
-import { speak, stopSpeaking, shouldSpeakFor } from '../utils/speak';
+import { speak, stopSpeaking, speakModeFor } from '../utils/speak';
 import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 import { runLocalCommand } from '../utils/localCommands';
+import { isAboutQuestion, aboutText } from '../utils/agentKnowledge';
 
 const SOS_CANCEL_RE = /(cancel|ruko|rok do|band karo|mat bhejo|stop)/i;
 const VOICE_STOP_RE = /(stop|band karo|ruko|chup|bas karo|बस करो)/i;
@@ -39,7 +40,7 @@ export const AIAssistant = () => {
   const lastVoiceRef = useRef(false);
   // Owner rule: speak only when the user is asking something (or
   // says batao / bolo / tell me); commands are obeyed silently.
-  const lastAskRef = useRef(false);
+  const askModeRef = useRef('silent');
   const onTranscriptRef = useRef(null);
   const voiceRepliesRef = useRef(voiceReplies);
   voiceRepliesRef.current = voiceReplies;
@@ -125,11 +126,11 @@ export const AIAssistant = () => {
    * reply is spoken and resumes afterwards when voice mode is
    * still on. */
   const speakReply = (content, opts = {}) => {
-    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || lastAskRef.current)) {
+    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || askModeRef.current !== 'silent')) {
       duckFlute(true);
       setSpeaking(true);
       loopRef.current?.stop();
-      speak(content, languageRef.current).then(() => {
+      speak(content, languageRef.current, { full: askModeRef.current === 'full' }).then(() => {
         duckFlute(false);
         setSpeaking(false);
         if (voiceOnRef.current) {
@@ -269,7 +270,7 @@ export const AIAssistant = () => {
     const text = (typeof textToSend === 'string' ? textToSend : inputMessage).trim();
     if (!text) return;
     lastVoiceRef.current = !!opts.viaVoice;
-    lastAskRef.current = shouldSpeakFor(text);
+    askModeRef.current = speakModeFor(text);
 
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
@@ -286,6 +287,17 @@ export const AIAssistant = () => {
       setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
       setInputMessage('');
       if (local.reply) appendModel(local.reply);
+      return;
+    }
+
+    // "Tell me about SafeHer / the project / the features" is
+    // answered instantly from the agent's own built-in knowledge —
+    // the complete A-to-Z picture, spoken in full, no server wait.
+    if (isAboutQuestion(text)) {
+      askModeRef.current = 'full';
+      setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
+      setInputMessage('');
+      appendModel(aboutText(languageRef.current));
       return;
     }
 

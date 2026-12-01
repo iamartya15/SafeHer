@@ -8,10 +8,11 @@ import * as chatService from '../services/chatService';
 import AiAvatar from './AiAvatar';
 import { executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
-import { speak, stopSpeaking, shouldSpeakFor } from '../utils/speak';
+import { speak, stopSpeaking, speakModeFor } from '../utils/speak';
 import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 import { runLocalCommand } from '../utils/localCommands';
+import { isAboutQuestion, aboutText } from '../utils/agentKnowledge';
 
 /**
  * SafeHer AI Agent switch, one tap away on every page (owner
@@ -71,7 +72,7 @@ const FloatingAI = () => {
   // Owner rule: the voice answers out loud only when the user is
   // asking something (or says batao / bolo / tell me). Commands
   // are obeyed silently. Set fresh by every handleCommand call.
-  const lastAskRef = useRef(false);
+  const askModeRef = useRef('silent');
   const voiceRepliesRef = useRef(voiceReplies);
   voiceRepliesRef.current = voiceReplies;
   const languageRef = useRef(language);
@@ -95,12 +96,12 @@ const FloatingAI = () => {
    * shows the reply text while it is being spoken. */
   const pushModel = (content, opts = {}) => {
     setMessages((prev) => [...prev, { role: 'model', content }]);
-    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || lastAskRef.current)) {
+    if ((voiceRepliesRef.current || lastVoiceRef.current) && (opts.alwaysSpeak || askModeRef.current !== 'silent')) {
       setLastReply(content);
       duckFlute(true);
       setSpeaking(true);
       loopRef.current?.stop();
-      speak(content, languageRef.current).then(() => {
+      speak(content, languageRef.current, { full: askModeRef.current === 'full' }).then(() => {
         duckFlute(false);
         setSpeaking(false);
         if (voiceOnRef.current) {
@@ -164,7 +165,7 @@ const FloatingAI = () => {
     const text = (rawText ?? '').trim();
     if (!text || loading) return;
     lastVoiceRef.current = !!opts.viaVoice;
-    lastAskRef.current = shouldSpeakFor(text);
+    askModeRef.current = speakModeFor(text);
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
       setMessages((prev) => [...prev, { role: 'user', content: text }]);
@@ -177,6 +178,14 @@ const FloatingAI = () => {
     const local = runLocalCommand(text, { navigate, setTheme, setLanguage, t });
     if (local.handled) {
       if (local.reply) pushModel(local.reply);
+      return;
+    }
+    // "Tell me about SafeHer / the project / the features" is
+    // answered instantly from the agent's own built-in knowledge —
+    // the complete A-to-Z picture, spoken in full, no server wait.
+    if (isAboutQuestion(text)) {
+      askModeRef.current = 'full';
+      pushModel(aboutText(languageRef.current));
       return;
     }
     // Slot filling: the assistant asked for a missing detail (the

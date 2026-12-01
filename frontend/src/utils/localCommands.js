@@ -45,22 +45,22 @@ function scrollCommand(lower) {
   // Scroll orders are short phrases; a long sentence that merely
   // mentions "upar" is a conversation, not a scroll command.
   if (lower.trim().split(/\s+/).length > 6) return null;
-  const slide = /(scroll|slide|स्क्रॉल|स्लाइड|jao|jayo|chalo|चलो|badho|बढ़ो|karo|करो|go|move|le jao)/.test(lower) || lower.trim().split(/\s+/).length <= 3;
+  const slide = /(scroll|school|sroll|scrol|slide|स्क्रॉल|स्लाइड|jao|jayo|chalo|चलो|badho|बढ़ो|karo|करो|go|move|le jao)/.test(lower) || lower.trim().split(/\s+/).length <= 3;
   if (!slide) return null;
   const h = Math.round(window.innerHeight * 0.75);
   if (/(sabse upar|bilkul upar|सबसे ऊपर|top)/.test(lower)) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return { handled: true, reply: null };
   }
-  if (/(sabse neeche|bilkul neeche|सबसे नीचे|bottom|aakhir)/.test(lower)) {
+  if (/(sabse neeche|sabse niche|bilkul neeche|सबसे नीचे|bottom|aakhir)/.test(lower)) {
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     return { handled: true, reply: null };
   }
-  if (/(upar|ऊपर|up\b|uppar)/.test(lower)) {
+  if (/(upar|oopar|ऊपर|up\b|uppar)/.test(lower)) {
     window.scrollBy({ top: -h, behavior: 'smooth' });
     return { handled: true, reply: null };
   }
-  if (/(neeche|नीचे|down|aage|आगे)/.test(lower)) {
+  if (/(neeche|niche|neech|नीचे|down|aage|आगे)/.test(lower)) {
     window.scrollBy({ top: h, behavior: 'smooth' });
     return { handled: true, reply: null };
   }

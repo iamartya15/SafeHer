@@ -49,7 +49,7 @@ const spaceDigits = (text) => {
 /** Split into speakable chunks: whole sentences, tiny fragments
  * merged into their neighbour, and a very long sentence broken at
  * its commas so no single utterance drags on like reading. */
-export function speechChunks(text) {
+export function speechChunks(text, full = false) {
   const clean = spaceDigits(stripForSpeech(text));
   if (!clean) return [];
   const numbered = clean
@@ -81,13 +81,17 @@ export function speechChunks(text) {
     if (buf.trim()) chunks.push(buf.trim());
   }
   // Speak the gist: first two chunks (a person answers briefly; the
-  // full reply remains readable in the chat).
+  // full reply remains readable in the chat). In full mode (the
+  // user explicitly asked to be told / explained something), speak
+  // the whole answer: up to 16 chunks / ~1700 chars.
+  const maxChunks = full ? 20 : 2;
+  const maxChars = full ? 2100 : 260;
   const picked = [];
   let total = 0;
   for (const c of chunks) {
     picked.push(c);
     total += c.length;
-    if (picked.length >= 2 || total >= 260) break;
+    if (picked.length >= maxChunks || total >= maxChars) break;
   }
   return picked;
 }
@@ -107,6 +111,20 @@ export function shouldSpeakFor(text) {
   const s = String(text || '');
   if (!s) return false;
   return TELL_RE.test(s) || QUESTION_RE.test(s);
+}
+
+const FULL_RE = /(batao|bata do|batado|bolo|bol do|sunao|suna do|samjhao|samjha do|tell me|explain|a to z|poora|pura|detail|बताओ|बोलो|सुनाओ|समझाओ)/i;
+
+/**
+ * How much the agent should say out loud for this utterance:
+ * 'silent' for commands (obey quietly), 'gist' for questions
+ * (the first sentences), 'full' when the user explicitly asks to
+ * be told or explained something (batao / samjhao / explain /
+ * tell me) — then the whole answer is spoken.
+ */
+export function speakModeFor(text) {
+  if (!shouldSpeakFor(text)) return 'silent';
+  return FULL_RE.test(String(text || '')) ? 'full' : 'gist';
 }
 
 const synth = () => (typeof window !== 'undefined' ? window.speechSynthesis : null);
@@ -202,11 +220,11 @@ function speakOne(s, chunk, lang, voice, index) {
   });
 }
 
-export async function speak(text, lang) {
+export async function speak(text, lang, opts = {}) {
   const generation = ++speakGeneration;
   try {
     const s = synth();
-    const chunks = speechChunks(text);
+    const chunks = speechChunks(text, !!opts.full);
     if (!s || typeof s.speak !== 'function' || typeof SpeechSynthesisUtterance === 'undefined' || !chunks.length) return;
     if (typeof s.cancel === 'function') s.cancel();
     const voice = pickVoice(lang);
