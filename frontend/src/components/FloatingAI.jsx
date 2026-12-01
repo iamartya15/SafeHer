@@ -10,6 +10,7 @@ import AiAvatar from './AiAvatar';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 import { speak, stopSpeaking } from '../utils/speak';
+import { startFlute, stopFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 
 /**
@@ -49,6 +50,12 @@ const FloatingAI = () => {
   const [voiceReplies, setVoiceReplies] = useState(() => {
     try { return localStorage.getItem('sh-agent-voice') !== 'off'; } catch { return true; }
   });
+  const [fluteOn, setFluteOn] = useState(false);
+  const silenceFlute = () => { stopFlute(); setFluteOn(false); };
+  const toggleFlute = () => {
+    if (fluteOn) { silenceFlute(); return; }
+    if (startFlute()) setFluteOn(true);
+  };
   const endRef = useRef(null);
   const listRef = useRef(null);
   const loopRef = useRef(null);
@@ -80,6 +87,7 @@ const FloatingAI = () => {
   const pushModel = (content) => {
     setMessages((prev) => [...prev, { role: 'model', content }]);
     if (voiceRepliesRef.current || lastVoiceRef.current) {
+      silenceFlute();
       setSpeaking(true);
       loopRef.current?.stop();
       speak(content, languageRef.current).then(() => {
@@ -229,6 +237,7 @@ const FloatingAI = () => {
   };
 
   const turnVoiceOn = () => {
+    silenceFlute();
     setShowStopped(false);
     setVoiceError(false);
     if (ensureLoop().start()) {
@@ -266,6 +275,7 @@ const FloatingAI = () => {
   useEffect(() => () => {
     loopRef.current?.stop();
     stopSpeaking();
+    stopFlute();
   }, []);
 
   const toggleVoiceReplies = () => {
@@ -280,6 +290,7 @@ const FloatingAI = () => {
   const closePanel = () => {
     turnVoiceOff(false);
     stopSpeaking();
+    silenceFlute();
     setOpen(false);
   };
 
@@ -339,8 +350,9 @@ const FloatingAI = () => {
           <div ref={listRef} className="flex-1 overflow-y-auto p-3 space-y-3">
             {messages.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-4">
-                <AiAvatar gender={user?.gender} size={168} alive full />
+                <AiAvatar gender={user?.gender} size={168} alive full playing={fluteOn} onTap={toggleFlute} />
                 <p className="text-xs max-w-[240px]" style={{ color: 'var(--text-secondary)' }}>{t('aiAgentHint')}</p>
+                <p className="text-[11px] -mt-1.5" style={{ color: 'var(--text-secondary)' }}>{t('aiFluteHint')}</p>
                 <div className="flex flex-wrap justify-center gap-1.5 px-2">
                   {quickChips.map((chip) => (
                     <button key={chip} onClick={() => handleCommand(chip)}

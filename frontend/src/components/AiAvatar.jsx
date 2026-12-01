@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * The SafeHer AI agent's face: the owner-supplied Krishna artwork
- * with the background fully cut out (/images/ai-avatar-agent.png —
- * transparent PNG of the complete figure, garments and all, with
- * eyes, nose and lips added). The same face is shown to everyone
- * (the `gender` prop is accepted for compatibility and no longer
- * changes the face).
+ * (/images/ai-avatar-agent.png — the portrait on its white halo
+ * disc, with eyes, nose and lips added; the owner chose this
+ * original-background version over cut-out versions). The same
+ * face is shown to everyone (the `gender` prop is accepted for
+ * compatibility and no longer changes the face). With `playing`,
+ * the figure rocks around the hands so the flute sways while the
+ * bansuri tune plays; `onTap` makes the figure tappable.
  *
  * With `alive`, the figure feels alive: it gently bobs, sways and
  * glows (the ai-avatar-bob / ai-avatar-sway / ai-avatar-glow
@@ -21,7 +23,7 @@ import { useEffect, useRef, useState } from 'react';
  * `bare` drops the gradient ring (for the floating button, which
  * already has its own ring and clips the image itself).
  */
-const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = false, full = false }) => {
+const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = false, full = false, playing = false, onTap = null }) => {
   const base = '/images/ai-avatar-agent';
   const [blink, setBlink] = useState(false);
   const [par, setPar] = useState({ x: 0, y: 0 });
@@ -85,8 +87,8 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
       style={full ? undefined : { background: 'radial-gradient(circle at 50% 32%, rgba(217,70,239,.30), rgba(124,58,237,.16) 72%)' }}
     >
       <span
-        className="absolute inset-0 block"
-        style={alive ? {
+        className={`absolute inset-0 block ${playing ? 'ai-avatar-rock' : ''}`}
+        style={alive && !playing ? {
           transform: `translate(${par.x}px, ${par.y}px) scale(${tilt ? 1.18 : 1.12}) rotate(${tilt ? -3 : 0}deg)`,
           transition: 'transform 0.25s ease',
         } : undefined}
@@ -114,9 +116,10 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
   if (full) {
     return (
       <span
-        className={`relative inline-block shrink-0 ${alive ? 'ai-avatar-sway' : ''}`}
-        style={{ height: size, aspectRatio: '544 / 820' }}
+        className={`relative inline-block shrink-0 ${alive ? 'ai-avatar-sway' : ''} ${onTap ? 'cursor-pointer' : ''}`}
+        style={{ height: size, aspectRatio: '1 / 1' }}
         aria-hidden="true"
+        onClick={onTap || undefined}
         {...handlers}
       >
         {face}

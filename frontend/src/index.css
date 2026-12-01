@@ -840,6 +840,14 @@ body.drawer-open { overflow: hidden; }
    carrying both classes the later rule would win alone; this
    combined rule runs the two together. */
 .ai-avatar-bob.ai-avatar-glow { animation: ai-bob 3.6s ease-in-out infinite, ai-glow 2.4s ease-in-out infinite; }
+/* While the bansuri tune plays, the figure rocks gently around
+   the hands holding the flute, so the flute end sways side to
+   side like it is being played. */
+@keyframes ai-rock {
+  0%, 100% { transform: rotate(-2.1deg) translateY(0); }
+  50% { transform: rotate(2.3deg) translateY(-1.5px); }
+}
+.ai-avatar-rock { animation: ai-rock 2.9s ease-in-out infinite; transform-origin: 32% 58%; }
 
 /* Code-drawn robot mascot (RobotMascot.jsx): ears wiggle around
    their base, the antenna lights breathe, eyes blink and the
