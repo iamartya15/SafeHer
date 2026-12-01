@@ -1,11 +1,8 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Map as MapIcon, Users, UserMinus, UserCheck, Activity, AlertTriangle } from 'lucide-react';
+import { Map as MapIcon, Users, UserMinus, Activity, AlertTriangle } from 'lucide-react';
 import { MISSING_WOMEN_STATS } from '../data/verifiedData';
 
 export const MissingDashboard = () => {
-  const [activeTab, setActiveTab] = useState('statewise'); // 'statewise' or 'yearly'
-
   return (
     <div className="missing-dash min-h-screen pt-24 px-4 md:px-8 pb-20 max-w-7xl mx-auto space-y-12">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
@@ -14,7 +11,7 @@ export const MissingDashboard = () => {
         </div>
         <h1 className="text-4xl md:text-5xl font-extrabold text-white">Missing Women & Children</h1>
         <p className="text-slate-400 max-w-3xl text-lg leading-relaxed">
-          Verified data sourced directly from the <span className="font-semibold text-slate-300">{MISSING_WOMEN_STATS.source}</span> ({MISSING_WOMEN_STATS.year}). This interactive dashboard visualizes the crisis to raise awareness, mobilize community resources, and track official recovery efforts.
+          Verified data sourced directly from the <span className="font-semibold text-slate-300">{MISSING_WOMEN_STATS.source}</span>, covering {MISSING_WOMEN_STATS.year}. This dashboard presents those official figures to raise awareness and mobilize community resources.
         </p>
       </motion.div>
 
@@ -23,8 +20,8 @@ export const MissingDashboard = () => {
         {[
           { label: 'Total Missing Women', val: MISSING_WOMEN_STATS.totalMissingWomen, icon: Users, color: 'text-red-400', bg: 'bg-red-500/10', border: 'border-red-500/20' },
           { label: 'Total Missing Girls', val: MISSING_WOMEN_STATS.totalMissingGirls, icon: UserMinus, color: 'text-orange-400', bg: 'bg-orange-500/10', border: 'border-orange-500/20' },
-          { label: 'Recovered / Traced', val: MISSING_WOMEN_STATS.recovered, icon: UserCheck, color: 'text-green-400', bg: 'bg-green-500/10', border: 'border-green-500/20' },
-          { label: 'Overall Recovery Rate', val: MISSING_WOMEN_STATS.recoveryRate, icon: Activity, color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' }
+          { label: 'Women + Girls (Total)', val: MISSING_WOMEN_STATS.totalCombined, icon: Activity, color: 'text-green-400', bg: 'bg-green-500/10', border: 'border-green-500/20' },
+          { label: 'Madhya Pradesh (Highest)', val: MISSING_WOMEN_STATS.highestState.total, icon: MapIcon, color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' }
         ].map((s, i) => (
           <div key={i} className={`glass-card rounded-2xl p-6 border ${s.border} shadow-xl flex items-center gap-5 relative overflow-hidden group hover:bg-white/5 transition-colors`}>
              <div className={`w-14 h-14 rounded-2xl ${s.bg} flex items-center justify-center ${s.color} shrink-0`}>
@@ -46,44 +43,26 @@ export const MissingDashboard = () => {
            <h3 className="text-2xl font-bold text-white flex items-center gap-3">
              <MapIcon className="w-6 h-6 text-fuchsia-400" /> National Overview
            </h3>
-           <div className="flex rounded-lg p-1 border" style={{ background: 'var(--badge-bg)', borderColor: 'var(--border-color)' }}>
-             <button 
-               onClick={() => setActiveTab('statewise')}
-               className={`px-6 py-2 text-xs font-bold rounded-md transition-colors ${activeTab === 'statewise' ? 'bg-fuchsia-600 text-white' : 'text-slate-400 hover:text-white'}`}
-             >
-               State-wise Distribution
-             </button>
-             <button 
-               onClick={() => setActiveTab('yearly')}
-               className={`px-6 py-2 text-xs font-bold rounded-md transition-colors ${activeTab === 'yearly' ? 'bg-fuchsia-600 text-white' : 'text-slate-400 hover:text-white'}`}
-             >
-               Yearly Trends
-             </button>
-           </div>
         </div>
 
         <div className="p-6 md:p-8 min-h-[400px]">
-          {activeTab === 'statewise' && (
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
                <div className="space-y-6">
                  {MISSING_WOMEN_STATS.stateWise.map((st, i) => {
-                    const missingPct = (st.missing / 50000) * 100;
-                    const recoveryPct = (st.recovered / st.missing) * 100;
+                    const maxMissing = Math.max(...MISSING_WOMEN_STATS.stateWise.map((s) => s.missing));
+                    const missingPct = (st.missing / maxMissing) * 100;
                     
                     return (
                       <div key={i} className="space-y-2 group">
                         <div className="flex justify-between text-sm">
                           <span className="font-semibold text-slate-200">{st.state}</span>
                           <div className="text-right">
-                             <span className="font-bold text-red-400">{st.missing.toLocaleString()}</span>
-                             <span className="text-xs text-slate-500 ml-2">({Math.round(recoveryPct)}% recovered)</span>
+                             <span className="font-bold text-red-400">{st.missing.toLocaleString('en-IN')}</span>
                           </div>
                         </div>
                         <div className="relative w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700">
                           {/* Missing Bar */}
                           <div className="absolute top-0 left-0 bg-red-500/80 h-full rounded-full transition-all duration-1000" style={{ width: `${Math.min(missingPct, 100)}%` }} />
-                          {/* Recovered Bar (Overlaps to show proportion of missing that are recovered) */}
-                          <div className="absolute top-0 left-0 bg-green-500 h-full rounded-full transition-all duration-1000 delay-300" style={{ width: `${Math.min((missingPct * (recoveryPct/100)), 100)}%` }} />
                         </div>
                       </div>
                     )
@@ -104,51 +83,16 @@ export const MissingDashboard = () => {
                       <div key={i} className="flex items-center justify-between gap-4 border-b border-white/5 pb-4 last:border-0 last:pb-0">
                         <div>
                           <p className="font-bold text-slate-100">{st.state}</p>
-                          <p className="text-[11px] text-slate-500">{Math.round((st.recovered / st.missing) * 100)}% recovered</p>
+                          <p className="text-[11px] text-slate-500">Women + girls reported missing, 2019–2021</p>
                         </div>
-                        <p className="text-xl font-black text-red-400">{st.missing.toLocaleString()}</p>
+                        <p className="text-xl font-black text-red-400">{st.missing.toLocaleString('en-IN')}</p>
                       </div>
                     ))}
                   </div>
                   <p className="text-[11px] text-slate-600 mt-6">A district-level interactive map is planned for a future version. The figures above are from the verified dataset shown on this page, not live data.</p>
                </div>
              </div>
-          )}
 
-          {activeTab === 'yearly' && (
-             <div className="flex flex-col justify-between min-h-[320px] space-y-4">
-               <div className="flex items-end justify-between sm:justify-around h-[260px] border-b border-slate-700 pb-2 px-2 sm:px-6 relative">
-                 {/* Y-axis guidelines */}
-                 <div className="absolute left-0 top-0 w-full h-full flex flex-col justify-between pointer-events-none opacity-20">
-                    <div className="border-t border-slate-500 w-full" />
-                    <div className="border-t border-slate-500 w-full" />
-                    <div className="border-t border-slate-500 w-full" />
-                    <div className="border-t border-slate-500 w-full" />
-                 </div>
-                 
-                 {MISSING_WOMEN_STATS.yearlyTrends.map((trend, i) => {
-                    const heightPct = Math.max(15, Math.round((trend.cases / 300000) * 100));
-                    return (
-                      <div key={i} className="flex flex-col items-center gap-1 relative group z-10 w-10 sm:w-16 h-full justify-end">
-                        <span className="text-[10px] font-bold text-red-300 bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded whitespace-nowrap z-20 shadow-md">
-                          {trend.cases >= 1000 ? `${(trend.cases / 1000).toFixed(0)}k` : trend.cases}
-                        </span>
-                        <motion.div 
-                          initial={{ height: 0 }}
-                          animate={{ height: `${heightPct}%` }}
-                          transition={{ duration: 0.8, delay: i * 0.1 }}
-                          className="w-full bg-gradient-to-t from-red-900/60 via-red-600 to-red-500 rounded-t-lg border-t-2 border-red-400 group-hover:brightness-125 transition-all cursor-pointer relative shadow-lg shadow-red-950/50"
-                        >
-                          <div className="absolute inset-0 bg-red-400 blur opacity-0 group-hover:opacity-40 transition-opacity" />
-                        </motion.div>
-                        <span className="text-[11px] font-bold text-slate-300 mt-1">{trend.year}</span>
-                      </div>
-                    )
-                 })}
-               </div>
-               <p className="text-center text-xs text-slate-400">Note: 2020 recorded a dip primarily due to nationwide COVID-19 mobility restrictions.</p>
-             </div>
-          )}
         </div>
       </div>
       

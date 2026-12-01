@@ -20,6 +20,24 @@ export const updateJourneyLocation = async (id, latitude, longitude) => {
   return response.data;
 };
 
+// Fire-and-forget variant for when the traveller's page is going away
+// (tab closed, app backgrounded): fetch with keepalive lets the request
+// complete even while the page unloads, which the axios client cannot
+// promise. Same endpoint and Bearer auth as updateJourneyLocation.
+export const updateJourneyLocationBeacon = (id, latitude, longitude) => {
+  const token = localStorage.getItem('accessToken');
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  return fetch(`${baseUrl}/journeys/${id}/location`, {
+    method: 'POST',
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ latitude, longitude })
+  }).catch(() => {});
+};
+
 export const confirmArrived = async (id) => {
   const response = await api.post(`/journeys/${id}/arrived`, {});
   return response.data;

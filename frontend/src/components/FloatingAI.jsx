@@ -153,7 +153,7 @@ const FloatingAI = () => {
           style={{ height: 'min(560px, 72vh)', background: 'var(--bg-surface)' }}>
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 shrink-0" style={{ background: 'linear-gradient(135deg, rgba(217,70,239,.18), rgba(124,58,237,.18))' }}>
-            <AiAvatar gender={user?.gender} size={38} typing={loading} />
+            <AiAvatar gender={user?.gender} size={38} typing={loading} alive />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>
                 SafeHer AI {!user && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold uppercase tracking-wider">{t('aiGuestBadge')}</span>}
@@ -181,7 +181,7 @@ const FloatingAI = () => {
           <div ref={listRef} className="flex-1 overflow-y-auto p-3 space-y-3">
             {messages.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-4">
-                <AiAvatar gender={user?.gender} size={72} />
+                <AiAvatar gender={user?.gender} size={72} alive />
                 <p className="text-xs max-w-[240px]" style={{ color: 'var(--text-secondary)' }}>{t('aiPanelSub')}</p>
                 <div className="flex flex-wrap justify-center gap-1.5 px-2">
                   {quickChips.map((chip) => (
@@ -269,7 +269,7 @@ const FloatingAI = () => {
       {/* Floating button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed z-[1560] bottom-5 right-5 w-14 h-14 rounded-full shadow-2xl overflow-hidden ring-2 ring-fuchsia-400/60 hover:scale-105 active:scale-95 transition-transform"
+        className="fixed z-[1560] bottom-5 right-5 w-14 h-14 rounded-full shadow-2xl overflow-hidden ring-2 ring-fuchsia-400/60 hover:scale-105 active:scale-95 transition-transform ai-fab-halo"
         aria-label={open ? 'Close SafeHer AI' : 'Open SafeHer AI'}
         title="SafeHer AI"
       >
@@ -278,7 +278,7 @@ const FloatingAI = () => {
             <X className="w-6 h-6" />
           </span>
         ) : (
-          <img src={user?.gender === 'male' ? '/images/ai-avatar-male.jpg' : '/images/ai-avatar-female.jpg'} alt="SafeHer AI" className="w-full h-full object-cover" />
+          <AiAvatar gender={user?.gender} size={56} alive bare />
         )}
       </button>
     </>

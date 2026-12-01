@@ -85,8 +85,35 @@ const uploadImage = async (localFilePath, folder = 'safeher') => {
   }
 };
 
+/**
+ * Uploads a data URI (e.g. an SOS photo/video captured in the browser)
+ * directly to Cloudinary.
+ * @param {string} dataUri - Full data URI (data:<mime>;base64,...)
+ * @param {string} folder - Destination folder name
+ * @param {string} resourceType - 'image', 'video' or 'auto'
+ * @returns {Promise<string|null>} The secure URL, or null when Cloudinary
+ *   is not configured or the upload fails — callers then fall back to
+ *   storing the data URI itself.
+ */
+const uploadDataUri = async (dataUri, folder = 'safeher', resourceType = 'auto') => {
+  if (!isCloudinaryConfigured || !dataUri) {
+    return null;
+  }
+  try {
+    const result = await cloudinary.uploader.upload(dataUri, {
+      folder: folder,
+      resource_type: resourceType
+    });
+    return result.secure_url;
+  } catch (error) {
+    logger.error(`Cloudinary data-URI upload failed: ${error.message}`);
+    return null;
+  }
+};
+
 module.exports = {
   cloudinary,
   uploadImage,
+  uploadDataUri,
   isCloudinaryConfigured
 };

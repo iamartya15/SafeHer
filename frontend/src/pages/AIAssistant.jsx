@@ -385,7 +385,7 @@ export const AIAssistant = () => {
             </div>
           ) : messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto space-y-4">
-              <AiAvatar gender={user?.gender} size={88} typing={loading} />
+              <AiAvatar gender={user?.gender} size={88} typing={loading} alive />
               <div>
                 <h3 className="text-sm font-bold text-white">AI Safety Helper</h3>
                 <p className="text-xs text-slate-400 leading-relaxed mt-1">

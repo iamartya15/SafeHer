@@ -322,11 +322,14 @@ const getMonitoredUsers = async (req, res, next) => {
                 location: latestSos.location,
                 batteryLevel: latestSos.batteryLevel,
                 // Media the ward attached to this alert (data URIs,
-                // size-capped at trigger time). Null when not attached.
+                // size-capped at trigger time), or Cloudinary URLs when
+                // object storage is configured. Null when not attached.
                 photoData: latestSos.photoData || null,
                 videoData: latestSos.videoData || null,
-                hasPhoto: Boolean(latestSos.photoData),
-                hasVideo: Boolean(latestSos.videoData),
+                photoUrl: latestSos.photoUrl || null,
+                videoUrl: latestSos.videoUrl || null,
+                hasPhoto: Boolean(latestSos.photoData || latestSos.photoUrl),
+                hasVideo: Boolean(latestSos.videoData || latestSos.videoUrl),
                 createdAt: latestSos.createdAt
               }
             : null

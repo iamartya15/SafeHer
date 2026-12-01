@@ -53,6 +53,11 @@ const sendMail = async ({ to, subject, text, html }) => {
       });
       return true;
     } else {
+      if (process.env.NODE_ENV === 'production') {
+        // Mail looks "sent" to callers in mock mode; in production that
+        // silence hides a real delivery failure, so say it loudly.
+        logger.error(`EMAIL NOT CONFIGURED IN PRODUCTION: message to ${to} with subject "${subject}" was NOT sent. Set EMAIL_USER and EMAIL_PASS to enable mail delivery.`);
+      }
       logger.info('\n========================================');
       logger.info(`[DEV EMAIL SENT]`);
       logger.info(`To: ${to}`);

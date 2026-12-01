@@ -810,3 +810,17 @@ body.drawer-open { overflow: hidden; }
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+/* Living AI avatar: a gentle bob + breathing scale, and a soft
+   pulsing halo around the floating AI button. */
+@keyframes ai-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.035); }
+}
+.ai-avatar-bob { animation: ai-bob 3.6s ease-in-out infinite; }
+@keyframes ai-halo {
+  0% { box-shadow: 0 10px 25px -5px rgba(217, 70, 239, 0.45), 0 0 0 0 rgba(217, 70, 239, 0.40); }
+  70% { box-shadow: 0 10px 25px -5px rgba(217, 70, 239, 0.45), 0 0 0 15px rgba(217, 70, 239, 0); }
+  100% { box-shadow: 0 10px 25px -5px rgba(217, 70, 239, 0.45), 0 0 0 0 rgba(217, 70, 239, 0); }
+}
+.ai-fab-halo { animation: ai-halo 2.8s ease-out infinite; }

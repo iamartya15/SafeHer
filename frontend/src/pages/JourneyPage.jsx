@@ -76,7 +76,34 @@ export default function JourneyPage() {
       { enableHighAccuracy: true, maximumAge: 15000 }
     );
     watchRef.current = id;
-    return () => navigator.geolocation.clearWatch(id);
+
+    // The watch dies with the page. If the traveller closes the tab or
+    // the app is backgrounded mid-journey, send one last position via a
+    // keepalive beacon so guardians are not left with a stale location.
+    const sendLastLocation = () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          journeyService.updateJourneyLocationBeacon(
+            journey.id,
+            pos.coords.latitude,
+            pos.coords.longitude
+          );
+        },
+        () => {},
+        { maximumAge: 30000, timeout: 5000 }
+      );
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') sendLastLocation();
+    };
+    window.addEventListener('pagehide', sendLastLocation);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      navigator.geolocation.clearWatch(id);
+      window.removeEventListener('pagehide', sendLastLocation);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [journey?.id, journey?.status]);
 
   // When the countdown runs out, poll for the watcher's alert state

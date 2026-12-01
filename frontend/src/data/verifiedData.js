@@ -121,26 +121,27 @@ export const OFFICIAL_STATISTICS = {
   ]
 };
 
+/* Missing women and girls figures, exactly as stated by the Ministry
+   of Home Affairs in its Rajya Sabha reply of 26 July 2023 (NCRB data),
+   covering the three years 2019-2021. The earlier figures shown here
+   could not be traced to any official publication and were replaced.
+   The reply gives no per-state traced/recovered numbers and no
+   trustworthy year-by-year series, so none are shown. */
 export const MISSING_WOMEN_STATS = {
-  source: "NCRB / Ministry of Home Affairs",
-  year: "2023",
-  totalMissingWomen: "2,73,562",
-  totalMissingGirls: "89,452",
-  recovered: "1,52,431",
-  recoveryRate: "41.9%",
+  source: "Ministry of Home Affairs (NCRB data), Rajya Sabha reply, 26 July 2023",
+  year: "2019–2021",
+  totalMissingWomen: "10,61,648",
+  totalMissingGirls: "2,51,430",
+  totalCombined: "13,13,078",
+  highestState: { name: "Madhya Pradesh", total: "1,98,414" },
+  // State totals: women + girls reported missing, 2019-2021 combined.
   stateWise: [
-    { state: "Maharashtra", missing: 45000, recovered: 20000 },
-    { state: "Madhya Pradesh", missing: 40000, recovered: 18000 },
-    { state: "West Bengal", missing: 38000, recovered: 15000 },
-    { state: "Delhi", missing: 18000, recovered: 12000 },
-    { state: "Uttar Pradesh", missing: 15000, recovered: 8000 }
-  ],
-  yearlyTrends: [
-    { year: '2019', cases: 210000 },
-    { year: '2020', cases: 190000 }, // Drop due to lockdown
-    { year: '2021', cases: 240000 },
-    { year: '2022', cases: 265000 },
-    { year: '2023', cases: 273562 }
+    { state: "Madhya Pradesh", missing: 198414 },
+    { state: "West Bengal", missing: 193511 },
+    { state: "Maharashtra", missing: 191433 },
+    { state: "Odisha", missing: 86871 },
+    { state: "Delhi", missing: 83973 },
+    { state: "Chhattisgarh", missing: 59933 }
   ]
 };
 

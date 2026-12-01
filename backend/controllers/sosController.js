@@ -3,6 +3,7 @@ const Guardian = require('../models/Guardian');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
 const { sendMail } = require('../config/mail');
+const { uploadDataUri } = require('../config/cloudinary');
 const mongoose = require('mongoose');
 const { formatDateTime } = require('../utils/dateFormatter');
 
@@ -34,12 +35,13 @@ const validateMediaData = (raw, kind) => {
   return { value: raw };
 };
 
-/** Strip heavy media from an alert payload; expose presence flags instead. */
+/** Strip heavy media from an alert payload; expose presence flags instead.
+ *  Cloudinary URLs are light, so they stay in the payload for display. */
 const presentAlert = (sos) => {
   if (!sos) return sos;
   const obj = typeof sos.toObject === 'function' ? sos.toObject() : { ...sos };
-  obj.hasPhoto = Boolean(obj.photoData);
-  obj.hasVideo = Boolean(obj.videoData);
+  obj.hasPhoto = Boolean(obj.photoData || obj.photoUrl);
+  obj.hasVideo = Boolean(obj.videoData || obj.videoUrl);
   delete obj.photoData;
   delete obj.videoData;
   return obj;
@@ -66,6 +68,22 @@ const triggerSOS = async (req, res, next) => {
   const video = validateMediaData(req.body.videoData, 'video');
   if (video.error) return res.status(400).json({ success: false, message: video.error });
 
+  // Prefer object storage: when Cloudinary is configured, upload the
+  // media and keep only its URL on the alert. When it is not configured
+  // (or an upload fails), store the data URI on the document as before.
+  let photoData = photo.value;
+  let photoUrl = null;
+  if (photo.value) {
+    photoUrl = await uploadDataUri(photo.value, 'safeher_sos', 'image');
+    if (photoUrl) photoData = null;
+  }
+  let videoData = video.value;
+  let videoUrl = null;
+  if (video.value) {
+    videoUrl = await uploadDataUri(video.value, 'safeher_sos', 'video');
+    if (videoUrl) videoData = null;
+  }
+
   try {
     // 1. Create SOS Alert Record
     const sos = await SOSAlert.create({
@@ -76,8 +94,10 @@ const triggerSOS = async (req, res, next) => {
         coordinates: [parseFloat(longitude), parseFloat(latitude)] // [lng, lat]
       },
       batteryLevel,
-      photoData: photo.value,
-      videoData: video.value,
+      photoData,
+      videoData,
+      photoUrl,
+      videoUrl,
       browserInfo: browserInfo || {}
     });
 

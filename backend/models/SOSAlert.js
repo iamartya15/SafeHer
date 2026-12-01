@@ -53,6 +53,18 @@ const sosAlertSchema = new mongoose.Schema(
       type: String,
       default: null
     },
+    photoUrl: {
+      // Cloudinary URL for the attached photo when object storage is
+      // configured; the controller then leaves photoData null so the
+      // heavy data URI is not duplicated onto the alert document.
+      type: String,
+      default: null
+    },
+    videoUrl: {
+      // Cloudinary URL for the attached clip, same arrangement as photoUrl.
+      type: String,
+      default: null
+    },
     browserInfo: {
       userAgent: String,
       platform: String,

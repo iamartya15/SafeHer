@@ -249,22 +249,22 @@ export const GuardianDashboard = () => {
                 </div>
                 </div>
 
-                {(ward.latestSos.photoData || ward.latestSos.videoData) && (
+                {(ward.latestSos.photoUrl || ward.latestSos.photoData || ward.latestSos.videoUrl || ward.latestSos.videoData) && (
                   <div className="flex flex-wrap items-start gap-3">
-                    {ward.latestSos.photoData && (
+                    {(ward.latestSos.photoUrl || ward.latestSos.photoData) && (
                       <figure className="space-y-1">
                         <img
-                          src={ward.latestSos.photoData}
+                          src={ward.latestSos.photoUrl || ward.latestSos.photoData}
                           alt={`Photo sent by ${ward.user.name} with this SOS`}
                           className="w-40 h-40 object-cover rounded-xl border border-red-500/40"
                         />
                         <figcaption className="text-[9px] font-bold text-red-300 uppercase tracking-wider">Photo from SOS</figcaption>
                       </figure>
                     )}
-                    {ward.latestSos.videoData && (
+                    {(ward.latestSos.videoUrl || ward.latestSos.videoData) && (
                       <figure className="space-y-1">
                         <video
-                          src={ward.latestSos.videoData}
+                          src={ward.latestSos.videoUrl || ward.latestSos.videoData}
                           controls
                           playsInline
                           className="w-64 max-w-full rounded-xl border border-red-500/40"

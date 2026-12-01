@@ -10,6 +10,12 @@ const { sendSuccess, sendError } = require('../utils/responseHandler');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+// Only the SHA-256 hash of a refresh token is stored on the user
+// document, so a database leak does not hand out usable sessions.
+// The raw token itself only ever travels in the HttpOnly cookie.
+const hashRefreshToken = (token) =>
+  crypto.createHash('sha256').update(token).digest('hex');
+
 // Helper to generate access and refresh tokens
 const generateTokens = (id) => {
   const accessToken = jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -78,7 +84,7 @@ const register = async (req, res, next) => {
     });
 
     const tokens = generateTokens(user._id);
-    user.refreshToken = tokens.refreshToken;
+    user.refreshToken = hashRefreshToken(tokens.refreshToken);
 
     // Single database write
     await user.save();
@@ -178,8 +184,8 @@ const login = async (req, res, next) => {
 
     const { accessToken, refreshToken } = generateTokens(user._id);
 
-    // Save refresh token in user document (and isVerified if it was set in dev)
-    user.refreshToken = refreshToken;
+    // Save refresh token hash in user document (and isVerified if it was set in dev)
+    user.refreshToken = hashRefreshToken(refreshToken);
     await user.save();
 
     // Set refresh token in cookie
@@ -220,13 +226,13 @@ const refreshToken = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
     const user = await User.findById(decoded.id).select('+refreshToken');
 
-    if (!user || user.refreshToken !== token) {
+    if (!user || user.refreshToken !== hashRefreshToken(token)) {
       authLogger.warn(`Token refresh failed: Invalid refresh token provided`);
       return sendError(res, 'Invalid refresh token', 401);
     }
 
     const tokens = generateTokens(user._id);
-    user.refreshToken = tokens.refreshToken;
+    user.refreshToken = hashRefreshToken(tokens.refreshToken);
     await user.save();
 
     res.cookie('refreshToken', tokens.refreshToken, refreshCookieOptions());
@@ -248,7 +254,7 @@ const logout = async (req, res, next) => {
   const token = req.cookies?.refreshToken || req.body.refreshToken;
   try {
     if (token) {
-      const user = await User.findOne({ refreshToken: token });
+      const user = await User.findOne({ refreshToken: hashRefreshToken(token) });
       if (user) {
         user.refreshToken = undefined;
         await user.save();
@@ -513,7 +519,7 @@ const googleLogin = async (req, res, next) => {
     }
 
     const { accessToken, refreshToken } = generateTokens(user._id);
-    user.refreshToken = refreshToken;
+    user.refreshToken = hashRefreshToken(refreshToken);
 
     try {
       await user.save();
