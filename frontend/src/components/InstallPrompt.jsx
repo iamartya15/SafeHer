@@ -71,7 +71,7 @@ export default function InstallPrompt() {
 
   return (
     <div
-      className="fixed bottom-4 inset-x-4 sm:left-auto sm:right-4 sm:w-96 z-[1500] rounded-3xl p-4 shadow-2xl"
+      className="fixed bottom-24 inset-x-4 sm:left-auto sm:right-4 sm:w-96 z-[1500] rounded-3xl p-4 shadow-2xl"
       style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}
       role="dialog"
       aria-label="Install SafeHer"

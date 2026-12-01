@@ -1,10 +1,13 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { brandHomeClick } from '../utils/brandHome';
 import { Shield, Mail, Phone, Heart, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '../context/i18nContext';
 
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <footer className="mt-auto border-t border-white/10 bg-slate-950/90 backdrop-blur-md text-slate-300">
@@ -13,7 +16,7 @@ export const Footer = () => {
           
           {/* Logo & Intro */}
           <div className="lg:col-span-2 space-y-5">
-            <Link to="/" className="flex items-center gap-2 text-2xl font-bold bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent">
+            <Link to="/" onClick={(e) => brandHomeClick(e, navigate, location.pathname)} className="flex items-center gap-2 text-2xl font-bold bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent">
               <Shield className="w-7 h-7 text-fuchsia-500 fill-fuchsia-500/10" />
               <span>SafeHer AI</span>
             </Link>

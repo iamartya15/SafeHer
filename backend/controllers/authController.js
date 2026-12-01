@@ -95,7 +95,8 @@ const register = async (req, res, next) => {
         email: user.email,
         role: user.role,
         phone: user.phone,
-        avatar: user.avatar
+        avatar: user.avatar,
+        gender: user.gender || ''
       }
     }, {}, 201);
   } catch (error) {
@@ -195,6 +196,7 @@ const login = async (req, res, next) => {
         roles: user.roles,
         phone: user.phone,
         avatar: user.avatar,
+        gender: user.gender || '',
         isVerified: user.isVerified
       }
     });
@@ -364,11 +366,12 @@ const getMe = async (req, res) => {
  * Update Profile
  */
 const updateProfile = async (req, res, next) => {
-  const { name, phone, roles } = req.body;
+  const { name, phone, roles, gender } = req.body;
   try {
     const user = await User.findById(req.user.id);
     if (name) user.name = name;
     if (phone) user.phone = phone;
+    if (gender !== undefined && ['female', 'male', 'other', ''].includes(gender)) user.gender = gender;
 
     if (roles && Array.isArray(roles)) {
       const filteredRoles = roles.filter(r => ['user', 'guardian'].includes(r));
@@ -394,7 +397,8 @@ const updateProfile = async (req, res, next) => {
         role: user.role,
         roles: user.roles,
         phone: user.phone,
-        avatar: user.avatar
+        avatar: user.avatar,
+        gender: user.gender || ''
       }
     });
   } catch (error) {
@@ -536,6 +540,7 @@ const googleLogin = async (req, res, next) => {
         roles: user.roles,
         phone: user.phone,
         avatar: user.avatar,
+        gender: user.gender || '',
         isVerified: user.isVerified
       }
     });

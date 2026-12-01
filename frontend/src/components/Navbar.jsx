@@ -364,7 +364,7 @@ export const Navbar = () => {
       <nav className="sticky top-0 z-40 px-4 md:px-8 py-3 flex items-center justify-between backdrop-blur-md border-b border-white/10 bg-slate-950/80">
         
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 text-xl font-bold bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent shrink-0">
+        <Link to="/" onClick={(e) => brandHomeClick(e, navigate, location.pathname)} className="flex items-center gap-2 text-xl font-bold bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent shrink-0">
           <Shield className="w-6 h-6 text-fuchsia-500 fill-fuchsia-500/10 shrink-0" />
           <span>
             SafeHer{' '}

@@ -3,40 +3,21 @@ import * as chatService from '../services/chatService';
 import { Send, Trash2, Sparkles, Loader2, MapPin } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import ReactMarkdown from 'react-markdown';
-import AssistantAvatar from '../components/AssistantAvatar';
+import AiAvatar from '../components/AiAvatar';
+import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from '../context/i18nContext';
+import { Check } from 'lucide-react';
+import { describeAction, executeAction } from '../utils/aiActions';
 
 export const AIAssistant = () => {
+  const { user } = useAuth();
+  const { t } = useTranslation();
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [fetchingHistory, setFetchingHistory] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
   const chatEndRef = useRef(null);
-
-  // Living-avatar state (Round-3): derived from REAL chat state only.
-  // typing = the existing loading flag; answered = a brief pulse when
-  // a reply actually lands (loading true→false with a model message
-  // last); listening = the user is focused on / has text in the box.
-  const [inputFocused, setInputFocused] = useState(false);
-  const [justAnswered, setJustAnswered] = useState(false);
-  const prevLoadingRef = useRef(false);
-  useEffect(() => {
-    if (prevLoadingRef.current && !loading && messages.length > 0 && messages[messages.length - 1].role === 'model') {
-      setJustAnswered(true);
-      const id = setTimeout(() => setJustAnswered(false), 950);
-      return () => clearTimeout(id);
-    }
-    prevLoadingRef.current = loading;
-    return undefined;
-  }, [loading, messages]);
-  useEffect(() => { prevLoadingRef.current = loading; }, [loading]);
-  const avatarState = loading
-    ? 'typing'
-    : justAnswered
-      ? 'answered'
-      : (inputFocused || inputMessage.trim().length > 0)
-        ? 'listening'
-        : 'idle';
 
   // AI Location States
   const [isLocationEnabled, setIsLocationEnabled] = useState(() => {
@@ -159,6 +140,21 @@ export const AIAssistant = () => {
     const text = textToSend || inputMessage.trim();
     if (!text) return;
 
+    // Action first: if the message asks the assistant to DO something
+    // in the app, show a confirm card instead of a plain answer.
+    try {
+      const act = await chatService.proposeAction(text);
+      if (act?.success && act.proposal) {
+        setMessages((prev) => [
+          ...prev,
+          { role: 'user', content: text, timestamp: new Date() },
+          { role: 'action', proposal: act.proposal, status: 'pending', sourceText: text }
+        ]);
+        setInputMessage('');
+        return;
+      }
+    } catch (e) { /* fall through to a normal answer */ }
+
     const tempUserMsg = { role: 'user', content: text, timestamp: new Date() };
     setMessages((prev) => [...prev, tempUserMsg]);
     setInputMessage('');
@@ -174,6 +170,38 @@ export const AIAssistant = () => {
       console.error(err);
       toast.error('Failed to communicate with AI model.');
       setMessages((prev) => prev.slice(0, -1));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleActionConfirm = async (idx) => {
+    const card = messages[idx];
+    if (!card || card.status !== 'pending') return;
+    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, status: 'working' } : m)));
+    const result = await executeAction(card.proposal);
+    setMessages((prev) => [
+      ...prev.map((m, i) => (i === idx ? { ...m, status: result.ok ? 'done' : 'failed' } : m)),
+      { role: 'model', content: result.message, timestamp: new Date() }
+    ]);
+  };
+
+  const handleActionCancel = (idx) => {
+    const card = messages[idx];
+    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, status: 'cancelled' } : m)));
+    if (card?.sourceText) {
+      // Still answer the original message as a normal question.
+      setTimeout(() => handleSendMessageNormal(card.sourceText), 50);
+    }
+  };
+
+  const handleSendMessageNormal = async (text) => {
+    setLoading(true);
+    try {
+      const res = await chatService.sendChatMessage(text, locationContext);
+      if (res.success) setMessages(res.history);
+    } catch (err) {
+      toast.error('Failed to communicate with AI model.');
     } finally {
       setLoading(false);
     }
@@ -206,7 +234,7 @@ export const AIAssistant = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center shrink-0 gap-4">
         <div className="flex items-center gap-3">
-          <AssistantAvatar size={48} state={avatarState} />
+          <AiAvatar gender={user?.gender} size={48} typing={loading} />
           <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">
             AI Emergency Advisor
@@ -261,7 +289,7 @@ export const AIAssistant = () => {
         
         {/* Honest scope disclaimer: always visible, not dismissible. */}
         <div className="alert-info border-x-0 border-t-0 rounded-none px-4 py-2 text-[11px]" role="note">
-          <span>SafeHer AI gives safety information only. It is not an emergency service and cannot contact police or guardians for you. In an emergency, call <a href="tel:112" className="font-bold underline">112</a>.</span>
+          <span>SafeHer AI gives safety information and can do app tasks for you, like adding a guardian, starting a journey or sending an SOS, only after you confirm in the chat. It is not an emergency service. In an emergency, call <a href="tel:112" className="font-bold underline">112</a>.</span>
         </div>
 
         {/* Status Banner if Location Enabled */}
@@ -293,7 +321,7 @@ export const AIAssistant = () => {
             </div>
           ) : messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto space-y-4">
-              <AssistantAvatar size={88} state={avatarState} />
+              <AiAvatar gender={user?.gender} size={88} typing={loading} />
               <div>
                 <h3 className="text-sm font-bold text-white">AI Safety Helper</h3>
                 <p className="text-xs text-slate-400 leading-relaxed mt-1">
@@ -316,11 +344,36 @@ export const AIAssistant = () => {
           ) : (
             <>
               {messages.map((msg, i) => {
+                if (msg.role === 'action') {
+                  return (
+                    <div key={i} className="msg-in flex gap-3 max-w-[85%]">
+                      <AiAvatar gender={user?.gender} size={32} />
+                      <div className="p-4 rounded-2xl rounded-tl-none bg-slate-900/80 border border-fuchsia-500/25 text-xs leading-relaxed text-slate-200">
+                        <p className="font-semibold">{describeAction(msg.proposal, t)}</p>
+                        {msg.status === 'pending' && (
+                          <>
+                            <p className="text-slate-400 mt-1">{t('aiConfirmQ')}</p>
+                            <div className="flex gap-2 mt-2.5">
+                              <button onClick={() => handleActionConfirm(i)} className="btn-primary py-1.5 px-3 text-[11px] inline-flex items-center gap-1">
+                                <Check className="w-3.5 h-3.5" /> {t('aiYesDoIt')}
+                              </button>
+                              <button onClick={() => handleActionCancel(i)} className="btn-secondary py-1.5 px-3 text-[11px]">{t('aiNotNow')}</button>
+                            </div>
+                          </>
+                        )}
+                        {msg.status === 'working' && <p className="text-slate-400 mt-1.5 inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {t('aiWorking')}</p>}
+                        {msg.status === 'done' && <p className="mt-1.5 font-bold text-emerald-400">✓ Done</p>}
+                        {msg.status === 'failed' && <p className="mt-1.5 font-bold text-red-400">✕ Could not be done</p>}
+                        {msg.status === 'cancelled' && <p className="text-slate-500 mt-1.5">Cancelled</p>}
+                      </div>
+                    </div>
+                  );
+                }
                 const isModel = msg.role === 'model';
                 return (
                   <div key={i} className={`msg-in flex gap-3 max-w-[85%] ${isModel ? '' : 'ml-auto flex-row-reverse'}`}>
                     {isModel ? (
-                      <AssistantAvatar size={32} state="idle" ring={false} />
+                      <AiAvatar gender={user?.gender} size={32} />
                     ) : (
                       <div className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-200">
                         U
@@ -342,7 +395,7 @@ export const AIAssistant = () => {
               })}
               {loading && (
                 <div className="msg-in flex gap-3 max-w-[85%]">
-                  <AssistantAvatar size={32} state="typing" ring={false} />
+                  <AiAvatar gender={user?.gender} size={32} typing />
                   <div className="p-4 rounded-2xl rounded-tl-none bg-slate-900/80 border border-white/5 flex items-center gap-1.5" aria-live="polite">
                     <span className="typing-dot" />
                     <span className="typing-dot" />

@@ -55,6 +55,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: 'https://res.cloudinary.com/default-avatar.png' // Default placeholder URL
     },
+    gender: {
+      type: String,
+      enum: ['female', 'male', 'other', ''],
+      default: ''
+    },
     isVerified: {
       type: Boolean,
       default: false

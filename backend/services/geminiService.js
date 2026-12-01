@@ -4,6 +4,7 @@ const isGeminiConfigured = process.env.GEMINI_API_KEY && process.env.GEMINI_API_
 
 let genAI;
 let model;
+let actionModel;
 
 const SYSTEM_INSTRUCTION =
   "You are SafeHer AI, the in-app safety assistant of SafeHer, a women's safety app used in India. " +
@@ -15,6 +16,20 @@ const SYSTEM_INSTRUCTION =
   "4) Reply in the user's language: Hindi or Hinglish if they write in Hindi or Hinglish, English if they write in English. " +
   "5) If the user is in immediate danger, lead with: trigger the SOS button and call 112.";
 
+const ACTION_SYSTEM_INSTRUCTION =
+  "You are the action router for the SafeHer app assistant. The user may ask the assistant to DO something inside the app. " +
+  "Reply with ONLY a JSON object, no markdown, no extra text. Allowed actions and params: " +
+  '{"action":"add_guardian","params":{"email":"<guardian email>","relationship":"<Mother|Father|Brother|Sister|Friend|Husband|Family>"}}; ' +
+  '{"action":"list_guardians","params":{}}; ' +
+  '{"action":"start_journey","params":{"destination":"<place or empty>","minutes":<5-480>}}; ' +
+  '{"action":"journey_arrived","params":{}}; ' +
+  '{"action":"journey_cancel","params":{}}; ' +
+  '{"action":"send_sos","params":{"alertType":"unsafe"}}; ' +
+  '{"action":"find_places","params":{"category":"hospital|police|pharmacy|all"}}; ' +
+  'If the message is not clearly asking to perform one of these actions, reply {"action":"none"}. ' +
+  "Never invent an email address: add_guardian only when the user actually gave an email. " +
+  "send_sos only when the user clearly asks to send or trigger an SOS or alert now, not for general fear or advice.";
+
 if (isGeminiConfigured) {
   try {
     genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
@@ -23,6 +38,10 @@ if (isGeminiConfigured) {
       model: modelName,
       systemInstruction: SYSTEM_INSTRUCTION
     });
+    actionModel = genAI.getGenerativeModel({
+      model: modelName,
+      systemInstruction: ACTION_SYSTEM_INSTRUCTION
+    });
     console.log(`Gemini API initialized successfully with model: ${modelName}`);
   } catch (error) {
     console.error('Failed to initialize Gemini API:', error.message);
@@ -30,6 +49,101 @@ if (isGeminiConfigured) {
 } else {
   console.warn('GEMINI_API_KEY is not set. Using rule-based safety assistant fallback.');
 }
+
+const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.]{2,}/;
+
+const RELATION_WORDS = [
+  [/mother|mummy|mom|maa/i, 'Mother'],
+  [/father|papa|dad/i, 'Father'],
+  [/brother|bhai/i, 'Brother'],
+  [/sister|didi|behen/i, 'Sister'],
+  [/husband|pati/i, 'Husband'],
+  [/friend|dost/i, 'Friend']
+];
+
+function ruleBasedAction(message) {
+  const text = String(message || '');
+  const lower = text.toLowerCase();
+  const emailMatch = text.match(EMAIL_RE);
+  if (emailMatch && /guardian|add|jodo|jod do|rakh lo/.test(lower)) {
+    let relationship = 'Family';
+    for (const [re, label] of RELATION_WORDS) { if (re.test(text)) { relationship = label; break; } }
+    return { action: 'add_guardian', params: { email: emailMatch[0], relationship } };
+  }
+  if (/\b(sos|emergency)\b/.test(lower) && /(send|bhej|trigger|dabao|press|start|karo|kar do|now|abhi)/.test(lower)) {
+    return { action: 'send_sos', params: { alertType: 'unsafe' } };
+  }
+  if (/(journey|yatra)/.test(lower) && /(start|shuru|share|begin)/.test(lower)) {
+    const mins = lower.match(/(\d{1,3})\s*(min|minute)/);
+    return { action: 'start_journey', params: { destination: '', minutes: mins ? Math.min(480, Math.max(5, parseInt(mins[1], 10))) : 30 } };
+  }
+  if (/(pahuch gayi|pahuch gaya|reached|arrived|pahunch)/.test(lower) && /(journey|yatra|ghar|home|hostel)/.test(lower)) {
+    return { action: 'journey_arrived', params: {} };
+  }
+  if (/(mere|my|show|dikhao|list).*(guardian)/.test(lower) || /guardian.*(list|kaun|who)/.test(lower)) {
+    return { action: 'list_guardians', params: {} };
+  }
+  if (/(nearest|najdeek|nearby|aas ?paas)/.test(lower)) {
+    if (/hospital|aspatal/.test(lower)) return { action: 'find_places', params: { category: 'hospital' } };
+    if (/police|thana/.test(lower)) return { action: 'find_places', params: { category: 'police' } };
+    if (/pharmacy|dawai|medical/.test(lower)) return { action: 'find_places', params: { category: 'pharmacy' } };
+  }
+  return null;
+}
+
+const ACTION_WHITELIST = ['add_guardian', 'list_guardians', 'start_journey', 'journey_arrived', 'journey_cancel', 'send_sos', 'find_places'];
+
+function sanitizeAction(candidate) {
+  if (!candidate || !ACTION_WHITELIST.includes(candidate.action)) return null;
+  const p = candidate.params || {};
+  switch (candidate.action) {
+    case 'add_guardian': {
+      const email = String(p.email || '');
+      if (!EMAIL_RE.test(email)) return null;
+      return { action: 'add_guardian', params: { email, relationship: String(p.relationship || 'Family').slice(0, 30) } };
+    }
+    case 'start_journey': {
+      const minutes = Math.min(480, Math.max(5, parseInt(p.minutes, 10) || 30));
+      return { action: 'start_journey', params: { destination: String(p.destination || '').slice(0, 120), minutes } };
+    }
+    case 'send_sos': {
+      const alertType = ['unsafe', 'threat', 'police'].includes(p.alertType) ? p.alertType : 'unsafe';
+      return { action: 'send_sos', params: { alertType } };
+    }
+    case 'find_places': {
+      const category = ['hospital', 'police', 'pharmacy', 'all'].includes(p.category) ? p.category : 'all';
+      return { action: 'find_places', params: { category } };
+    }
+    default:
+      return { action: candidate.action, params: {} };
+  }
+}
+
+/**
+ * Decide whether a chat message is asking the assistant to perform an
+ * in-app action. Rules first (they also work without Gemini); Gemini
+ * only classifies, and every candidate is whitelist-sanitized. The
+ * frontend always asks the user to confirm before anything executes.
+ */
+const proposeActionFromText = async (message) => {
+  const ruled = ruleBasedAction(message);
+  if (ruled) return sanitizeAction(ruled);
+  if (isGeminiConfigured && actionModel) {
+    try {
+      const result = await actionModel.generateContent(String(message || '').slice(0, 500));
+      const raw = result.response.text().trim();
+      const jsonStart = raw.indexOf('{');
+      const jsonEnd = raw.lastIndexOf('}');
+      if (jsonStart >= 0 && jsonEnd > jsonStart) {
+        return sanitizeAction(JSON.parse(raw.slice(jsonStart, jsonEnd + 1)));
+      }
+    } catch (error) {
+      console.error('Action classification failed:', error.message);
+    }
+  }
+  return null;
+};
+
 
 // Fallback rule responses
 const getFallbackSafetyResponse = (userPrompt) => {
@@ -128,5 +242,6 @@ const getSafetyAdvice = async (prompt, chatHistory = [], locationContext = '') =
 
 module.exports = {
   getSafetyAdvice,
+  proposeActionFromText,
   isGeminiConfigured
 };

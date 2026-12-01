@@ -22,7 +22,8 @@ export const Profile = () => {
   } = useForm({
     defaultValues: {
       name: user?.name || '',
-      phone: user?.phone || ''
+      phone: user?.phone || '',
+      gender: user?.gender || ''
     }
   });
 
@@ -41,6 +42,7 @@ export const Profile = () => {
       const res = await updateProfile({
         name: data.name,
         phone: data.phone,
+        gender: data.gender || '',
         roles: selectedRoles
       });
       if (res.success) {
@@ -197,6 +199,18 @@ export const Profile = () => {
                   {...register('phone')}
                 />
               </div>
+            </div>
+
+            {/* Gender — sets the SafeHer AI assistant avatar */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-300">Gender</label>
+              <select className="glass-input text-xs w-full" {...register('gender')}>
+                <option value="">Prefer not to say</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Other</option>
+              </select>
+              <span className="text-[10px] text-slate-500 block">Your SafeHer AI assistant shows a matching avatar: a female assistant for women, a male assistant for men.</span>
             </div>
 
             {/* Roles Option */}

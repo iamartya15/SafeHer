@@ -1,5 +1,5 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Suspense, lazy } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -23,6 +23,8 @@ import PublicRoute from './components/PublicRoute';
 import RevealObserver from './components/RevealObserver';
 import ParticleField from './components/ParticleField';
 import InstallPrompt from './components/InstallPrompt';
+import FloatingAI from './components/FloatingAI';
+import { BRAND_HOME_FLAG } from './utils/brandHome';
 
 // Global Floating SOS Component
 
@@ -62,6 +64,25 @@ const PageLoader = () => (
   </div>
 );
 
+// Brand click support: when the SafeHer AI brand set the flag and the
+// route lands on Home, open Home at the very top (owner request).
+function BrandHomeScroll() {
+  const location = useLocation();
+  useEffect(() => {
+    if (location.pathname !== '/') return undefined;
+    let flagged = false;
+    try {
+      flagged = sessionStorage.getItem(BRAND_HOME_FLAG) === '1';
+      if (flagged) sessionStorage.removeItem(BRAND_HOME_FLAG);
+    } catch (e) { /* private mode */ }
+    if (!flagged) return undefined;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    const id = setTimeout(() => window.scrollTo({ top: 0, behavior: 'auto' }), 200);
+    return () => clearTimeout(id);
+  }, [location.pathname]);
+  return null;
+}
+
 function App() {
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
   return (
@@ -86,6 +107,8 @@ function App() {
                   <span className="ambient-blob ambient-blob-3" />
                 </div>
                 <InstallPrompt />
+                <BrandHomeScroll />
+                <FloatingAI />
                 <Routes>
                   {/* Public Page Routes */}
                   <Route element={<MainLayout />}>

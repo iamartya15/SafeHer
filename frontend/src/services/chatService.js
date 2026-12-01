@@ -13,6 +13,16 @@ export const sendChatMessage = async (message, locationContext = '') => {
   }
 };
 
+export const proposeAction = async (message) => {
+  const response = await api.post('/chat/action', { message });
+  return response.data;
+};
+
+export const guestChatMessage = async (message, history = []) => {
+  const response = await api.post('/chat/guest-message', { message, history });
+  return response.data;
+};
+
 export const getChatHistory = async () => {
   const response = await api.get('/chat/history');
   return response.data;
