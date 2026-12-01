@@ -10,7 +10,7 @@ import AiAvatar from './AiAvatar';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 import { speak, stopSpeaking } from '../utils/speak';
-import { startFlute, stopFlute } from '../utils/flute';
+import { startFlute, stopFlute, playFluteOnce } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 
 /**
@@ -40,6 +40,7 @@ const FloatingAI = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const openRef = useRef(false);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [pendingSlot, setPendingSlot] = useState(null);
@@ -147,6 +148,7 @@ const FloatingAI = () => {
   const handleCommand = async (rawText, opts = {}) => {
     const text = (rawText ?? '').trim();
     if (!text || loading) return;
+    silenceFlute();
     lastVoiceRef.current = !!opts.viaVoice;
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
@@ -288,10 +290,26 @@ const FloatingAI = () => {
   };
 
   const closePanel = () => {
+    openRef.current = false;
     turnVoiceOff(false);
     stopSpeaking();
     silenceFlute();
     setOpen(false);
+  };
+
+  // One tap on the Krishna button opens the panel AND switches the
+  // assistant on: a short bansuri welcome plays (the header figure
+  // rocks with the flute), then voice mode starts listening.
+  const openPanel = () => {
+    openRef.current = true;
+    setOpen(true);
+    if (!voiceOnRef.current) {
+      setFluteOn(true);
+      playFluteOnce(() => {
+        setFluteOn(false);
+        if (openRef.current && !voiceOnRef.current) turnVoiceOn();
+      });
+    }
   };
 
   const voiceStatus = (!voiceSupported || voiceError)
@@ -319,7 +337,7 @@ const FloatingAI = () => {
           style={{ height: 'min(560px, 72vh)', background: 'var(--bg-surface)' }}>
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 shrink-0" style={{ background: 'linear-gradient(135deg, rgba(217,70,239,.18), rgba(124,58,237,.18))' }}>
-            <AiAvatar gender={user?.gender} size={38} typing={loading} alive />
+            <AiAvatar gender={user?.gender} size={38} typing={loading} alive playing={fluteOn} onTap={toggleFlute} />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>
                 {t('aiAgentTitle')} {!user && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold uppercase tracking-wider">{t('aiGuestBadge')}</span>}
@@ -350,9 +368,7 @@ const FloatingAI = () => {
           <div ref={listRef} className="flex-1 overflow-y-auto p-3 space-y-3">
             {messages.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-4">
-                <AiAvatar gender={user?.gender} size={168} alive full playing={fluteOn} onTap={toggleFlute} />
                 <p className="text-xs max-w-[240px]" style={{ color: 'var(--text-secondary)' }}>{t('aiAgentHint')}</p>
-                <p className="text-[11px] -mt-1.5" style={{ color: 'var(--text-secondary)' }}>{t('aiFluteHint')}</p>
                 <div className="flex flex-wrap justify-center gap-1.5 px-2">
                   {quickChips.map((chip) => (
                     <button key={chip} onClick={() => handleCommand(chip)}
@@ -425,7 +441,7 @@ const FloatingAI = () => {
 
       {/* Floating button */}
       <button
-        onClick={() => (open ? closePanel() : setOpen(true))}
+        onClick={() => (open ? closePanel() : openPanel())}
         className="fixed z-[1560] bottom-5 right-5 w-14 h-14 rounded-full shadow-2xl overflow-hidden ring-2 ring-fuchsia-400/60 hover:scale-105 active:scale-95 transition-transform ai-fab-halo"
         aria-label={open ? 'Close SafeHer AI' : 'Open SafeHer AI'}
         title="SafeHer AI"

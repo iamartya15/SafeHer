@@ -814,8 +814,10 @@ body.drawer-open { overflow: hidden; }
 /* Living AI avatar: a gentle bob + breathing scale, and a soft
    pulsing halo around the floating AI button. */
 @keyframes ai-bob {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-2.5px) scale(1.035); }
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(1.6px, -1.2px) scale(1.02); }
+  50% { transform: translate(0, -2.5px) scale(1.035); }
+  75% { transform: translate(-1.6px, -1.2px) scale(1.02); }
 }
 .ai-avatar-bob { animation: ai-bob 3.6s ease-in-out infinite; }
 @keyframes ai-halo {

@@ -9,6 +9,7 @@ let master = null;
 let timer = null;
 let playing = false;
 let stepIdx = 0;
+let onceTimers = [];
 
 const SA = 293.66; // D4
 const RATIO = { Sa: 1, Re: 9 / 8, Ga: 5 / 4, Ma: 45 / 32, Pa: 3 / 2, Dha: 5 / 3, Ni: 15 / 8, Sa2: 2, PaL: 3 / 4, NiL: 15 / 16 };
@@ -103,7 +104,45 @@ export function startFlute() {
 export function stopFlute() {
   playing = false;
   if (timer) { clearTimeout(timer); timer = null; }
+  onceTimers.forEach((id) => clearTimeout(id));
+  onceTimers = [];
   try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch { /* noop */ }
+}
+
+// Play just the opening of the phrase once (a short welcome), then
+// call onDone. stopFlute() cancels it, including the callback.
+export function playFluteOnce(onDone) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { if (onDone) onDone(); return false; }
+    if (!ctx) {
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.16;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    stopFlute();
+    playing = true;
+    let t = ctx.currentTime + 0.05;
+    let total = 0;
+    for (const [note, beats] of PHRASE.slice(0, 6)) {
+      const dur = beats * BEAT;
+      if (note) noteOn(SA * RATIO[note], t, dur);
+      t += dur;
+      total += dur;
+    }
+    const id = setTimeout(() => {
+      playing = false;
+      try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch { /* noop */ }
+      if (onDone) onDone();
+    }, (total + 0.3) * 1000);
+    onceTimers.push(id);
+    return true;
+  } catch {
+    if (onDone) onDone();
+    return false;
+  }
 }
 
 export function isFlutePlaying() {

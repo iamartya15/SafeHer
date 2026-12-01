@@ -61,7 +61,7 @@ export function pickVoice(lang) {
       if (name.includes('google')) s += 5;
       if (name.includes('natural') || name.includes('neural')) s += 4;
       if ((v.lang || '').toLowerCase() === exact) s += 2;
-      if (name.includes('female')) s += 1;
+      if (name.includes('female')) s += 2;
       return s;
     };
     return matching.slice().sort((a, b) => score(b) - score(a))[0] || null;
@@ -94,7 +94,7 @@ export function speak(text, lang) {
         utterance.voice = voice;
         if (voice.lang) utterance.lang = voice.lang;
       }
-      utterance.pitch = 1.05;
+      utterance.pitch = 1.12;
       utterance.rate = 1.0;
       let done = false;
       const finish = () => {

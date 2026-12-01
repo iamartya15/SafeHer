@@ -45,7 +45,7 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
           if (cancelled) return;
           setBlink(false);
           loop();
-        }, 180);
+        }, 300);
       }, 2100 + Math.random() * 2600);
     };
     loop();
@@ -81,6 +81,11 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
     ? { onPointerMove, onPointerDown, onPointerLeave }
     : {};
 
+  // Circle avatars zoom into the face (it sits in the upper-middle
+  // of the portrait), so the face reads big and high in the small
+  // circle instead of small and pressed to the bottom.
+  const zoomStyle = full ? undefined : { transform: 'scale(1.55)', transformOrigin: '50% 56%' };
+
   const face = (
     <span
       className={`relative block w-full h-full overflow-hidden ${full ? '' : 'rounded-full'} ${alive ? 'ai-avatar-bob ai-avatar-glow' : ''}`}
@@ -97,6 +102,7 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
           src={`${base}.png`}
           alt=""
           className={`absolute inset-0 w-full h-full ${full ? 'object-contain' : 'object-cover object-top'}`}
+          style={zoomStyle}
           loading="lazy"
         />
         {alive && (
@@ -105,7 +111,7 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
             alt=""
             aria-hidden="true"
             className={`absolute inset-0 w-full h-full ${full ? 'object-contain' : 'object-cover object-top'}`}
-            style={{ opacity: blink ? 1 : 0, transition: 'opacity 90ms ease-in-out' }}
+            style={{ ...zoomStyle, opacity: blink ? 1 : 0, transition: 'opacity 120ms ease-in-out' }}
             loading="lazy"
           />
         )}
@@ -129,7 +135,7 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
 
   if (bare) {
     return (
-      <span className={`block shrink-0 ${alive ? 'ai-avatar-sway' : ''}`} style={{ width: size, height: size }} aria-hidden="true" {...handlers}>
+      <span className={`block shrink-0 ${alive ? 'ai-avatar-sway' : ''} ${onTap ? 'cursor-pointer' : ''}`} style={{ width: size, height: size }} aria-hidden="true" onClick={onTap || undefined} {...handlers}>
         {face}
       </span>
     );
@@ -137,9 +143,10 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
 
   return (
     <span
-      className={`relative inline-flex shrink-0 rounded-full p-[2px] bg-gradient-to-br from-fuchsia-500 to-violet-600 ${typing ? 'animate-pulse' : ''} ${alive ? 'ai-avatar-sway' : ''}`}
+      className={`relative inline-flex shrink-0 rounded-full p-[2px] bg-gradient-to-br from-fuchsia-500 to-violet-600 ${typing ? 'animate-pulse' : ''} ${alive ? 'ai-avatar-sway' : ''} ${onTap ? 'cursor-pointer' : ''}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
+      onClick={onTap || undefined}
       {...handlers}
     >
       {face}

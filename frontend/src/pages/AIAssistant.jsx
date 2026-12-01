@@ -11,7 +11,7 @@ import { useTheme } from '../context/ThemeContext';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 import { speak, stopSpeaking } from '../utils/speak';
-import { startFlute, stopFlute } from '../utils/flute';
+import { startFlute, stopFlute, playFluteOnce } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 
 const SOS_CANCEL_RE = /(cancel|ruko|rok do|band karo|mat bhejo|stop)/i;
@@ -49,6 +49,17 @@ export const AIAssistant = () => {
   const toggleFlute = () => {
     if (fluteOn) { stopFlute(); setFluteOn(false); return; }
     if (startFlute()) setFluteOn(true);
+  };
+  // Tapping the figure switches the assistant on: a short bansuri
+  // welcome plays (the figure rocks with the flute), then voice
+  // mode starts. With voice already on, the tap toggles the tune.
+  const heroTap = () => {
+    if (voiceOnRef.current) { toggleFlute(); return; }
+    setFluteOn(true);
+    playFluteOnce(() => {
+      setFluteOn(false);
+      if (!voiceOnRef.current) turnVoiceOn();
+    });
   };
   const chatEndRef = useRef(null);
 
@@ -527,13 +538,12 @@ export const AIAssistant = () => {
             </div>
           ) : messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto space-y-4">
-              <AiAvatar gender={user?.gender} size={190} typing={loading} alive full playing={fluteOn} onTap={toggleFlute} />
+              <AiAvatar gender={user?.gender} size={190} typing={loading} alive full playing={fluteOn} onTap={heroTap} />
               <div>
                 <h3 className="text-sm font-bold text-white">AI Safety Helper</h3>
                 <p className="text-xs text-slate-400 leading-relaxed mt-1">
                   {t('aiAgentHint')}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-1">{t('aiFluteHint')}</p>
               </div>
 
               <div className="flex flex-col gap-2 w-full pt-2">
