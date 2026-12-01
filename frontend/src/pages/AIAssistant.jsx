@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as chatService from '../services/chatService';
-import { Send, Trash2, Sparkles, Loader2, MapPin, Mic, Volume2, VolumeX } from 'lucide-react';
+import { Send, Trash2, Sparkles, Loader2, MapPin, Mic, Volume2, VolumeX, Music } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import ReactMarkdown from 'react-markdown';
 import AiAvatar from '../components/AiAvatar';
@@ -11,7 +11,7 @@ import { useTheme } from '../context/ThemeContext';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 import { speak, stopSpeaking } from '../utils/speak';
-import { startFlute, stopFlute, playFluteOnce } from '../utils/flute';
+import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 
 const SOS_CANCEL_RE = /(cancel|ruko|rok do|band karo|mat bhejo|stop)/i;
@@ -46,20 +46,15 @@ export const AIAssistant = () => {
   const [fetchingHistory, setFetchingHistory] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
   const [fluteOn, setFluteOn] = useState(false);
-  const toggleFlute = () => {
-    if (fluteOn) { stopFlute(); setFluteOn(false); return; }
-    if (startFlute()) setFluteOn(true);
+  const [fluteMuted, setFluteMutedState] = useState(() => isFluteMuted());
+  const toggleFluteMute = () => {
+    setFluteMutedState(setFluteMuted(!fluteMuted));
   };
-  // Tapping the figure switches the assistant on: a short bansuri
-  // welcome plays (the figure rocks with the flute), then voice
-  // mode starts. With voice already on, the tap toggles the tune.
+  // Tapping the figure switches the assistant on: the bansuri
+  // starts with it and keeps playing (the figure rocks with the
+  // flute) until the agent stops.
   const heroTap = () => {
-    if (voiceOnRef.current) { toggleFlute(); return; }
-    setFluteOn(true);
-    playFluteOnce(() => {
-      setFluteOn(false);
-      if (!voiceOnRef.current) turnVoiceOn();
-    });
+    if (!voiceOnRef.current) turnVoiceOn();
   };
   const chatEndRef = useRef(null);
 
@@ -127,9 +122,11 @@ export const AIAssistant = () => {
    * still on. */
   const speakReply = (content) => {
     if (voiceRepliesRef.current || lastVoiceRef.current) {
+      duckFlute(true);
       setSpeaking(true);
       loopRef.current?.stop();
       speak(content, languageRef.current).then(() => {
+        duckFlute(false);
         setSpeaking(false);
         if (voiceOnRef.current) {
           setTimeout(() => { if (voiceOnRef.current) loopRef.current?.start(); }, 250);
@@ -370,6 +367,8 @@ export const AIAssistant = () => {
     loopRef.current?.stop();
     stopSpeaking();
     setSpeaking(false);
+    stopFlute();
+    setFluteOn(false);
   };
 
   const turnVoiceOn = () => {
@@ -377,6 +376,7 @@ export const AIAssistant = () => {
       voiceOnRef.current = true;
       setVoiceOn(true);
       lastVoiceRef.current = true;
+      if (startFlute()) setFluteOn(true);
     }
   };
 
@@ -456,6 +456,17 @@ export const AIAssistant = () => {
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto">
+          {/* Bansuri mute toggle (small) */}
+          <button
+            onClick={toggleFluteMute}
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all whitespace-nowrap bg-slate-800/50 border-slate-700/50 text-slate-400 hover:text-slate-300"
+            style={{ opacity: fluteMuted ? 0.5 : 1 }}
+            aria-label={fluteMuted ? t('aiFluteUnmute') : t('aiFluteMute')}
+            title={fluteMuted ? t('aiFluteUnmute') : t('aiFluteMute')}
+          >
+            <Music className="w-3.5 h-3.5" />
+          </button>
+
           {/* Voice replies toggle */}
           <button
             onClick={toggleVoiceReplies}
@@ -538,7 +549,7 @@ export const AIAssistant = () => {
             </div>
           ) : messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto space-y-4">
-              <AiAvatar gender={user?.gender} size={190} typing={loading} alive full playing={fluteOn} onTap={heroTap} />
+              <AiAvatar gender={user?.gender} size={190} typing={loading} alive full playing={fluteOn && !fluteMuted} onTap={heroTap} />
               <div>
                 <h3 className="text-sm font-bold text-white">AI Safety Helper</h3>
                 <p className="text-xs text-slate-400 leading-relaxed mt-1">

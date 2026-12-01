@@ -17,9 +17,9 @@ import { useEffect, useRef, useState } from 'react';
  * only the eye band differs), and it reacts to the pointer: the
  * figure leans a few pixels toward the pointer (parallax) and a
  * touch gives a quick playful tilt. Used on the floating toggle
- * and the chat panel header as a circle (top-anchored crop), and
- * with `full` as the complete standing figure in the panel and
- * AI page empty states; small message avatars stay static.
+ * and the chat panel header as a circle showing the complete
+ * portrait (like the Muse avatar circle), and with `full` in
+ * the AI page empty state; small message avatars stay static.
  * `bare` drops the gradient ring (for the floating button, which
  * already has its own ring and clips the image itself).
  */
@@ -81,11 +81,11 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
     ? { onPointerMove, onPointerDown, onPointerLeave }
     : {};
 
-  // Circle avatars zoom into the face (it sits in the upper-middle
-  // of the portrait), so the face reads big and high in the small
-  // circle instead of small and pressed to the bottom.
-  const zoomStyle = full ? undefined : { transform: 'scale(1.55)', transformOrigin: '50% 56%' };
-
+  // The whole portrait fits inside the circle, exactly as given —
+  // no zoom, no crop (the owner rejected a zoomed framing because
+  // the picture looked cut). Movement comes from the bob, sway,
+  // blink and a small pointer lean, never from scaling the image
+  // past the frame.
   const face = (
     <span
       className={`relative block w-full h-full overflow-hidden ${full ? '' : 'rounded-full'} ${alive ? 'ai-avatar-bob ai-avatar-glow' : ''}`}
@@ -94,15 +94,14 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
       <span
         className={`absolute inset-0 block ${playing ? 'ai-avatar-rock' : ''}`}
         style={alive && !playing ? {
-          transform: `translate(${par.x}px, ${par.y}px) scale(${tilt ? 1.18 : 1.12}) rotate(${tilt ? -3 : 0}deg)`,
+          transform: `translate(${par.x}px, ${par.y}px) scale(${tilt ? 1.05 : 1}) rotate(${tilt ? -3 : 0}deg)`,
           transition: 'transform 0.25s ease',
         } : undefined}
       >
         <img
           src={`${base}.png`}
           alt=""
-          className={`absolute inset-0 w-full h-full ${full ? 'object-contain' : 'object-cover object-top'}`}
-          style={zoomStyle}
+          className="absolute inset-0 w-full h-full object-contain"
           loading="lazy"
         />
         {alive && (
@@ -110,8 +109,8 @@ const AiAvatar = ({ gender, size = 40, typing = false, alive = false, bare = fal
             src={`${base}-closed.png`}
             alt=""
             aria-hidden="true"
-            className={`absolute inset-0 w-full h-full ${full ? 'object-contain' : 'object-cover object-top'}`}
-            style={{ ...zoomStyle, opacity: blink ? 1 : 0, transition: 'opacity 120ms ease-in-out' }}
+            className="absolute inset-0 w-full h-full object-contain"
+            style={{ opacity: blink ? 1 : 0, transition: 'opacity 120ms ease-in-out' }}
             loading="lazy"
           />
         )}

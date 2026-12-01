@@ -1,9 +1,21 @@
 /**
  * Voice replies for the SafeHer AI agent: speak a model reply aloud
- * with the browser's built-in speech synthesis. Markdown and emoji
- * are stripped first so the voice reads clean text. speak() resolves
- * when the utterance ends (or errors, or the engine never fires an
- * event — a generous backstop timer keeps callers from hanging).
+ * with the browser's built-in speech synthesis, made to sound like
+ * talking rather than reading:
+ *  - the reply is split into sentences and each sentence is spoken
+ *    as its own utterance with a short natural pause between them
+ *    (one long utterance is what sounds like flat reading);
+ *  - only the first couple of sentences are spoken — the full text
+ *    stays on screen in the chat, the voice gives the gist, like a
+ *    person answering, not a screen reader;
+ *  - pitch and rate drift very slightly from sentence to sentence
+ *    so the delivery is not monotone;
+ *  - helpline numbers are spaced out digit by digit ("1 1 2") so
+ *    the engine says them the way a person would, and links are
+ *    never read aloud.
+ * speak() resolves when the whole chain ends (or errors, or the
+ * engine never fires events — a backstop timer keeps callers from
+ * hanging). stopSpeaking() cancels the chain as well as the engine.
  */
 
 const stripForSpeech = (text) =>
@@ -14,11 +26,71 @@ const stripForSpeech = (text) =>
     .replace(/__([^_]+)__/g, '$1')
     .replace(/_([^_]+)_/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
     .replace(/^#{1,6}\s*/gm, '')
     .replace(/^\s*[-•*]\s+/gm, '')
+    .replace(/^\s*\d+[.)]\s+/gm, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[()]/g, ', ')
     .replace(/\s+/g, ' ')
     .trim();
+
+const HELPLINES = ['1091', '1098', '1930', '1090', '112', '181', '100', '101', '102', '108', '1078'];
+const spaceDigits = (text) => {
+  let out = text;
+  for (const n of HELPLINES) {
+    out = out.replace(new RegExp(`(?<!\\d)${n}(?!\\d)`, 'g'), n.split('').join(' '));
+  }
+  // 10-digit phone numbers are read digit by digit too.
+  out = out.replace(/(?<!\d)(\d{5})\s?(\d{5})(?!\d)/g, (m, a, b) => `${a} ${b}`.split('').join(' ').replace(/  +/g, ' '));
+  return out;
+};
+
+/** Split into speakable chunks: whole sentences, tiny fragments
+ * merged into their neighbour, and a very long sentence broken at
+ * its commas so no single utterance drags on like reading. */
+export function speechChunks(text) {
+  const clean = spaceDigits(stripForSpeech(text));
+  if (!clean) return [];
+  const numbered = clean
+    .replace(/([.!?।:])\s*\d{1,2}[.)]\s+/g, '$1 ')
+    .replace(/\s\d{1,2}[.)]\s+(?=[A-Z])/g, '. ')
+    .replace(/^\d{1,2}[.)]\s+/, '');
+  const raw = numbered.match(/[^.!?।]+[.!?।]*/g) || [numbered];
+  const sentences = [];
+  for (const part of raw) {
+    const s = part.trim();
+    if (!s) continue;
+    if (sentences.length && s.length < 14) sentences[sentences.length - 1] += ` ${s}`;
+    else sentences.push(s);
+  }
+  // A short greeting fragment ("Namaste!") joins the next sentence
+  // instead of standing alone as its own chunk.
+  if (sentences.length > 1 && sentences[0].length < 14) {
+    sentences[1] = `${sentences[0]} ${sentences[1]}`;
+    sentences.shift();
+  }
+  const chunks = [];
+  for (const s of sentences) {
+    if (s.length <= 170) { chunks.push(s); continue; }
+    let buf = '';
+    for (const clause of s.split(/,\s*/)) {
+      if (buf && buf.length + clause.length > 150) { chunks.push(buf.trim()); buf = clause; }
+      else buf = buf ? `${buf}, ${clause}` : clause;
+    }
+    if (buf.trim()) chunks.push(buf.trim());
+  }
+  // Speak the gist: first two chunks (a person answers briefly; the
+  // full reply remains readable in the chat).
+  const picked = [];
+  let total = 0;
+  for (const c of chunks) {
+    picked.push(c);
+    total += c.length;
+    if (picked.length >= 2 || total >= 260) break;
+  }
+  return picked;
+}
 
 const synth = () => (typeof window !== 'undefined' ? window.speechSynthesis : null);
 
@@ -70,32 +142,32 @@ export function pickVoice(lang) {
   }
 }
 
+// Incremented by stopSpeaking() and by every new speak() call, so a
+// stale sentence chain never starts talking over a newer one.
+let speakGeneration = 0;
+
 export function stopSpeaking() {
+  speakGeneration += 1;
   try {
     const s = synth();
     if (s && typeof s.cancel === 'function') s.cancel();
   } catch { /* noop */ }
 }
 
-export function speak(text, lang) {
+function speakOne(s, chunk, lang, voice, index) {
   return new Promise((resolve) => {
     try {
-      const s = synth();
-      const clean = stripForSpeech(text);
-      if (!s || typeof s.speak !== 'function' || typeof SpeechSynthesisUtterance === 'undefined' || !clean) {
-        resolve();
-        return;
-      }
-      if (typeof s.cancel === 'function') s.cancel();
-      const utterance = new SpeechSynthesisUtterance(clean);
+      const utterance = new SpeechSynthesisUtterance(chunk);
       utterance.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
-      const voice = pickVoice(lang);
       if (voice) {
         utterance.voice = voice;
         if (voice.lang) utterance.lang = voice.lang;
       }
-      utterance.pitch = 1.12;
-      utterance.rate = 1.0;
+      // Slight drift keeps it human: the first sentence a touch
+      // brighter, later ones settle; questions lift at the end.
+      const lift = /[?？]\s*$/.test(chunk) ? 0.05 : 0;
+      utterance.pitch = Math.max(0.9, Math.min(1.25, 1.1 - index * 0.02 + lift));
+      utterance.rate = index === 0 ? 1.0 : 0.97;
       let done = false;
       const finish = () => {
         if (!done) {
@@ -106,12 +178,33 @@ export function speak(text, lang) {
       utterance.onend = finish;
       utterance.onerror = finish;
       s.speak(utterance);
-      // Backstop: some engines (headless, stubbed) never fire end/error.
-      setTimeout(finish, Math.max(3000, clean.length * 120));
+      setTimeout(finish, Math.max(2500, chunk.length * 130));
     } catch {
       resolve();
     }
   });
+}
+
+export async function speak(text, lang) {
+  const generation = ++speakGeneration;
+  try {
+    const s = synth();
+    const chunks = speechChunks(text);
+    if (!s || typeof s.speak !== 'function' || typeof SpeechSynthesisUtterance === 'undefined' || !chunks.length) return;
+    if (typeof s.cancel === 'function') s.cancel();
+    const voice = pickVoice(lang);
+    for (let i = 0; i < chunks.length; i += 1) {
+      if (generation !== speakGeneration) return;
+      // eslint-disable-next-line no-await-in-loop
+      await speakOne(s, chunks[i], lang, voice, i);
+      if (generation !== speakGeneration) return;
+      if (i < chunks.length - 1) {
+        // A breath between sentences — people pause, readers don't.
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((r) => setTimeout(r, 140));
+      }
+    }
+  } catch { /* speech is best-effort */ }
 }
 
 export default speak;

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { X, Loader2, PhoneCall, Mic, Volume2, VolumeX } from 'lucide-react';
+import { X, Loader2, PhoneCall, Mic, Volume2, VolumeX, Music } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../context/i18nContext';
@@ -10,7 +10,7 @@ import AiAvatar from './AiAvatar';
 import { describeAction, executeAction } from '../utils/aiActions';
 import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 import { speak, stopSpeaking } from '../utils/speak';
-import { startFlute, stopFlute, playFluteOnce } from '../utils/flute';
+import { startFlute, stopFlute, setFluteMuted, isFluteMuted, duckFlute } from '../utils/flute';
 import { createVoiceLoop } from '../utils/voiceLoop';
 
 /**
@@ -52,10 +52,19 @@ const FloatingAI = () => {
     try { return localStorage.getItem('sh-agent-voice') !== 'off'; } catch { return true; }
   });
   const [fluteOn, setFluteOn] = useState(false);
+  const [fluteMuted, setFluteMutedState] = useState(() => isFluteMuted());
   const silenceFlute = () => { stopFlute(); setFluteOn(false); };
+  // The tune follows the agent: it plays while voice mode is on
+  // and stops when the agent stops. The picture tap only toggles
+  // it manually while the agent is off; the small header button
+  // mutes it at any time.
   const toggleFlute = () => {
+    if (voiceOnRef.current) return;
     if (fluteOn) { silenceFlute(); return; }
     if (startFlute()) setFluteOn(true);
+  };
+  const toggleFluteMute = () => {
+    setFluteMutedState(setFluteMuted(!fluteMuted));
   };
   const endRef = useRef(null);
   const listRef = useRef(null);
@@ -88,10 +97,11 @@ const FloatingAI = () => {
   const pushModel = (content) => {
     setMessages((prev) => [...prev, { role: 'model', content }]);
     if (voiceRepliesRef.current || lastVoiceRef.current) {
-      silenceFlute();
+      duckFlute(true);
       setSpeaking(true);
       loopRef.current?.stop();
       speak(content, languageRef.current).then(() => {
+        duckFlute(false);
         setSpeaking(false);
         if (voiceOnRef.current) {
           setTimeout(() => { if (voiceOnRef.current) loopRef.current?.start(); }, 250);
@@ -148,7 +158,6 @@ const FloatingAI = () => {
   const handleCommand = async (rawText, opts = {}) => {
     const text = (rawText ?? '').trim();
     if (!text || loading) return;
-    silenceFlute();
     lastVoiceRef.current = !!opts.viaVoice;
     // A pending SOS countdown is cancelled by any cancel-word message.
     if (sosRef.current && SOS_CANCEL_RE.test(text)) {
@@ -235,17 +244,18 @@ const FloatingAI = () => {
     loopRef.current?.stop();
     stopSpeaking();
     setSpeaking(false);
+    silenceFlute();
     if (note) setShowStopped(true);
   };
 
   const turnVoiceOn = () => {
-    silenceFlute();
     setShowStopped(false);
     setVoiceError(false);
     if (ensureLoop().start()) {
       voiceOnRef.current = true;
       setVoiceOn(true);
       lastVoiceRef.current = true;
+      if (startFlute()) setFluteOn(true);
     } else {
       setVoiceError(true);
     }
@@ -298,18 +308,12 @@ const FloatingAI = () => {
   };
 
   // One tap on the Krishna button opens the panel AND switches the
-  // assistant on: a short bansuri welcome plays (the header figure
-  // rocks with the flute), then voice mode starts listening.
+  // assistant on: the bansuri starts with it and keeps playing
+  // (the header figure rocks with the flute) until the agent stops.
   const openPanel = () => {
     openRef.current = true;
     setOpen(true);
-    if (!voiceOnRef.current) {
-      setFluteOn(true);
-      playFluteOnce(() => {
-        setFluteOn(false);
-        if (openRef.current && !voiceOnRef.current) turnVoiceOn();
-      });
-    }
+    if (!voiceOnRef.current) turnVoiceOn();
   };
 
   const voiceStatus = (!voiceSupported || voiceError)
@@ -337,13 +341,16 @@ const FloatingAI = () => {
           style={{ height: 'min(560px, 72vh)', background: 'var(--bg-surface)' }}>
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 shrink-0" style={{ background: 'linear-gradient(135deg, rgba(217,70,239,.18), rgba(124,58,237,.18))' }}>
-            <AiAvatar gender={user?.gender} size={38} typing={loading} alive playing={fluteOn} onTap={toggleFlute} />
+            <AiAvatar gender={user?.gender} size={38} typing={loading} alive playing={fluteOn && !fluteMuted} onTap={toggleFlute} />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>
                 {t('aiAgentTitle')} {!user && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold uppercase tracking-wider">{t('aiGuestBadge')}</span>}
               </p>
               <p className="text-[11px] truncate" style={{ color: 'var(--text-secondary)' }}>{t('aiPanelSub')}</p>
             </div>
+            <button onClick={toggleFluteMute} className="p-1.5 rounded-full hover:bg-white/10" style={{ color: 'var(--text-secondary)', opacity: fluteMuted ? 0.45 : 1 }} aria-label={fluteMuted ? t('aiFluteUnmute') : t('aiFluteMute')} title={fluteMuted ? t('aiFluteUnmute') : t('aiFluteMute')}>
+              <Music className="w-4 h-4" />
+            </button>
             <button onClick={toggleVoiceReplies} className="p-1.5 rounded-full hover:bg-white/10" style={{ color: 'var(--text-secondary)' }} aria-label={t('aiVoiceReplies')} title={t('aiVoiceReplies')}>
               {voiceReplies ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
             </button>
