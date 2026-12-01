@@ -14,7 +14,8 @@ const SYSTEM_INSTRUCTION =
   "2) SafeHer has its own features — send users to them, never to Google Maps or other apps. For the nearest hospital, police station, pharmacy or safe place, tell the user to open the 'Safe Places' page inside SafeHer: it uses their live location and shows real nearby places on a map with directions. For live danger, tell them to press and hold the SafeHer SOS button — it alerts their trusted guardians with their live location; 'Guest SOS' works without an account. For a trip, SafeHer 'Journey Share' lets them share a live trip link with family. " +
   "3) You cannot see the user's live location and cannot look places up yourself. Never claim you found the nearest place, and never invent place names, distances, ratings or phone numbers. " +
   "4) Reply in the user's language: Hindi or Hinglish if they write in Hindi or Hinglish, English if they write in English. " +
-  "5) If the user is in immediate danger, lead with: trigger the SOS button and call 112.";
+  "5) If the user is in immediate danger, lead with: trigger the SOS button and call 112. " +
+  "6) You CAN perform app tasks for signed-in users: add a guardian, list guardians, start or end a journey, send an SOS, find nearby places. The app shows a confirmation card and then does it. NEVER say you cannot add a guardian or cannot do an app task. If a task request reaches you as a plain question, ask for the one missing detail (for a guardian, their email address) and say you will do it as soon as they share it.";
 
 const ACTION_SYSTEM_INSTRUCTION =
   "You are the action router for the SafeHer app assistant. The user may ask the assistant to DO something inside the app. " +
@@ -28,7 +29,9 @@ const ACTION_SYSTEM_INSTRUCTION =
   '{"action":"find_places","params":{"category":"hospital|police|pharmacy|all"}}; ' +
   'If the message is not clearly asking to perform one of these actions, reply {"action":"none"}. ' +
   "Never invent an email address: add_guardian only when the user actually gave an email. " +
-  "send_sos only when the user clearly asks to send or trigger an SOS or alert now, not for general fear or advice.";
+  "send_sos only when the user clearly asks to send or trigger an SOS or alert now, not for general fear or advice. " +
+  "Users often misspell guardian (gurdian, gudaian, gardian, gudian) and write Hinglish (add kar do, jod do); treat those as guardian requests. " +
+  "If the user wants to add a guardian but gave NO email address, reply {\"action\":\"add_guardian\",\"params\":{\"relationship\":\"<...>\"},\"needsInput\":\"email\"} so the app can ask for the email. Never invent an email.";
 
 if (isGeminiConfigured) {
   try {
@@ -61,14 +64,25 @@ const RELATION_WORDS = [
   [/friend|dost/i, 'Friend']
 ];
 
+const GUARDIAN_RE = /guardian|gurdian|gaurdian|gardian|gudian|gudaian|guadian/;
+const ADD_RE = /add|jod|bana|lagao|laga do|rakh|kar do|kr do|kardo|doge|dogi|de do|chahiye|set kar/;
+
+function relationshipOf(text) {
+  for (const [re, label] of RELATION_WORDS) { if (re.test(text)) return label; }
+  return 'Family';
+}
+
 function ruleBasedAction(message) {
   const text = String(message || '');
   const lower = text.toLowerCase();
   const emailMatch = text.match(EMAIL_RE);
-  if (emailMatch && /guardian|add|jodo|jod do|rakh lo/.test(lower)) {
-    let relationship = 'Family';
-    for (const [re, label] of RELATION_WORDS) { if (re.test(text)) { relationship = label; break; } }
-    return { action: 'add_guardian', params: { email: emailMatch[0], relationship } };
+  // Guardian intent, tolerant of misspellings and Hinglish. With an
+  // email it is a complete proposal; without one it is a slot-filling
+  // proposal (the app asks for the email, then shows the confirm card).
+  if ((GUARDIAN_RE.test(lower) && (emailMatch || ADD_RE.test(lower))) || (emailMatch && ADD_RE.test(lower) && !/list|dikhao|kaun/.test(lower))) {
+    const relationship = relationshipOf(text);
+    if (emailMatch) return { action: 'add_guardian', params: { email: emailMatch[0], relationship } };
+    return { action: 'add_guardian', params: { relationship }, needsInput: 'email' };
   }
   if (/\b(sos|emergency)\b/.test(lower) && /(send|bhej|trigger|dabao|press|start|karo|kar do|now|abhi)/.test(lower)) {
     return { action: 'send_sos', params: { alertType: 'unsafe' } };
@@ -99,8 +113,12 @@ function sanitizeAction(candidate) {
   switch (candidate.action) {
     case 'add_guardian': {
       const email = String(p.email || '');
-      if (!EMAIL_RE.test(email)) return null;
-      return { action: 'add_guardian', params: { email, relationship: String(p.relationship || 'Family').slice(0, 30) } };
+      const relationship = String(p.relationship || 'Family').slice(0, 30);
+      if (!EMAIL_RE.test(email)) {
+        if (candidate.needsInput === 'email') return { action: 'add_guardian', params: { relationship }, needsInput: 'email' };
+        return null;
+      }
+      return { action: 'add_guardian', params: { email, relationship } };
     }
     case 'start_journey': {
       const minutes = Math.min(480, Math.max(5, parseInt(p.minutes, 10) || 30));

@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Send, Loader2, Check, PhoneCall } from 'lucide-react';
+import { X, Send, Loader2, Check, PhoneCall, Mic } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../context/i18nContext';
 import * as chatService from '../services/chatService';
 import AiAvatar from './AiAvatar';
 import { describeAction, executeAction } from '../utils/aiActions';
+import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 
 /**
  * SafeHer AI, one tap away on every page (owner request, 1 Dec 2026).
@@ -18,17 +19,25 @@ import { describeAction, executeAction } from '../utils/aiActions';
  */
 const FloatingAI = () => {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pendingSlot, setPendingSlot] = useState(null);
+  const [listening, setListening] = useState(false);
   const endRef = useRef(null);
+  const listRef = useRef(null);
+  const recogRef = useRef(null);
 
+  // On open, start from the first message, fully visible.
+  useEffect(() => {
+    if (open && listRef.current) listRef.current.scrollTop = 0;
+  }, [open ]);
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, open, loading]);
+  }, [messages, loading]);
 
   const pushModel = (content) => setMessages((prev) => [...prev, { role: 'model', content }]);
 
@@ -37,6 +46,27 @@ const FloatingAI = () => {
     if (!text || loading) return;
     setInput('');
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
+    // Slot filling: the assistant asked for a missing detail (the
+    // guardian's email). This reply belongs to that pending action.
+    if (user && pendingSlot) {
+      if (isCancelText(text)) {
+        setPendingSlot(null);
+        pushModel(t('aiCancelledNote'));
+        return;
+      }
+      const email = extractEmail(text);
+      if (email) {
+        const params = { ...pendingSlot.params, email };
+        const rel = relationshipFrom(text);
+        if (rel) params.relationship = rel;
+        const actionName = pendingSlot.action;
+        setPendingSlot(null);
+        setMessages((prev) => [...prev, { role: 'action', proposal: { action: actionName, params }, status: 'pending' }]);
+      } else {
+        pushModel(t('aiAskEmailAgain'));
+      }
+      return;
+    }
     setLoading(true);
     try {
       if (user) {
@@ -46,6 +76,11 @@ const FloatingAI = () => {
           if (act?.success) proposal = act.proposal;
         } catch (e) { /* fall through to a normal answer */ }
         if (proposal) {
+          if (proposal.needsInput === 'email') {
+            setPendingSlot({ action: proposal.action, params: proposal.params || {} });
+            pushModel(t('aiAskGuardianEmail'));
+            return;
+          }
           setMessages((prev) => [...prev, { role: 'action', proposal, status: 'pending' }]);
           return;
         }
@@ -61,6 +96,32 @@ const FloatingAI = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  const startVoice = () => {
+    if (!SR || listening || loading) return;
+    try {
+      const rec = new SR();
+      rec.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.onresult = (e) => {
+        let interim = '';
+        let finalText = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+          else interim += e.results[i][0].transcript;
+        }
+        if (finalText) { setListening(false); handleSend(finalText); }
+        else if (interim) setInput(interim);
+      };
+      rec.onend = () => setListening(false);
+      rec.onerror = () => setListening(false);
+      recogRef.current = rec;
+      setListening(true);
+      rec.start();
+    } catch (err) { setListening(false); }
   };
 
   const handleConfirm = async (idx) => {
@@ -89,7 +150,7 @@ const FloatingAI = () => {
     <>
       {open && (
         <div className="fixed z-[1550] bottom-24 right-4 left-4 sm:left-auto sm:w-[384px] flex flex-col rounded-3xl overflow-hidden shadow-2xl border border-white/10"
-          style={{ height: 'min(560px, 72vh)', background: 'var(--bg-card)' }}>
+          style={{ height: 'min(560px, 72vh)', background: 'var(--bg-surface)' }}>
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 shrink-0" style={{ background: 'linear-gradient(135deg, rgba(217,70,239,.18), rgba(124,58,237,.18))' }}>
             <AiAvatar gender={user?.gender} size={38} typing={loading} />
@@ -117,7 +178,7 @@ const FloatingAI = () => {
           )}
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-3">
+          <div ref={listRef} className="flex-1 overflow-y-auto p-3 space-y-3">
             {messages.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-4">
                 <AiAvatar gender={user?.gender} size={72} />
@@ -186,10 +247,18 @@ const FloatingAI = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={t('aiInputPh')}
+              placeholder={listening ? t('aiListening') : t('aiInputPh')}
               disabled={loading}
               className="flex-1 glass-input text-xs py-2.5"
             />
+            {SR && (
+              <button type="button" onClick={startVoice} disabled={loading}
+                className="py-2.5 px-3 shrink-0 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10 inline-flex items-center justify-center"
+                style={listening ? { background: '#dc2626', color: '#fff', borderColor: '#dc2626' } : { color: 'var(--brand)' }}
+                aria-label="Voice input">
+                <Mic className="w-4 h-4" />
+              </button>
+            )}
             <button type="submit" disabled={loading || !input.trim()} className="btn-primary py-2.5 px-3.5 shrink-0" aria-label="Send message">
               <Send className="w-4 h-4" />
             </button>

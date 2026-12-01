@@ -234,6 +234,9 @@ export const translations = {
     aiGuestBadge: 'Guest',
     aiGuestHint: 'You are not signed in. I can still answer questions and guide you. To let me do things like adding a guardian, please sign in.',
     aiInputPh: 'Type your message...',
+    aiAskGuardianEmail: 'Of course, I can add them as your guardian. Please share their email address, and I will ask you to confirm before sending the request.',
+    aiAskEmailAgain: 'I still need a valid email address to add the guardian. Please type the email, for example name@example.com, or say cancel to stop.',
+    aiListening: 'Listening... speak now',
     aiDisclaimerShort: 'AI gives safety information and can do app tasks after you confirm. In an emergency, call 112.',
     scDisclaimer: "This information is for general awareness, not legal advice. For your own matter, take free advice from the DLSA/NALSA or meet a lawyer. Scheme rules and amounts change with time — always check the latest details on the official website before applying."
   },
@@ -472,6 +475,9 @@ export const translations = {
     aiGuestBadge: 'अतिथि',
     aiGuestHint: 'आप साइन इन नहीं हैं। मैं फिर भी सवालों के जवाब और मार्गदर्शन दे सकता हूं। गार्जियन जोड़ने जैसे काम करवाने के लिए कृपया साइन इन करें।',
     aiInputPh: 'अपना संदेश लिखिए...',
+    aiAskGuardianEmail: 'बिल्कुल, मैं उन्हें आपके गार्जियन के रूप में जोड़ सकती हूँ। कृपया उनका ईमेल पता भेज दीजिए, अनुरोध भेजने से पहले मैं आपसे पुष्टि करूँगी।',
+    aiAskEmailAgain: 'गार्जियन जोड़ने के लिए मुझे सही ईमेल पता चाहिए। कृपया ईमेल लिखिए, जैसे name@example.com, या रुकने के लिए cancel लिखिए।',
+    aiListening: 'सुन रही हूँ... बोलिए',
     aiDisclaimerShort: 'AI सुरक्षा जानकारी देता है और आपकी पुष्टि के बाद ऐप के काम कर सकता है। आपात स्थिति में 112 पर कॉल करें।',
     scDisclaimer: "यह जानकारी आम समझ के लिए है, कानूनी सलाह नहीं। अपने मामले के लिए DLSA/NALSA से मुफ़्त सलाह लो या किसी वकील से मिलो। योजनाओं के नियम और रकम समय के साथ बदलते हैं — आवेदन से पहले सरकारी वेबसाइट पर ताज़ा विवरण ज़रूर देखो।"
   }

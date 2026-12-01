@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import * as chatService from '../services/chatService';
-import { Send, Trash2, Sparkles, Loader2, MapPin } from 'lucide-react';
+import { Send, Trash2, Sparkles, Loader2, MapPin, Mic } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import ReactMarkdown from 'react-markdown';
 import AiAvatar from '../components/AiAvatar';
@@ -8,12 +8,16 @@ import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../context/i18nContext';
 import { Check } from 'lucide-react';
 import { describeAction, executeAction } from '../utils/aiActions';
+import { extractEmail, isCancelText, relationshipFrom } from '../utils/aiSlot';
 
 export const AIAssistant = () => {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
+  const [pendingSlot, setPendingSlot] = useState(null);
+  const [listening, setListening] = useState(false);
+  const recogRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [fetchingHistory, setFetchingHistory] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -140,11 +144,45 @@ export const AIAssistant = () => {
     const text = textToSend || inputMessage.trim();
     if (!text) return;
 
+    // Slot filling: a previous answer asked for a missing detail
+    // (the guardian's email); this message belongs to that action.
+    if (pendingSlot) {
+      setMessages((prev) => [...prev, { role: 'user', content: text, timestamp: new Date() }]);
+      setInputMessage('');
+      if (isCancelText(text)) {
+        setPendingSlot(null);
+        setMessages((prev) => [...prev, { role: 'model', content: t('aiCancelledNote'), timestamp: new Date() }]);
+        return;
+      }
+      const email = extractEmail(text);
+      if (email) {
+        const params = { ...pendingSlot.params, email };
+        const rel = relationshipFrom(text);
+        if (rel) params.relationship = rel;
+        const actionName = pendingSlot.action;
+        setPendingSlot(null);
+        setMessages((prev) => [...prev, { role: 'action', proposal: { action: actionName, params }, status: 'pending', sourceText: text }]);
+      } else {
+        setMessages((prev) => [...prev, { role: 'model', content: t('aiAskEmailAgain'), timestamp: new Date() }]);
+      }
+      return;
+    }
+
     // Action first: if the message asks the assistant to DO something
     // in the app, show a confirm card instead of a plain answer.
     try {
       const act = await chatService.proposeAction(text);
       if (act?.success && act.proposal) {
+        if (act.proposal.needsInput === 'email') {
+          setPendingSlot({ action: act.proposal.action, params: act.proposal.params || {} });
+          setMessages((prev) => [
+            ...prev,
+            { role: 'user', content: text, timestamp: new Date() },
+            { role: 'model', content: t('aiAskGuardianEmail'), timestamp: new Date() }
+          ]);
+          setInputMessage('');
+          return;
+        }
         setMessages((prev) => [
           ...prev,
           { role: 'user', content: text, timestamp: new Date() },
@@ -173,6 +211,32 @@ export const AIAssistant = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  const startVoice = () => {
+    if (!SR || listening || loading) return;
+    try {
+      const rec = new SR();
+      rec.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.onresult = (e) => {
+        let interim = '';
+        let finalText = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+          else interim += e.results[i][0].transcript;
+        }
+        if (finalText) { setListening(false); handleSendMessage(finalText); }
+        else if (interim) setInputMessage(interim);
+      };
+      rec.onend = () => setListening(false);
+      rec.onerror = () => setListening(false);
+      recogRef.current = rec;
+      setListening(true);
+      rec.start();
+    } catch (err) { setListening(false); }
   };
 
   const handleActionConfirm = async (idx) => {
@@ -424,10 +488,22 @@ export const AIAssistant = () => {
               onChange={(e) => setInputMessage(e.target.value)}
               onFocus={() => setInputFocused(true)}
               onBlur={() => setInputFocused(false)}
-              placeholder="What's happening?"
+              placeholder={listening ? t('aiListening') : "What's happening?"}
               disabled={loading || fetchingHistory}
               className="flex-1 glass-input text-xs py-3 pr-10 focus:ring-purple-500 focus:border-purple-500"
             />
+            {SR && (
+              <button
+                type="button"
+                onClick={startVoice}
+                disabled={loading || fetchingHistory}
+                className="py-3 px-4 flex items-center justify-center shrink-0 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10"
+                style={listening ? { background: '#dc2626', color: '#fff', borderColor: '#dc2626' } : { color: 'var(--brand)' }}
+                aria-label="Voice input"
+              >
+                <Mic className="w-5 h-5" />
+              </button>
+            )}
             <button
               type="submit"
               disabled={loading || fetchingHistory || !inputMessage.trim()}

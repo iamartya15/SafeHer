@@ -799,3 +799,14 @@ body.drawer-open { overflow: hidden; }
 
 /* Fake Call screens are always dark — keep their white text white in light theme too */
 [data-theme="light"] .call-screen .text-white { color: #ffffff !important; }
+
+/* Fake Call realism animations: the iOS slide-to-answer shimmer and
+   the Pixel scallop's slow rotation while ringing. */
+@keyframes fc-shimmer {
+  0% { background-position: 180% 0; }
+  100% { background-position: -80% 0; }
+}
+@keyframes fc-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

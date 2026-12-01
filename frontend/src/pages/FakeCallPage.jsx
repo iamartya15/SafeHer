@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Phone, PhoneOff, Mic, MicOff, Volume2, Grid3X3, User, Clock,
   ImagePlus, Music, Trash2, Bell, MessageCircle, Voicemail, Video, MoreHorizontal,
-  Signal, Wifi, BatteryFull, MessageSquare, MoreVertical
+  Signal, Wifi, BatteryFull, MessageSquare, MoreVertical, UserPlus, BellRing
 } from 'lucide-react';
 import { useTranslation } from '../context/i18nContext';
 
@@ -221,7 +221,7 @@ function SlideToAnswer({ onAnswer }) {
   const [dragging, setDragging] = useState(false);
   const startRef = useRef(0);
   const maxRef = useRef(0);
-  const KNOB = 57;
+  const KNOB = 52;
 
   const onDown = (e) => {
     const track = trackRef.current;
@@ -246,14 +246,20 @@ function SlideToAnswer({ onAnswer }) {
   return (
     <div
       ref={trackRef}
-      className="relative h-[68px] rounded-full mx-1 select-none touch-none"
-      style={{ background: 'rgba(255,255,255,0.28)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}
+      className="relative h-[62px] rounded-full mx-1 select-none touch-none"
+      style={{ background: 'rgba(255,255,255,0.3)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}
       onClick={() => { if (dragX === 0) onAnswer(); }}
       role="button"
       aria-label="Slide to answer"
     >
-      <span className="absolute inset-0 flex items-center justify-center text-[17px] font-medium pl-12"
-        style={{ color: 'rgba(255,255,255,0.92)', opacity: Math.max(0.15, 1 - dragX / 160) }}>
+      <span className="absolute inset-0 flex items-center justify-center text-[20px] font-normal pl-12"
+        style={{
+          opacity: Math.max(0.1, 1 - dragX / 150),
+          background: 'linear-gradient(100deg, rgba(255,255,255,0.55) 42%, #ffffff 50%, rgba(255,255,255,0.55) 58%)',
+          backgroundSize: '220% 100%',
+          WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+          animation: 'fc-shimmer 2.4s linear infinite'
+        }}>
         slide to answer
       </span>
       <span
@@ -276,9 +282,9 @@ function SlideToAnswer({ onAnswer }) {
   );
 }
 
-function IOSFrostBtn({ label, onClick, active, danger, children }) {
+function IOSFrostBtn({ label, onClick, active, danger, dim, children }) {
   return (
-    <button onClick={onClick} className="flex flex-col items-center gap-1.5">
+    <button onClick={onClick} className="flex flex-col items-center gap-1.5" style={dim ? { opacity: 0.42 } : undefined}>
       <span className="rounded-full flex items-center justify-center"
         style={{
           width: 64, height: 64,
@@ -306,40 +312,50 @@ function KeypadDots() {
 
 function IPhoneScreen(p) {
   const ringing = p.phase === 'ringing';
-  // iOS shows the contact poster full-bleed on the ring screen when a
-  // photo exists and no custom background was chosen.
+  // Ringing with a photo and no custom background: the photo is the
+  // full-bleed Contact Poster, exactly like iOS 17+. In call, the same
+  // photo becomes the heavily blurred, darkened backdrop.
   const poster = ringing && p.photo && !p.bgImage ? p.photo : null;
+  const blurredPhoto = !ringing && p.photo && !p.bgImage ? p.photo : null;
   return (
-    <div className="call-screen fixed inset-0 z-[2000] overflow-hidden" style={{ color: '#fff' }}>
+    <div className="call-screen fixed inset-0 z-[2000] overflow-hidden" style={{ color: '#fff', fontFamily: '-apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif' }}>
       {poster ? (
         <>
           <img src={poster} alt="" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.38), rgba(0,0,0,0.05) 45%, rgba(0,0,0,0.42))' }} />
         </>
+      ) : blurredPhoto ? (
+        <>
+          <img src={blurredPhoto} alt="" className="absolute inset-0 w-full h-full object-cover"
+            style={{ filter: 'blur(34px) brightness(0.72) saturate(1.1)', transform: 'scale(1.25)' }} />
+          <div className="absolute inset-0" style={{ background: 'rgba(10,12,20,0.25)' }} />
+        </>
       ) : (
         <BgLayer
           bgImage={p.bgImage}
           fallbackGradient={ringing
-            ? 'linear-gradient(180deg, #66766e 0%, #6f7268 34%, #7d6f5c 66%, #8a6a4c 100%)'
-            : 'linear-gradient(180deg, #8fb2c0 0%, #55839b 34%, #35708f 68%, #1f617f 100%)'}
+            ? 'linear-gradient(180deg, #5d6a63 0%, #6a6a5f 34%, #776852 66%, #7d5f40 100%)'
+            : 'linear-gradient(180deg, #5d7a8c 0%, #3c5f7c 38%, #2b5876 70%, #1d4e68 100%)'}
+          imageOverlay="linear-gradient(180deg, rgba(0,0,0,0.5), rgba(0,0,0,0.28) 45%, rgba(0,0,0,0.52))"
         />
       )}
       <IOSStatusBar inCall={!ringing} />
 
-      <div className="relative z-10 flex flex-col h-full px-7 pt-[104px] pb-9">
+      <div className="relative z-10 flex flex-col h-full px-7 pt-[96px] pb-8">
         {ringing ? (
           <>
-            <h2 className="text-center font-semibold" style={{ fontSize: 33, color: '#fff', textShadow: '0 1px 8px rgba(0,0,0,0.25)' }}>{p.name}</h2>
+            <h2 className="text-center font-semibold" style={{ fontSize: 36, color: '#fff', textShadow: '0 1px 10px rgba(0,0,0,0.3)', letterSpacing: '-0.01em' }}>{p.name}</h2>
+            <p className="text-center mt-1.5" style={{ fontSize: 17, color: 'rgba(255,255,255,0.68)' }}>mobile</p>
             <div className="flex-1" />
-            <div className="flex justify-between px-9 mb-7">
+            <div className="flex justify-between px-10 mb-6">
               <button onClick={p.onEnd} className="flex flex-col items-center gap-1.5" aria-label="Message">
-                <span className="rounded-full flex items-center justify-center" style={{ width: 52, height: 52, background: 'rgba(255,255,255,0.28)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
+                <span className="rounded-full flex items-center justify-center" style={{ width: 52, height: 52, background: 'rgba(255,255,255,0.24)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
                   <MessageCircle className="w-6 h-6" style={{ color: '#fff' }} />
                 </span>
                 <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.95)' }}>Message</span>
               </button>
               <button onClick={p.onEnd} className="flex flex-col items-center gap-1.5" aria-label="Voicemail">
-                <span className="rounded-full flex items-center justify-center" style={{ width: 52, height: 52, background: 'rgba(255,255,255,0.28)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
+                <span className="rounded-full flex items-center justify-center" style={{ width: 52, height: 52, background: 'rgba(255,255,255,0.24)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
                   <Voicemail className="w-6 h-6" style={{ color: '#fff' }} />
                 </span>
                 <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.95)' }}>Voicemail</span>
@@ -349,19 +365,28 @@ function IPhoneScreen(p) {
           </>
         ) : (
           <>
-            <p className="text-center text-[15px] font-medium" style={{ color: 'rgba(255,255,255,0.75)' }}>{p.callTime}</p>
-            <h2 className="text-center font-bold mt-1" style={{ fontSize: 31, color: '#fff' }}>{p.name}</h2>
+            <h2 className="text-center font-semibold" style={{ fontSize: 32, color: '#fff', letterSpacing: '-0.01em' }}>{p.name}</h2>
+            <p className="text-center mt-1" style={{ fontSize: 17, color: 'rgba(255,255,255,0.72)' }}>{p.callTime}</p>
+            <div style={{ height: '11%' }} />
+            <div className="grid grid-cols-3 gap-x-8 gap-y-7 justify-items-center px-3">
+              <IOSFrostBtn label="mute" onClick={p.toggleMute} active={p.muted}>{p.muted ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}</IOSFrostBtn>
+              <IOSFrostBtn label="keypad"><KeypadDots /></IOSFrostBtn>
+              <IOSFrostBtn label="audio" onClick={p.toggleSpeaker} active={p.speaker}><Volume2 className="w-7 h-7" /></IOSFrostBtn>
+              <IOSFrostBtn label="add call"><UserPlus className="w-7 h-7" /></IOSFrostBtn>
+              <IOSFrostBtn label="FaceTime" dim><Video className="w-7 h-7" /></IOSFrostBtn>
+              <IOSFrostBtn label="contacts"><User className="w-7 h-7" /></IOSFrostBtn>
+            </div>
             <div className="flex-1" />
-            <div className="grid grid-cols-3 gap-x-6 gap-y-6 justify-items-center px-2">
-              <IOSFrostBtn label="Speaker" onClick={p.toggleSpeaker} active={p.speaker}><Volume2 className="w-7 h-7" /></IOSFrostBtn>
-              <IOSFrostBtn label="FaceTime"><Video className="w-7 h-7" /></IOSFrostBtn>
-              <IOSFrostBtn label="Mute" onClick={p.toggleMute} active={p.muted}>{p.muted ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}</IOSFrostBtn>
-              <IOSFrostBtn label="More"><MoreHorizontal className="w-7 h-7" /></IOSFrostBtn>
-              <IOSFrostBtn label="End" danger onClick={p.onEnd}><Phone className="w-7 h-7" style={{ fill: '#fff', transform: 'rotate(135deg)' }} /></IOSFrostBtn>
-              <IOSFrostBtn label="Keypad"><KeypadDots /></IOSFrostBtn>
+            <div className="flex justify-center mb-1">
+              <button onClick={p.onEnd} aria-label="End call"
+                className="rounded-full flex items-center justify-center active:scale-95 transition-transform"
+                style={{ width: 66, height: 66, background: '#ff3b30', boxShadow: '0 4px 18px rgba(0,0,0,0.35)' }}>
+                <Phone className="w-8 h-8" style={{ color: '#fff', fill: '#fff', transform: 'rotate(135deg)' }} />
+              </button>
             </div>
           </>
         )}
+        <div className="mx-auto mt-5 rounded-full" style={{ width: 134, height: 5, background: 'rgba(255,255,255,0.85)' }} />
       </div>
     </div>
   );
@@ -427,43 +452,50 @@ function AnswerSwipe({ dark, onAccept, onEnd }) {
     else setDragX(0);
   };
 
+  const thumbBg = dragX > 34 ? '#188038' : dragX < -34 ? '#d93025' : '#ffffff';
+  const thumbFg = dragX > 34 || dragX < -34 ? '#ffffff' : '#188038';
   return (
-    <div ref={trackRef} className="relative h-[74px] rounded-full select-none touch-none mx-1"
-      style={{ background: dark ? '#2b2b2f' : '#dde3ea' }}>
-      <button onClick={onEnd} className="absolute left-0 top-0 h-full pl-6 pr-3 flex items-center text-[15px] font-medium"
-        style={{ color: dark ? '#f2b8b5' : '#b3261e' }} aria-label="Decline">Decline</button>
-      <button onClick={onAccept} className="absolute right-0 top-0 h-full pr-6 pl-3 flex items-center text-[15px] font-medium"
-        style={{ color: dark ? '#a8dab5' : '#137333' }} aria-label="Answer">Answer</button>
+    <div ref={trackRef} className="relative h-[76px] rounded-full select-none touch-none mx-1"
+      style={{ background: dark ? '#26262b' : '#e2e6ee' }}>
+      <button onClick={onEnd} className="absolute left-0 top-0 h-full pl-5 pr-3 flex items-center gap-1.5 text-[15px] font-medium"
+        style={{ color: dark ? '#f2b8b5' : '#b3261e' }} aria-label="Decline">
+        <Phone className="w-5 h-5" style={{ fill: 'currentColor', transform: 'rotate(135deg)' }} /> Decline
+      </button>
+      <button onClick={onAccept} className="absolute right-0 top-0 h-full pr-5 pl-3 flex items-center gap-1.5 text-[15px] font-medium"
+        style={{ color: dark ? '#a8dab5' : '#137333' }} aria-label="Answer">
+        Answer <Phone className="w-5 h-5" style={{ fill: 'currentColor' }} />
+      </button>
       <span
-        className="absolute top-[7px] left-1/2 rounded-full bg-white flex items-center justify-center cursor-grab active:cursor-grabbing shadow-md"
+        className="absolute top-[8px] left-1/2 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing shadow-md"
         style={{
-          width: KNOB, height: KNOB,
+          width: KNOB, height: KNOB, background: thumbBg,
           transform: `translateX(calc(-50% + ${dragX}px))`,
-          transition: dragging ? 'none' : 'transform 0.25s ease'
+          transition: dragging ? 'none' : 'transform 0.25s ease, background 0.15s ease'
         }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
       >
-        <Phone className="w-7 h-7" style={{ color: '#188038', fill: '#188038' }} />
+        <Phone className="w-7 h-7" style={{ color: thumbFg, fill: thumbFg }} />
       </span>
     </div>
   );
 }
 
-function PixelRoundBtn({ label, onClick, active, dark, children }) {
+function PixelOvalBtn({ label, onClick, active, dark, children }) {
   return (
-    <button onClick={onClick} className="flex flex-col items-center gap-1.5">
-      <span className="rounded-full flex items-center justify-center shadow-sm"
-        style={{
-          width: 60, height: 60,
-          background: active ? (dark ? '#a8c7fa' : '#0b57d0') : (dark ? '#2b2b2f' : '#ffffff'),
-          color: active ? (dark ? '#062e6f' : '#ffffff') : (dark ? '#e8eaed' : '#2b2d30')
-        }}>
-        {children}
-      </span>
-      <span className="text-[11px]" style={{ color: dark ? '#c4c7c5' : '#444746' }}>{label}</span>
+    <button onClick={onClick} aria-label={label}
+      className="flex flex-col items-center justify-center gap-0.5 transition-all duration-200"
+      style={{
+        width: 82, height: 62,
+        borderRadius: active ? 18 : 999,
+        background: active ? (dark ? '#a8c7fa' : '#0b57d0') : (dark ? '#26262b' : '#e7e4ef'),
+        color: active ? (dark ? '#062e6f' : '#ffffff') : (dark ? '#e8eaed' : '#2b2d30'),
+        boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+      }}>
+      {children}
+      <span className="text-[10.5px] font-medium leading-none">{label}</span>
     </button>
   );
 }
@@ -472,39 +504,43 @@ function AndroidScreen(p) {
   const appTheme = useAppTheme();
   const dark = p.bgImage ? true : appTheme !== 'light';
   const C = dark
-    ? { text: '#e8eaed', sub: '#9aa0a6' }
-    : { text: '#1c1e21', sub: '#5f6368' };
+    ? { text: '#e8eaed', sub: '#9aa0a6', chip: '#26262b' }
+    : { text: '#1c1e21', sub: '#5f6368', chip: '#e7e4ef' };
   const ringing = p.phase === 'ringing';
+  const scallop = '58% 42% 55% 45% / 55% 48% 52% 45%';
   return (
-    <div className="call-screen fixed inset-0 z-[2000] overflow-hidden" style={{ color: C.text }}>
+    <div className="call-screen fixed inset-0 z-[2000] overflow-hidden" style={{ color: C.text, fontFamily: '"Google Sans", Roboto, "Segoe UI", sans-serif' }}>
       <BgLayer
         bgImage={p.bgImage}
-        fallbackGradient={dark ? '#131314' : '#edf1f7'}
+        fallbackGradient={dark ? '#131314' : '#f8fafd'}
         imageOverlay="linear-gradient(180deg, rgba(0,0,0,0.4), rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.45))"
       />
       <PixelStatusBar dark={dark} />
-      <div className="relative z-10 flex flex-col h-full px-6 pt-[86px] pb-8">
-        <div className="text-center">
-          <h2 className="font-normal" style={{ fontSize: 33, color: p.bgImage ? '#fff' : C.text }}>{p.name}</h2>
-          <p className="text-[13.5px] mt-1.5" style={{ color: p.bgImage ? 'rgba(255,255,255,0.8)' : C.sub }}>
-            {ringing ? 'Mobile' : p.callTime}
-          </p>
+      <div className="relative z-10 flex flex-col h-full px-6 pt-[64px] pb-9">
+        {!ringing && (
+          <p className="text-center text-[13px] font-medium tabular-nums" style={{ color: p.bgImage ? 'rgba(255,255,255,0.85)' : C.sub }}>{p.callTime}</p>
+        )}
+        <div className="text-center mt-2">
+          <h2 className="font-medium" style={{ fontSize: 34, color: p.bgImage ? '#fff' : C.text, letterSpacing: '-0.01em' }}>{p.name}</h2>
+          <p className="text-[14.5px] mt-1" style={{ color: p.bgImage ? 'rgba(255,255,255,0.8)' : C.sub }}>Mobile</p>
         </div>
 
-        <div className="flex justify-center mt-9">
+        <div className="flex justify-center mt-10">
           {p.photo ? (
             <img src={p.photo} alt=""
               className="object-cover shadow-lg"
               style={{
-                width: ringing ? 208 : 168, height: ringing ? 208 : 168,
-                borderRadius: ringing ? '58% 42% 55% 45% / 55% 48% 52% 45%' : '50%'
+                width: ringing ? 148 : 112, height: ringing ? 148 : 112,
+                borderRadius: ringing ? scallop : '50%',
+                animation: ringing ? 'fc-spin-slow 26s linear infinite' : 'none'
               }} />
           ) : (
             <div className="flex items-center justify-center font-bold text-white shadow-lg"
               style={{
-                width: ringing ? 208 : 168, height: ringing ? 208 : 168, fontSize: 74,
+                width: ringing ? 148 : 112, height: ringing ? 148 : 112, fontSize: ringing ? 56 : 42,
                 background: 'linear-gradient(135deg, #d946ef, #7c3aed)',
-                borderRadius: ringing ? '58% 42% 55% 45% / 55% 48% 52% 45%' : '50%'
+                borderRadius: ringing ? scallop : '50%',
+                animation: ringing ? 'fc-spin-slow 26s linear infinite' : 'none'
               }}>
               {p.initial}
             </div>
@@ -516,30 +552,30 @@ function AndroidScreen(p) {
         {ringing ? (
           <div className="space-y-5">
             <div className="flex justify-center gap-2.5">
-              <button onClick={p.onEnd} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-[13px] font-medium shadow-sm"
-                style={{ background: dark ? '#2b2b2f' : '#ffffff', color: dark ? '#e8eaed' : '#2b2d30' }}>
-                <MessageCircle className="w-4 h-4" /> I&apos;ll call you back
+              <button onClick={p.onEnd} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-[13.5px] font-medium"
+                style={{ background: p.bgImage ? 'rgba(20,20,25,0.55)' : C.chip, color: p.bgImage ? '#fff' : C.text }}>
+                <BellRing className="w-4 h-4" /> Urgent?
               </button>
-              <button onClick={p.onEnd} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-[13px] font-medium shadow-sm"
-                style={{ background: dark ? '#2b2b2f' : '#ffffff', color: dark ? '#e8eaed' : '#2b2d30' }}>
+              <button onClick={p.onEnd} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-[13.5px] font-medium"
+                style={{ background: p.bgImage ? 'rgba(20,20,25,0.55)' : C.chip, color: p.bgImage ? '#fff' : C.text }}>
                 <MessageSquare className="w-4 h-4" /> Message
               </button>
             </div>
             <AnswerSwipe dark={dark} onAccept={p.onAccept} onEnd={p.onEnd} />
           </div>
         ) : (
-          <div className="space-y-6">
-            <div className="flex justify-center gap-7">
-              <PixelRoundBtn label="Keypad" dark={dark}><KeypadDots /></PixelRoundBtn>
-              <PixelRoundBtn label="Mute" dark={dark} onClick={p.toggleMute} active={p.muted}>
+          <div className="space-y-7">
+            <div className="flex justify-center gap-3">
+              <PixelOvalBtn label="Keypad" dark={dark}><KeypadDots /></PixelOvalBtn>
+              <PixelOvalBtn label="Mute" dark={dark} onClick={p.toggleMute} active={p.muted}>
                 {p.muted ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
-              </PixelRoundBtn>
-              <PixelRoundBtn label="Speaker" dark={dark} onClick={p.toggleSpeaker} active={p.speaker}><Volume2 className="w-6 h-6" /></PixelRoundBtn>
-              <PixelRoundBtn label="More" dark={dark}><MoreVertical className="w-6 h-6" /></PixelRoundBtn>
+              </PixelOvalBtn>
+              <PixelOvalBtn label="Speaker" dark={dark} onClick={p.toggleSpeaker} active={p.speaker}><Volume2 className="w-6 h-6" /></PixelOvalBtn>
+              <PixelOvalBtn label="More" dark={dark}><MoreVertical className="w-6 h-6" /></PixelOvalBtn>
             </div>
             <div className="flex justify-center">
               <button onClick={p.onEnd} aria-label="End call"
-                className="h-[62px] w-[212px] rounded-full flex items-center justify-center shadow-md active:scale-[0.98] transition-transform"
+                className="h-[66px] w-[204px] rounded-full flex items-center justify-center shadow-md active:scale-[0.98] transition-transform"
                 style={{ background: '#d93025' }}>
                 <Phone className="w-8 h-8 text-white" style={{ fill: '#fff', transform: 'rotate(135deg)' }} />
               </button>
