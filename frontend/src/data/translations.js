@@ -263,7 +263,7 @@ export const translations = {
     aiVoiceReplies: 'Voice replies',
     aiAgentTitle: 'SafeHer AI Agent',
     aiAgentHint: 'I am your SafeHer agent. Just say what you need: "map kholo", "fake call lagao", "journey start karo" — I will do it right away.',
-    aiDisclaimerShort: 'AI gives safety information and does app tasks right away when you ask. An SOS has a short cancel window before it is sent. In an emergency, call 112.',
+    aiDisclaimerShort: 'AI gives safety information and can do app tasks after you confirm. In an emergency, call 112.',
     scDisclaimer: "This information is for general awareness, not legal advice. For your own matter, take free advice from the DLSA/NALSA or meet a lawyer. Scheme rules and amounts change with time — always check the latest details on the official website before applying."
   },
 
@@ -530,7 +530,7 @@ export const translations = {
     aiVoiceReplies: 'आवाज़ वाले जवाब',
     aiAgentTitle: 'SafeHer AI एजेंट',
     aiAgentHint: 'मैं आपका SafeHer एजेंट हूँ। बस बोलिए क्या चाहिए: "map kholo", "fake call lagao", "journey start karo" — मैं तुरंत कर दूँगा।',
-    aiDisclaimerShort: 'AI सुरक्षा जानकारी देता है और आपके कहते ही ऐप के काम तुरंत कर देता है। SOS भेजने से पहले एक छोटा सा समय मिलता है जिसमें उसे रोका जा सकता है। आपात स्थिति में 112 पर कॉल करें।',
+    aiDisclaimerShort: 'AI सुरक्षा जानकारी देता है और आपकी पुष्टि के बाद ऐप के काम कर सकता है। आपात स्थिति में 112 पर कॉल करें।',
     scDisclaimer: "यह जानकारी आम समझ के लिए है, कानूनी सलाह नहीं। अपने मामले के लिए DLSA/NALSA से मुफ़्त सलाह लो या किसी वकील से मिलो। योजनाओं के नियम और रकम समय के साथ बदलते हैं — आवेदन से पहले सरकारी वेबसाइट पर ताज़ा विवरण ज़रूर देखो।"
   }
 };
