@@ -1,0 +1,339 @@
+:root {
+  --bg: #120a24;
+  --surface: #17112b;
+  --text: #f7f3ff;
+  --muted: #b9a8d9;
+  --accent: #d946ef;
+  --accent-2: #7c3aed;
+  --accent-ink: #ffffff;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ---------- fixed 3D stage ---------- */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 68% 38%, rgba(217, 70, 239, 0.1), transparent 62%),
+    radial-gradient(ellipse 90% 70% at 50% 110%, rgba(124, 58, 237, 0.14), transparent 60%),
+    var(--bg);
+}
+
+.stage canvas {
+  display: block;
+}
+
+.stage-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-fallback svg {
+  width: min(58vh, 78vw);
+  height: auto;
+  opacity: 0.95;
+}
+
+/* exploded-view labels, positioned from live 3D anchors */
+.labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.label-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  will-change: left, top;
+}
+
+.label-dot {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.label-chip {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-family: var(--font-head);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: rgba(23, 17, 43, 0.8);
+  border: 1px solid rgba(217, 70, 239, 0.5);
+  padding: 5px 10px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+.label-anchor.flip .label-chip {
+  left: auto;
+  right: 12px;
+}
+
+.label-chip small {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+
+/* scroll progress hairline */
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 40;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+/* ---------- chrome ---------- */
+
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px clamp(20px, 5vw, 56px);
+  pointer-events: none;
+}
+
+.wordmark {
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  font-size: 15px;
+}
+
+.wordmark span {
+  color: var(--accent);
+}
+
+.topbar-note {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- story sections ---------- */
+
+.story {
+  position: relative;
+  z-index: 1;
+}
+
+.chapter {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 96px clamp(20px, 6vw, 72px);
+}
+
+.chapter-inner {
+  max-width: 33rem;
+}
+
+.chapter.right {
+  justify-content: flex-end;
+}
+
+.chapter.center-bottom {
+  align-items: flex-end;
+  justify-content: center;
+  text-align: center;
+  padding-bottom: 56px;
+}
+
+.chapter.center-bottom .chapter-inner {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 18px;
+}
+
+h1,
+h2 {
+  font-family: var(--font-head);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  margin: 0 0 20px;
+}
+
+h1 {
+  font-size: clamp(3rem, 8.5vw, 6.2rem);
+}
+
+h2 {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+}
+
+.lede {
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  color: var(--text);
+  margin: 0 0 16px;
+  max-width: 30rem;
+}
+
+.body-copy {
+  color: var(--muted);
+  margin: 0 0 28px;
+  max-width: 28rem;
+}
+
+.center-bottom .lede,
+.center-bottom .body-copy {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 14px 30px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-ink);
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.scroll-hint {
+  margin-top: 26px;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.footer {
+  margin-top: 64px;
+  font-size: 13px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+/* ---------- small screens: object above the text ---------- */
+
+@media (max-width: 767px) {
+  .stage {
+    inset: 0 0 auto 0;
+    height: 52vh;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 42%, rgba(217, 70, 239, 0.12), transparent 62%),
+      var(--bg);
+  }
+
+  .chapter {
+    align-items: flex-end;
+    padding: 60vh 20px 64px;
+  }
+
+  .chapter.center-bottom {
+    padding-bottom: 48px;
+  }
+
+  .chapter-inner {
+    max-width: 100%;
+  }
+
+  .label-chip {
+    font-size: 10px;
+    padding: 4px 8px;
+  }
+
+  .label-chip small {
+    font-size: 10px;
+  }
+
+  .topbar-note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
