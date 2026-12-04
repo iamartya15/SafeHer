@@ -207,6 +207,7 @@ export const SosAlerts = () => {
                   <div key={guard._id} className="p-3 bg-slate-900/40 border border-white/5 rounded-xl flex items-center gap-3">
                     <img
                       src={getAvatarSrc(guard.guardianId?.avatar, guard.guardianId?.name)}
+                      alt={guard.guardianId?.name || 'Guardian avatar'}
                       className="w-8 h-8 rounded-full object-cover border border-purple-500/20"
                       onError={(e) => { e.target.src = getAvatarSrc('', guard.guardianId?.name); }}
                     />

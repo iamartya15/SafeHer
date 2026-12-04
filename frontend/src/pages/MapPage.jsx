@@ -246,7 +246,7 @@ export const MapPage = () => {
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => toggleLayer('incidents')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all border ${
+            className={`px-3 py-1.5 min-h-[44px] inline-flex items-center text-xs font-bold rounded-xl transition-all border ${
               layers.incidents
                 ? 'bg-rose-600 text-white border-rose-500 shadow-lg shadow-rose-900/40'
                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'
@@ -257,7 +257,7 @@ export const MapPage = () => {
 
           <button
             onClick={() => toggleLayer('safePlaces')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all border ${
+            className={`px-3 py-1.5 min-h-[44px] inline-flex items-center text-xs font-bold rounded-xl transition-all border ${
               layers.safePlaces
                 ? 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-900/40'
                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'
@@ -268,7 +268,7 @@ export const MapPage = () => {
 
           <button
             onClick={() => toggleLayer('pins')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all border ${
+            className={`px-3 py-1.5 min-h-[44px] inline-flex items-center text-xs font-bold rounded-xl transition-all border ${
               layers.pins
                 ? 'bg-violet-600 text-white border-violet-500 shadow-lg shadow-violet-900/40'
                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'

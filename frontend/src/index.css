@@ -896,3 +896,17 @@ body.drawer-open { overflow: hidden; }
 .robot-state-thinking .robot-orb-halo { animation-duration: 4.2s; opacity: 0.5; }
 .robot-state-speaking .robot-ear-l,
 .robot-state-speaking .robot-ear-r { animation-duration: 1.6s; }
+
+/* UI/UX audit (Dec 2026): the living-avatar, robot-mascot and
+   Fake-Call ring animations above were not covered by any
+   reduced-motion block. Under prefers-reduced-motion they now
+   hold still like the rest of the app. animate-pulse is included
+   (status dots stop pulsing); animate-spin is deliberately left
+   alone so loading spinners keep reading as "working". */
+@media (prefers-reduced-motion: reduce) {
+  .ai-avatar-bob, .ai-avatar-sway, .ai-avatar-glow, .ai-avatar-rock,
+  .ai-avatar-bob.ai-avatar-glow, .ai-fab-halo,
+  .robot-ear-l, .robot-ear-r, .robot-orb-halo, .robot-eye,
+  .robot-mouth-talk, .robot-react,
+  .fc-spin-slow, .animate-pulse { animation: none; }
+}

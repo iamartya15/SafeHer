@@ -262,6 +262,7 @@ export const AdminDashboard = () => {
                         <td className="px-6 py-4 flex items-center gap-3">
                           <img
                             src={getAvatarSrc(u.avatar, u.name)}
+                            alt={u.name || 'User avatar'}
                             className="w-8 h-8 rounded-full object-cover border border-purple-500/20"
                             onError={(e) => { e.target.src = getAvatarSrc('', u.name); }}
                           />

@@ -701,6 +701,7 @@ export const AIAssistant = () => {
               type="submit"
               disabled={loading || fetchingHistory || !inputMessage.trim()}
               className="btn-primary py-3 px-5 flex items-center justify-center shrink-0"
+              aria-label="Send"
             >
               <Send className="w-5 h-5" />
             </button>

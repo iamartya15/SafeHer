@@ -357,8 +357,9 @@ export const GuardianDashboard = () => {
 
                         <button
                           onClick={() => handleRemoveConnection(ward.connectionId, 'approved')}
-                          className="p-1.5 bg-red-500/5 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded-lg transition-colors border border-white/5"
+                          className="p-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center bg-red-500/5 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded-lg transition-colors border border-white/5"
                           title="Disconnect connection"
+                          aria-label="Disconnect connection"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -444,8 +445,9 @@ export const GuardianDashboard = () => {
 
                     <button
                       onClick={() => handleRemoveConnection(guard._id, 'approved')}
-                      className="p-1.5 bg-red-500/5 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded-lg transition-colors border border-white/5"
+                      className="p-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center bg-red-500/5 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded-lg transition-colors border border-white/5"
                       title="Remove guardian connection"
+                      aria-label="Remove guardian connection"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -529,15 +531,17 @@ export const GuardianDashboard = () => {
                     <div className="flex gap-1.5">
                       <button
                         onClick={() => handleRequestResponse(req._id, 'approved')}
-                        className="p-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded hover:bg-emerald-500/20 transition-colors"
+                        className="p-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded hover:bg-emerald-500/20 transition-colors"
                         title="Accept Invitation"
+                        aria-label="Accept Invitation"
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleRequestResponse(req._id, 'rejected')}
-                        className="p-1.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded hover:bg-red-500/20 transition-colors"
+                        className="p-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center bg-red-500/10 text-red-400 border border-red-500/20 rounded hover:bg-red-500/20 transition-colors"
                         title="Decline Request"
+                        aria-label="Decline Request"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -650,8 +654,9 @@ export const GuardianDashboard = () => {
                       
                       <button
                         onClick={() => handleRemoveConnection(g._id, g.status)}
-                        className="p-1 hover:bg-red-950/20 text-slate-500 hover:text-red-400 rounded transition-colors"
+                        className="p-1 min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-red-950/20 text-slate-500 hover:text-red-400 rounded transition-colors"
                         title={g.status === 'pending' ? 'Cancel Invite' : 'Delete log'}
+                        aria-label={g.status === 'pending' ? 'Cancel Invite' : 'Delete log'}
                       >
                         {g.status === 'pending' ? <X className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
                       </button>

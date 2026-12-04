@@ -102,7 +102,7 @@ export default function InstallPrompt() {
             </p>
           )}
         </div>
-        <button onClick={dismiss} className="self-start p-1.5 rounded-full shrink-0" style={{ color: 'var(--text-muted)' }} aria-label={t('ipClose')}>
+        <button onClick={dismiss} className="self-start p-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full shrink-0" style={{ color: 'var(--text-muted)' }} aria-label={t('ipClose')}>
           <X className="w-4 h-4" />
         </button>
       </div>
