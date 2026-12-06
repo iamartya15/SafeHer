@@ -1,8 +1,10 @@
 <div align="center">
   <img src="./frontend/public/icon.svg" alt="SafeHer AI Logo" width="120" />
   <h1>SafeHer AI</h1>
-  <p><strong>Advanced Smart Women Safety Companion & Guardian Network</strong></p>
-  
+  <p><strong>Advanced Smart Women Safety Companion &amp; Guardian Network</strong></p>
+  <p><em>Safer Journeys. Smarter Protection.</em></p>
+
+  [![Live Demo](https://img.shields.io/badge/Live%20Demo-safeher.live-brightgreen)](https://safeher.live)
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
   [![React](https://img.shields.io/badge/React-18.x-61dafb?logo=react&logoColor=black)](https://reactjs.org/)
   [![Node.js](https://img.shields.io/badge/Node.js-20.x-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
@@ -12,13 +14,17 @@
 
 <br />
 
-**Live website:** https://safeher.live
-**Backend API:** https://safeher-uugm.onrender.com
-**Repository:** https://github.com/iamartya15/SafeHer
+| | |
+|---|---|
+| **Live website** | https://safeher.live |
+| **Backend API** | https://safeher-uugm.onrender.com |
+| **Repository** | https://github.com/iamartya15/SafeHer |
+| **Full demo video** | [Watch the 94-second walkthrough (MP4)](https://drive.google.com/file/d/1_woZfsZ5OhOND8jLPyPUoadkGJ8uYWgg/view) |
+| **All README media** | [Screenshots, GIFs and video (Google Drive folder)](https://drive.google.com/drive/folders/1vBpXhjmf3UOngDF-5WEWxfmetcnwPNBW) |
 
-SafeHer AI is a full-stack (MERN) women-safety web application. A woman in danger can press-and-hold one button to send an SOS with her live location to her trusted guardians, find the nearest police station / hospital / pharmacy on a live map, see real disaster and earthquake alerts around her, report unsafe incidents for the community, and get safety guidance from an AI assistant. There is also a **Guest SOS** mode that works without any account.
+SafeHer AI is a full-stack (MERN) women-safety web application. A woman in danger can press-and-hold one button to send an SOS with her live location to her trusted guardians, share a timed journey whose public link alerts her contacts if she does not confirm arrival, find the nearest police station / hospital / pharmacy on a live safety map, see real disaster and earthquake alerts around her, report unsafe incidents for the community, escape an uncomfortable situation with a realistic fake call, and get safety guidance from an AI agent that can also perform app tasks for her after she confirms in chat. There is also a **Guest SOS** mode that works without any account.
 
-This README documents **everything** in the project, page by page and feature by feature, **including what works and what does not work**, with screenshots of every page. Status last verified live on **29 November 2026**.
+This README documents **everything** in the project, page by page and feature by feature, **including what works and what does not work**, with fresh screenshots and animated tours of every page. All screenshots and videos were captured from the live site on **7 December 2026**, logged in with a QA test account where needed.
 
 **Status legend:** ✅ Working (verified live) · ⚠️ Partial / with conditions · ❌ Not working / not available
 
@@ -26,143 +32,248 @@ This README documents **everything** in the project, page by page and feature by
 
 ## Table of contents
 
-1. [Screenshots — every page](#screenshots--every-page)
-2. [What works (verified live)](#what-works-verified-live-29-nov-2026)
-3. [What does NOT work / partial](#what-does-not-work--partial-honest-list)
-4. [Feature list A–Z](#feature-list-az)
-5. [Pages and routes](#pages-and-routes)
-6. [How the SOS flow works](#how-the-sos-flow-works)
-7. [API reference](#api-reference)
-8. [Tech stack](#tech-stack)
-9. [Live data sources](#live-data-sources)
-10. [Environment variables](#environment-variables)
-11. [Test accounts created during QA](#test-accounts-created-during-qa)
-12. [What changed on 29 Nov 2026](#what-changed-on-29-nov-2026)
+1. [Demo video and animated tours](#demo-video-and-animated-tours)
+2. [Feature list A–Z](#feature-list-az)
+3. [Screenshots — every page](#screenshots--every-page)
+4. [What works (verified live)](#what-works-verified-live-7-dec-2026)
+5. [What does NOT work / partial](#what-does-not-work--partial-honest-list)
+6. [Pages and routes](#pages-and-routes)
+7. [How the SOS flow works](#how-the-sos-flow-works)
+8. [API reference](#api-reference)
+9. [Tech stack](#tech-stack)
+10. [Live data sources](#live-data-sources)
+11. [Run it locally](#run-it-locally)
+12. [Environment variables](#environment-variables)
+13. [Test accounts created during QA](#test-accounts-created-during-qa)
+
+---
+
+## Demo video and animated tours
+
+**Full walkthrough video (1 min 34 s, MP4):** home → Guest SOS → Fake Call → Missing Women → Reports → Schemes &amp; Rights → login → Dashboard → Safety Map → AI Agent → Journey Share → Guardian Center.
+
+▶️ **[Watch / download the full walkthrough](https://drive.google.com/file/d/1_woZfsZ5OhOND8jLPyPUoadkGJ8uYWgg/view)** · [Direct MP4 link](https://drive.google.com/uc?export=view&id=1_woZfsZ5OhOND8jLPyPUoadkGJ8uYWgg)
+
+### Animated page tours (GIF)
+
+| | |
+|:---:|:---:|
+| **Home** | **Dashboard** |
+| <img src="https://drive.google.com/uc?export=view&id=1um-QvDUK6U9HDABdOXgd7jRkV8oDq5hy" alt="Home page animated tour" width="430" /> | <img src="https://drive.google.com/uc?export=view&id=1YSp3fGRR1dN1c6gxSdXqXBTZNfaA0Wox" alt="Dashboard animated tour" width="430" /> |
+| **Safety Map** | **AI Agent** |
+| <img src="https://drive.google.com/uc?export=view&id=18UclR8ZYgmNBDYVzw9QGJHs9ANhF52-l" alt="Safety Map animated tour" width="430" /> | <img src="https://drive.google.com/uc?export=view&id=1pFMzJvX9XtEak1SOIenQZjXMQ5kFHq9N" alt="AI Assistant animated tour" width="430" /> |
+| **Fake Call** | **Missing Women &amp; Children** |
+| <img src="https://drive.google.com/uc?export=view&id=1tjXOsMFCk1olY2yXf3EsuAkxpkgXjALD" alt="Fake Call animated tour" width="430" /> | <img src="https://drive.google.com/uc?export=view&id=1-IetdSXSkGSzlRNl3TtuQQI43DvFBlrk" alt="Missing Women animated tour" width="430" /> |
+
+---
+
+## Feature list A–Z
+
+| Feature | What it does | Status |
+|---|---|---|
+| Accessibility page | Accessibility statement and options | ✅ |
+| AI Agent (chat) | Safety guidance chat; shows **GEMINI ACTIVE** when the Gemini key is configured, rule-based fallback otherwise; chat history saved per user | ✅ |
+| AI Agent actions | The agent can add a guardian, start a journey or send an SOS for the user, only after she confirms in the chat | ✅ |
+| AI voice replies | Optional spoken replies in the AI chat, plus voice input | ✅ |
+| Alert types | Every SOS is tagged **Unsafe**, **Threat** or **Police** and stored with the alert | ✅ |
+| Auth | Register, login, logout, refresh-token rotation, forgot/reset password, email verification, Google sign-in | ✅ (mail delivery ⚠️) |
+| Awareness Hub | Safety awareness and guidance content | ✅ |
+| Call 112 | One-tap emergency call button on the SOS panel (Police, Ambulance, Fire) | ✅ |
+| Community Reports | Public page of community-reported incidents with statistics | ✅ |
+| Dashboard | Logged-in home: Emergency SOS card, trusted contacts status, profile card, recent reports, SOS history | ✅ |
+| Disaster alerts (GDACS) | Global disaster events (earthquake, flood, drought, wildfire…) as a map layer | ✅ |
+| Earthquakes (USGS) | Live earthquake feed as a map layer | ✅ |
+| Evidence capture | Photo and video capture buttons on the SOS screen | ✅ |
+| Fake Call | A realistic fake incoming call to escape an uncomfortable situation: custom caller name, photo, background, iPhone/Android/Simple call screens, ringtone choice. No real call is placed | ✅ |
+| Fire layer (NASA FIRMS) | Satellite fire detections on the map | ❌ key not configured |
+| Forgot password | Reset flow exists; reset-mail delivery not verified | ⚠️ |
+| Guardian / Trusted Contacts | Add up to 5 trusted contacts who get alerted on SOS; masked phone numbers; "X of 5 people will be alerted" | ✅ (per-contact toggle ❌) |
+| Guest SOS | No-login emergency screen: WhatsApp alert compose, siren sounds, 112 and helpline cards, copyable location message | ✅ |
+| Hindi language | Full UI language toggle (EN / HI) in the top bar | ✅ |
+| Hold for help | Press-and-hold 2-second SOS button (prevents accidental taps), mode-wise colours, progress ring | ✅ |
+| I'm Safe | Resolves the active SOS and closes the alert | ✅ |
+| Incident reporting | Report an unsafe place/incident with category, description and photo; appears in community reports and on the safety map | ✅ |
+| Journey Share (Safe Trip) | Start a timed journey (15–90 min or custom), share a live tracking link; if arrival is not confirmed in time, trusted contacts are alerted automatically by the server | ✅ |
+| Journey tracking link | Public `/track/:token` page so family can follow a shared journey without an account | ✅ |
+| Live location | Browser GPS with accuracy and last-updated time on the SOS screen; a warning appears if only an approximate fallback location is available | ✅ |
+| Missing Women &amp; Children dashboard | Official statistics (Ministry of Home Affairs / NCRB data, Rajya Sabha reply 26 July 2023, covering 2019–2021): 10,61,648 missing women, 2,51,430 missing girls, state-wise and yearly views | ✅ (district GIS map ❌ planned) |
+| Notifications | In-app notification list, mark read / mark all read, delete | ✅ |
+| PWA install | The app can be installed on the phone home screen (install prompt built in) | ✅ |
+| Safety Map | Leaflet + OpenStreetMap map with layers and filters: incidents (254 reports around Lucknow at capture time), safe places, community reports, GDACS disasters, USGS earthquakes, weather | ✅ |
+| Safe Places / Nearby | Nearest police, hospitals, pharmacies, petrol pumps and fire stations with distance filters (5–50 km) and Navigate buttons; data from Geoapify + OpenStreetMap | ✅ |
+| Schemes &amp; Rights | Government schemes and legal rights information for women | ✅ |
+| Settings | Theme (dark/light), notification preferences and account settings | ✅ |
+| SOS history | Every past alert with type, battery level, status and time | ✅ |
+| Theme toggle | Dark / light mode switch in the top bar | ✅ |
+| Weather | Current weather for the map area from keyless sources (Open-Meteo, wttr.in fallback) | ✅ |
+| Zero FIR notice | The Missing Women page explains that there is **no 24-hour waiting period** to file a missing-person report and how to demand a Zero FIR | ✅ |
 
 ---
 
 ## Screenshots — every page
 
-*Screenshots captured from the live site (safeher.live) on 29 Nov 2026, logged in with a QA test account where needed. They show the mobile view, which is the primary way SafeHer is used. The 22 screenshot files (named below, e.g. `01-home.jpg`) are kept with this README in the project docs package, since this repo's upload path does not accept image binaries.*
+*Captured live on 7 Dec 2026 (desktop view, dark theme). Click any screenshot to open the full-resolution file.*
 
-### Home — `/`
-Landing page: hero, features, how it works, helplines and app overview. ✅
-*Screenshot file: `docs/screenshots/01-home.jpg`*
+### Public pages
 
-### Guest SOS — `/guest-sos`
-Emergency help **without an account**: WhatsApp alert compose, siren, 112 and helpline cards, copyable location message. In the test browser GPS was unavailable, so the page honestly showed "GPS access denied — fallback alert prepared". ✅
-*Screenshot file: `docs/screenshots/02-guest-sos.jpg`*
+#### Home — `/`
+Landing page: hero, Guest SOS shortcut, features, how it works, helplines and app overview. ✅
 
-### Missing Women & Children — `/missing-women`
-Official statistics dashboard (2,73,562 missing women, 89,452 missing girls, 1,52,431 recovered, 41.9% recovery rate) with state-wise and yearly views, from a verified data file shipped with the app. ⚠️ The "Interactive GIS Map" block on this page is still a placeholder that says it will arrive in version 1.2.
-*Screenshot file: `docs/screenshots/03-missing-women.jpg`*
+<a href="https://drive.google.com/file/d/1V3R1lKjMF0cGxq9YxCf1ME1R9rbiPkd0/view"><img src="https://drive.google.com/thumbnail?id=1V3R1lKjMF0cGxq9YxCf1ME1R9rbiPkd0&sz=w1280" alt="SafeHer Home page" width="880" /></a>
 
-### Community Reports — `/reports`
-Public awareness reports and safety statistics cards. ✅ (Minor cosmetic issue: the WHO estimates card uses an unrelated stock photo.)
-*Screenshot file: `docs/screenshots/04-reports.jpg`*
+#### Guest SOS — `/guest-sos`
+Emergency help **without an account**: WhatsApp alert compose, siren, 112 and helpline cards, copyable location message. ✅
 
-### Awareness — `/awareness`
+<a href="https://drive.google.com/file/d/1wQK0EqnwtCZRpfVSI1cBqNa-OM5zdT4h/view"><img src="https://drive.google.com/thumbnail?id=1wQK0EqnwtCZRpfVSI1cBqNa-OM5zdT4h&sz=w1280" alt="Guest SOS page" width="880" /></a>
+
+#### Missing Women &amp; Children — `/missing-women`
+Official statistics dashboard (MHA/NCRB data): 10,61,648 missing women, 2,51,430 missing girls, 13,13,078 total, with state-wise bars and a Zero FIR awareness notice. ⚠️ The district-level interactive GIS map is still planned for a future version, and the page says so honestly. ✅ statistics
+
+<a href="https://drive.google.com/file/d/1nHQRyJaPsdtyR0iXxGWBk1x53y9Bi1bm/view"><img src="https://drive.google.com/thumbnail?id=1nHQRyJaPsdtyR0iXxGWBk1x53y9Bi1bm&sz=w1280" alt="Missing Women and Children dashboard" width="880" /></a>
+
+#### Community Reports — `/reports`
+Public awareness reports and safety statistics cards. ✅
+
+<a href="https://drive.google.com/file/d/1naGcW8mN8_xuzxxGNz6RH1AWS1uiT3XR/view"><img src="https://drive.google.com/thumbnail?id=1naGcW8mN8_xuzxxGNz6RH1AWS1uiT3XR&sz=w1280" alt="Community Reports page" width="880" /></a>
+
+#### Awareness Hub — `/awareness`
 Safety awareness and guidance content. ✅
-*Screenshot file: `docs/screenshots/05-awareness.jpg`*
 
-### About — `/about`
+<a href="https://drive.google.com/file/d/1o33N-31s_wCafwMjsKRPpjmDfGSvqDVg/view"><img src="https://drive.google.com/thumbnail?id=1o33N-31s_wCafwMjsKRPpjmDfGSvqDVg&sz=w1280" alt="Awareness Hub page" width="880" /></a>
+
+#### About — `/about`
 What SafeHer is, its mission and feature overview. ✅
-*Screenshot file: `docs/screenshots/06-about.jpg`*
 
-### Security — `/security`
+<a href="https://drive.google.com/file/d/18-RWeG3QoVcDwxwgLi9xlYHtGYmwJ9mu/view"><img src="https://drive.google.com/thumbnail?id=18-RWeG3QoVcDwxwgLi9xlYHtGYmwJ9mu&sz=w1280" alt="About page" width="880" /></a>
+
+#### Security — `/security`
 How the app protects accounts and data. ✅
-*Screenshot file: `docs/screenshots/07-security-page.jpg`*
 
-### Accessibility — `/accessibility`
+<a href="https://drive.google.com/file/d/1H6z_0Wp2D95jE3TtTsFe91sj_mKSM1Dr/view"><img src="https://drive.google.com/thumbnail?id=1H6z_0Wp2D95jE3TtTsFe91sj_mKSM1Dr&sz=w1280" alt="Security page" width="880" /></a>
+
+#### Accessibility — `/accessibility`
 Accessibility statement and options. ✅
-*Screenshot file: `docs/screenshots/08-accessibility.jpg`*
 
-### Privacy Policy — `/privacy`
-Full privacy policy (last updated 14 Aug 2026). ✅
-*Screenshot file: `docs/screenshots/09-privacy.jpg`*
+<a href="https://drive.google.com/file/d/18LUlNNhj_TzDgktv8LpYLtaoPiw6d1GM/view"><img src="https://drive.google.com/thumbnail?id=18LUlNNhj_TzDgktv8LpYLtaoPiw6d1GM&sz=w1280" alt="Accessibility page" width="880" /></a>
 
-### Terms of Service — `/terms`
-Full terms (last updated 14 Aug 2026). ✅
-*Screenshot file: `docs/screenshots/10-terms.jpg`*
+#### Privacy Policy — `/privacy`
+Full privacy policy. ✅
 
-### Login — `/login`
+<a href="https://drive.google.com/file/d/19jWkapG_ziGJgRrgbYSToEa2Tx7sAKdj/view"><img src="https://drive.google.com/thumbnail?id=19jWkapG_ziGJgRrgbYSToEa2Tx7sAKdj&sz=w1280" alt="Privacy Policy page" width="880" /></a>
+
+#### Terms of Service — `/terms`
+Full terms. ✅
+
+<a href="https://drive.google.com/file/d/1GO6i6p7bbuqWQW4PD7_gXJOdv5EDEEdb/view"><img src="https://drive.google.com/thumbnail?id=1GO6i6p7bbuqWQW4PD7_gXJOdv5EDEEdb&sz=w1280" alt="Terms of Service page" width="880" /></a>
+
+#### Fake Call — `/fake-call`
+Set a caller name, photo and background, pick an iPhone / Android / Simple call screen and a ringtone; at the chosen time a real-looking call screen appears so the user can leave an uncomfortable situation safely. No real call is placed. ✅
+
+<a href="https://drive.google.com/file/d/1JFIgf6B30RR0ddKxv-HfLYzAXVFPAJ_k/view"><img src="https://drive.google.com/thumbnail?id=1JFIgf6B30RR0ddKxv-HfLYzAXVFPAJ_k&sz=w1280" alt="Fake Call page" width="880" /></a>
+
+#### Schemes &amp; Rights — `/schemes-rights`
+Government schemes and legal rights information for women. ✅
+
+<a href="https://drive.google.com/file/d/1b045aXtQ5zMXKgN7lrxhrmMCwwRa-b70/view"><img src="https://drive.google.com/thumbnail?id=1b045aXtQ5zMXKgN7lrxhrmMCwwRa-b70&sz=w1280" alt="Schemes and Rights page" width="880" /></a>
+
+#### Login — `/login`
 Email + password login and Google sign-in option. Email login fully verified live. ✅
-*Screenshot file: `docs/screenshots/12-login.jpg`*
 
-### Register — `/register`
+<a href="https://drive.google.com/file/d/139zqK7A2xmlFOkKs1Rz2I2fT4Zg8dCP_/view"><img src="https://drive.google.com/thumbnail?id=139zqK7A2xmlFOkKs1Rz2I2fT4Zg8dCP_&sz=w1280" alt="Login page" width="880" /></a>
+
+#### Register — `/register`
 New account registration. Verified live (201 response). ✅
-*Screenshot file: `docs/screenshots/13-register.jpg`*
 
-### Forgot Password — `/forgot-password`
+<a href="https://drive.google.com/file/d/1J2rR2MOMDOzHRlXFomQjGrf8tHYMZUZh/view"><img src="https://drive.google.com/thumbnail?id=1J2rR2MOMDOzHRlXFomQjGrf8tHYMZUZh&sz=w1280" alt="Register page" width="880" /></a>
+
+#### Forgot Password — `/forgot-password`
 Password reset request page. ⚠️ The flow exists, but reset-email delivery to a real inbox is not verified yet.
-*Screenshot file: `docs/screenshots/14-forgot-password.jpg`*
 
-### Dashboard — `/dashboard` (login required)
-The main screen: the **Hold for help** panel with Unsafe / Threat / Police modes, Call 112 button, Safe Trip and Contacts cards, GPS telemetry (source, coordinates, accuracy), Safety Overview, Quick Actions, recent community reports, profile card and SOS history. ✅
-*Screenshot file: `docs/screenshots/15-dashboard.jpg`*
+<a href="https://drive.google.com/file/d/163USlDR30LvwKlsXgxfo970F8Yhfwgha/view"><img src="https://drive.google.com/thumbnail?id=163USlDR30LvwKlsXgxfo970F8Yhfwgha&sz=w1280" alt="Forgot Password page" width="880" /></a>
 
-### SOS Alerts — `/sos` (login required)
-The same Hold-for-help panel plus full SOS history. The screenshot shows the earlier test alert as RESOLVED with its battery level. ✅
-*Screenshot file: `docs/screenshots/16-sos-hold.jpg`*
+### Logged-in pages (user account)
 
-### Safety Map — `/map` (login required)
-Leaflet map with 253 incident markers, 126 safe shelters and 379 active safety reports, plus GDACS / USGS / weather / safe-place layers. ⚠️ **Known visual bug:** the CARTO dark basemap tiles currently render with a diagonal "API KEY REQUIRED — carto.com/basemaps/apikey" watermark; markers and data layers load correctly on top of it. The same watermark appears on the small map inside Report Incident.
-*Screenshot file: `docs/screenshots/17-map.jpg`*
+#### Dashboard — `/dashboard`
+The main screen after login: Emergency SOS card, "Who gets your SOS" trusted-contacts status, profile card, recent community reports and SOS history. ✅
 
-### Nearby Safe Places — `/nearby` (login required)
-Nearest police, hospitals, pharmacies, fire stations and fuel around the user, with distance and directions. Uses the phone's GPS; without GPS permission it falls back to approximate IP location and says so in a banner (that fallback state is what the test-browser screenshot shows). Backend API verified separately: 113 real places for a Lucknow area in ~2 s. ✅ on a real phone with GPS · ⚠️ approximate without it
-*Screenshot file: `docs/screenshots/18-nearby-safe-places.jpg`*
+<a href="https://drive.google.com/file/d/1NNdAL_sUcfDKhNUTYLAO0TJxS4ONN83m/view"><img src="https://drive.google.com/thumbnail?id=1NNdAL_sUcfDKhNUTYLAO0TJxS4ONN83m&sz=w1280" alt="Dashboard" width="880" /></a>
 
-### Report Incident — `/report-incident` (login required)
-Report an unsafe area or incident with category, description, photo and map pin. Reports feed the community reports and the safety map. ✅ (mini-map has the same CARTO watermark noted above)
-*Screenshot file: `docs/screenshots/19-report-incident.jpg`*
+#### SOS Emergency Station — `/sos`
+The **Hold for help** panel with Unsafe / Threat / Police modes, Call 112 button, Photo and Video evidence capture, Safe Trip and Contacts shortcuts, GPS status, guardians-being-contacted panel and emergency history logs. ✅
 
-### AI Safety Assistant — `/ai` (login required)
-Chat assistant for safety guidance. The live page shows **GEMINI ACTIVE**, i.e. the Gemini model is configured on the server; a rule-based fallback answers if the key is ever removed. Chat history is saved per user. ✅
-*Screenshot file: `docs/screenshots/20-ai-assistant.jpg`*
+<a href="https://drive.google.com/file/d/1-XNQCAILavRdv8z5XTz0u8ITZhpDvIsr/view"><img src="https://drive.google.com/thumbnail?id=1-XNQCAILavRdv8z5XTz0u8ITZhpDvIsr&sz=w1280" alt="SOS Emergency Station" width="880" /></a>
 
-### Guardian / Trusted Contacts — `/guardian` (login required)
-Add up to 5 trusted contacts who get alerted on SOS, with masked phone numbers and "X of 5 people will be alerted". The guardian monitoring view (wards, their alerts) is empty until someone adds you as their guardian, which is why the test account shows 0 wards and no emergency logs. ✅
-*Screenshot file: `docs/screenshots/21-guardian.jpg`*
+#### Journey Share — `/journey`
+Start a journey with a destination and an expected time (15–90 min or custom). A live tracking link is created for family; if arrival is not confirmed in time, trusted contacts are alerted automatically, even if the page is closed. ✅
 
-### Profile — `/profile` (login required)
+<a href="https://drive.google.com/file/d/197HGKZ3IgjIS3Nn1X8lrVz4Wqouh6i0X/view"><img src="https://drive.google.com/thumbnail?id=197HGKZ3IgjIS3Nn1X8lrVz4Wqouh6i0X&sz=w1280" alt="Journey Share page" width="880" /></a>
+
+#### Safety Map — `/map`
+Live Leaflet + OpenStreetMap map of Lucknow (test location) with 254 incident reports, category filters (Harassment, Theft, Stalking, Poor Lighting, Unsafe Area, Road Issue, Police Stations, Hospitals), a live reports feed and layer toggles for incidents, safe places and community reports, plus GDACS / USGS / weather layers. ✅
+
+<a href="https://drive.google.com/file/d/15NoIe742Wla80vrQtOFEDaITpfIIwA26/view"><img src="https://drive.google.com/thumbnail?id=15NoIe742Wla80vrQtOFEDaITpfIIwA26&sz=w1280" alt="Safety Map" width="880" /></a>
+
+#### Safe Places — `/nearby`
+Real nearby places with distances and Navigate buttons (Hazratganj Police Station 0.06 km and Jhalkari Bai Mahila Hospitals 0.12 km from the test location), distance filters from 5 to 50 km and category tabs. Listings are community map data (Geoapify / OpenStreetMap) and are labelled "not verified by SafeHer". ✅
+
+<a href="https://drive.google.com/file/d/1rpeZVHus_Lm6ZuWtxnt-yRM0kGljXtM5/view"><img src="https://drive.google.com/thumbnail?id=1rpeZVHus_Lm6ZuWtxnt-yRM0kGljXtM5&sz=w1280" alt="Safe Places page" width="880" /></a>
+
+#### Report Incident — `/report-incident`
+Report an unsafe area or incident with category, description, photo and map pin. Reports feed the community reports and the safety map. ✅
+
+<a href="https://drive.google.com/file/d/1UfuB0hAgOZ5Pjl1JAyJgtFORdUU9r5Bi/view"><img src="https://drive.google.com/thumbnail?id=1UfuB0hAgOZ5Pjl1JAyJgtFORdUU9r5Bi&sz=w1280" alt="Report Incident page" width="880" /></a>
+
+#### AI Agent — `/ai`
+The SafeHer AI Agent: safety guidance chat showing **GEMINI ACTIVE**, voice replies, an "Enable AI Location" option, and the ability to perform app tasks (add a guardian, start a journey, send an SOS) after the user confirms in chat. It clearly states it is not an emergency service and to call 112 in an emergency. ✅
+
+<a href="https://drive.google.com/file/d/1EkWLVGg3OiagpIEt5A7FddDm7jnRBj-J/view"><img src="https://drive.google.com/thumbnail?id=1EkWLVGg3OiagpIEt5A7FddDm7jnRBj-J&sz=w1280" alt="AI Agent page" width="880" /></a>
+
+#### Guardian Center — `/guardian`
+Trusted contacts management and the guardian monitoring view. The monitoring view is empty until someone adds you as their guardian, which is why the test account shows no wards. ✅
+
+<a href="https://drive.google.com/file/d/1QPV-0uRBN-yK_CFF7SnoRssPnAwR0FGp/view"><img src="https://drive.google.com/thumbnail?id=1QPV-0uRBN-yK_CFF7SnoRssPnAwR0FGp&sz=w1280" alt="Guardian Center page" width="880" /></a>
+
+#### Profile — `/profile`
 Account details, phone status and edit profile. ✅
-*Screenshot file: `docs/screenshots/22-profile.jpg`*
 
-### Settings — `/settings` (login required)
-Theme, notification preferences (Guardian/SOS alerts, system updates, email digest) and account settings. ✅
-*Screenshot file: `docs/screenshots/23-settings.jpg`*
+<a href="https://drive.google.com/file/d/1ZVB6DTaMMmSvNzYTRQ6CRAKogVe60eKm/view"><img src="https://drive.google.com/thumbnail?id=1ZVB6DTaMMmSvNzYTRQ6CRAKogVe60eKm&sz=w1280" alt="Profile page" width="880" /></a>
 
-### Admin Dashboard — `/admin` (admin role only)
+#### Settings — `/settings`
+Theme, notification preferences (guardian/SOS alerts, system updates, email digest) and account settings. ✅
+
+<a href="https://drive.google.com/file/d/11izhlzuVXQy5NiHSP8fwIaiSFNRR-Ox-/view"><img src="https://drive.google.com/thumbnail?id=11izhlzuVXQy5NiHSP8fwIaiSFNRR-Ox-&sz=w1280" alt="Settings page" width="880" /></a>
+
+#### Admin Dashboard — `/admin` (admin role only)
 ⚠️ Exists and is role-protected, with admin APIs for stats, users, guardians, reports and SOS logs. Not screenshot-tested because no admin test account was used.
-
 
 ---
 
-## What works (verified live, 29 Nov 2026)
+## What works (verified live, 7 Dec 2026)
 
 | # | Feature | Evidence |
 |---|---------|----------|
-| 1 | Website loads | safeher.live HTTP 200, new UI bundle live |
-| 2 | Register | API returned 201 "Registration successful" |
-| 3 | Login (email + password) | API 200, access token issued; wrong password returns a clean 401 "Invalid credentials" (an earlier crash on password-less accounts is fixed) |
-| 4 | Login through the UI | Browser login with the QA account reached the dashboard and every protected page |
-| 5 | SOS trigger | API 201, alert saved with location, battery level and **alert type** |
-| 6 | SOS alert types | Unsafe / Threat / Police mode is saved with the alert and shown in history |
-| 7 | SOS active + resolve ("I'm Safe") | Active alert visible via API; resolve returned 200; history shows the alert as resolved |
-| 8 | Hold-for-help UI | 2-second press-and-hold with progress ring, per-mode colours, Call 112 button, live timer + radar + "Alert sent" screen after triggering |
-| 9 | Safe places (backend API) | Lucknow map area returned **113 real places** (80 hospitals, 15 police, 11 fuel, 7 pharmacies) with real names, in ~2 seconds |
-| 10 | Safe places (in-app page) | The Nearby page queries OpenStreetMap directly from the phone/browser |
-| 11 | Weather layer | Real current weather returned (Lucknow 17 °C at test time), no API key needed any more |
+| 1 | Website loads | safeher.live HTTP 200 on all 29 routes; new UI bundle live |
+| 2 | Register | API returned 201 "Registration successful" (29 Nov); register page live |
+| 3 | Login (email + password) | Browser login with the QA account reached the dashboard and every protected page on 7 Dec; wrong password returns a clean 401 |
+| 4 | SOS trigger | API 201, alert saved with location, battery level and **alert type** |
+| 5 | SOS alert types | Unsafe / Threat / Police mode is saved with the alert and shown in history |
+| 6 | SOS active + resolve ("I'm Safe") | Active alert visible via API; resolve returned 200; history shows the alert as resolved |
+| 7 | Hold-for-help UI | 2-second press-and-hold with progress ring, per-mode colours, Call 112 button, Photo/Video capture, live timer + radar + "Alert sent" screen after triggering |
+| 8 | Safety Map | OpenStreetMap tiles render cleanly (the old CARTO watermark issue is gone); 254 incident reports with category filters and a live feed around Lucknow |
+| 9 | Safe Places (Nearby page) | Real places with distances (police 0.06 km, hospital 0.12 km from the test location), 5–50 km filters, Navigate buttons |
+| 10 | Safe places (backend API) | Lucknow map area returned **113 real places** (80 hospitals, 15 police, 11 fuel, 7 pharmacies) with real names in ~2 seconds (29 Nov) |
+| 11 | Weather layer | Real current weather returned, no API key needed |
 | 12 | GDACS disaster alerts | 40 real disaster events (earthquake, flood, drought, wildfire…) as GeoJSON |
 | 13 | USGS earthquake layer | 74 real earthquake features |
 | 14 | Guardians / trusted contacts | API responds; page shows "X of 5 people will be alerted" with masked phone numbers |
-| 15 | Notifications | API responds 200 |
-| 16 | Incident reporting + community reports | APIs respond; reports page lists community incidents (253 reports seen in testing) |
-| 17 | AI safety assistant | Chat API responds 200 and keeps history; the live AI page shows GEMINI ACTIVE (Gemini configured), with a built-in rule-based fallback if the key is removed |
-| 18 | Guest SOS (no account) | WhatsApp / siren / helpline actions work fully in the browser, no backend needed |
-| 19 | Missing Women dashboard | Static verified statistics (NCRB-based data file shipped with the app) render with state-wise and yearly views |
-| 20 | Profile, Settings pages | Load for logged-in users |
+| 15 | Journey Share | Journey page live; timed journeys with public tracking links and automatic time-up alerts to contacts (server-side) |
+| 16 | Notifications | API responds 200 |
+| 17 | Incident reporting + community reports | APIs respond; 254 reports visible on the live map |
+| 18 | AI Agent | Chat API responds 200 and keeps history; the live page shows GEMINI ACTIVE and offers confirm-in-chat actions and voice replies |
+| 19 | Fake Call | Setup page live with caller name/photo/background, 3 call-screen styles and ringtone options |
+| 20 | Guest SOS (no account) | WhatsApp / siren / helpline actions work fully in the browser, no backend needed |
+| 21 | Missing Women dashboard | Verified official statistics (MHA/NCRB, 2019–2021) render with state-wise views and the Zero FIR notice |
+| 22 | Profile, Settings pages | Load and work for logged-in users |
 
 ## What does NOT work / partial (honest list)
 
@@ -172,45 +283,16 @@ Theme, notification preferences (Guardian/SOS alerts, system updates, email dige
 | 2 | Email delivery (verification mail, password-reset mail, SOS email to guardians) | ⚠️ | The mail code (Nodemailer/SMTP) exists, but delivery to a real inbox was **not verified** in testing. Until SMTP credentials on the server are confirmed, treat email as unproven. In-app notifications for SOS do get created. |
 | 3 | SMS / WhatsApp auto-alerts to guardians | ⚠️ | SOS creates in-app notifications and email attempts. There is no paid SMS gateway integrated; the Guest SOS WhatsApp share works because it opens the user's own WhatsApp. |
 | 4 | Direct police alerting | ❌ | SafeHer cannot dispatch police. The app gives a one-tap **Call 112** button instead, and says so honestly. |
-| 5 | Per-contact alert ON/OFF toggle | ❌ | The Trusted Contacts screen shows who will be alerted, but the backend has no per-contact toggle field, so no fake toggle is shown. All added guardians are alerted. |
+| 5 | Per-contact alert ON/OFF toggle | ❌ | All added guardians are alerted; the backend has no per-contact toggle field, so no fake toggle is shown. |
 | 6 | Admin dashboard | ⚠️ | Exists (`/admin`, role-protected, admin APIs for stats/users/guardians/reports/SOS logs). Not screenshot-tested because no admin test account was used. |
-| 7 | Google sign-in | ⚠️ | The `/auth/google` endpoint and button exist; a full live Google login round-trip was not re-tested on 29 Nov. Email login is fully verified. |
-| 8 | Safe places speed on a cold server | ⚠️ | First request after the free server sleeps can take longer (server wake-up + map data fetch). Results are then cached for 30 minutes. |
+| 7 | Google sign-in | ⚠️ | The `/auth/google` endpoint and button exist; a full live Google login round-trip was not re-tested. Email login is fully verified. |
+| 8 | Safe places speed on a cold server | ⚠️ | First request after the free server sleeps can take longer (server wake-up + map data fetch). Results are then cached. |
 | 9 | Push notifications | ❌ | No web-push/FCM integration. Notifications are in-app only. |
-| 10 | Native mobile app | ❌ | SafeHer is a mobile-friendly web app only; there is no Android/iOS app. |
-| 11 | Map basemap tiles | ✅ Fixed 30 Nov | CARTO's free tiles started stamping an "API KEY REQUIRED" watermark, so the map now uses keyless Esri World Dark Gray tiles. Verified in the live bundle (no cartocdn reference remains). |
-| 12 | Missing Women GIS map | ⚠️ Partial | The old placeholder was replaced on 30 Nov with a "Highest Reported Cases" panel using the same verified dataset. A district-level interactive map is still planned, not built. |
-| 13 | Nearby page without GPS | ⚠️ | With no GPS permission the page uses approximate IP location (can be a different city) and results load slowly. On a phone with location allowed it uses real GPS. |
+| 10 | Native mobile app | ❌ | SafeHer is an installable web app (PWA) only; there is no Android/iOS store app. |
+| 11 | Missing Women district GIS map | ❌ | A district-level interactive map is planned for a future version; the page says so itself. The statistics tables and charts on the same page work. |
+| 12 | Nearby page without GPS | ⚠️ | With no GPS permission the page uses approximate IP location (can be a different city). On a phone with location allowed it uses real GPS. |
 
-## Feature list A–Z
-
-- **Accessibility page** — accessibility statement and options. ✅ page live
-- **AI Assistant** — chat for safety advice; Gemini-powered when configured, rule-based fallback otherwise; chat history saved. ✅
-- **Alert types** — every SOS is tagged Unsafe, Threat or Police. ✅
-- **Auth** — register, login, logout, refresh-token rotation, forgot/reset password, email verification, Google login. ✅ (email delivery ⚠️, see above)
-- **Awareness page** — safety awareness content. ✅
-- **Call 112** — one-tap emergency call button on the SOS panel. ✅
-- **Community reports** — public page of reported incidents. ✅
-- **Dashboard** — home screen after login with the Hold-for-help panel, location status and quick actions. ✅
-- **Disaster alerts (GDACS)** — global disaster events on the map. ✅
-- **Earthquakes (USGS)** — live earthquake feed on the map. ✅
-- **Fire layer (NASA FIRMS)** — satellite fire detections. ❌ key not configured
-- **Forgot password** — reset flow exists; mail delivery unverified. ⚠️
-- **Guardian / Trusted Contacts** — add up to 5 guardians, masked numbers, "X of 5 will be alerted". ✅ (per-contact toggle ❌)
-- **Guest SOS** — no-login emergency screen: WhatsApp alert compose, siren, helpline numbers, copy-location. ✅
-- **Hold for help** — press-and-hold 2 s SOS button (prevents accidental taps), mode-wise colours, ripple + progress ring. ✅
-- **I'm Safe** — resolves the active SOS and closes the alert. ✅
-- **Incident reporting** — report an unsafe place/incident with photo upload; appears in community reports and on the map. ✅
-- **Live location** — browser GPS with accuracy (metres) and last-updated time shown on the SOS screen; a warning appears if only an approximate fallback location is available. ✅
-- **Map** — Leaflet map with layers: incidents, SOS, guardians, GDACS, USGS, FIRMS, weather, safe places. ✅ (FIRMS layer empty, see ❌ above)
-- **Missing Women dashboard** — official statistics visualised (static verified data file, not a live API). ✅
-- **Notifications** — in-app notification list, mark read / mark all read, delete. ✅
-- **Privacy Policy / Terms / Security / About pages** — ✅ live
-- **Profile** — view and update profile, avatar upload. ✅
-- **Safe places / Nearby** — nearest police, hospital, pharmacy, fire station, fuel from OpenStreetMap, with distance and directions. ✅
-- **Settings** — account and app settings. ✅ page loads
-- **SOS history** — every past alert with type, status, time. ✅
-- **Weather** — current weather for the map area from keyless sources (Open-Meteo, wttr.in fallback). ✅
+---
 
 ## Pages and routes
 
@@ -220,9 +302,12 @@ Theme, notification preferences (Guardian/SOS alerts, system updates, email dige
 |-------|------|--------|
 | `/` | Home | ✅ |
 | `/guest-sos` | Guest SOS (no login) | ✅ |
-| `/missing-women` | Missing Women & Children dashboard | ✅ |
+| `/track/:token` | Public journey tracking | ✅ |
+| `/fake-call` | Fake Call | ✅ |
+| `/schemes-rights` | Schemes &amp; Rights | ✅ |
+| `/missing-women` | Missing Women &amp; Children dashboard | ✅ |
 | `/reports` | Community reports | ✅ |
-| `/awareness` | Awareness | ✅ |
+| `/awareness` | Awareness Hub | ✅ |
 | `/about` | About us | ✅ |
 | `/security` | Security | ✅ |
 | `/accessibility` | Accessibility | ✅ |
@@ -239,13 +324,14 @@ Theme, notification preferences (Guardian/SOS alerts, system updates, email dige
 
 | Route | Page | Status |
 |-------|------|--------|
-| `/dashboard` | Dashboard with Hold-for-help | ✅ |
-| `/sos` | SOS alerts (Hold panel + history) | ✅ |
+| `/dashboard` | Dashboard | ✅ |
+| `/sos` | SOS Emergency Station | ✅ |
+| `/journey` | Journey Share | ✅ |
 | `/map` | Live safety map | ✅ (fire layer ❌) |
 | `/nearby` | Nearby safe places | ✅ |
 | `/report-incident` | Report an incident | ✅ |
-| `/ai` | AI safety assistant | ✅ |
-| `/guardian` | Trusted contacts / guardian view | ✅ |
+| `/ai` | AI Agent | ✅ |
+| `/guardian` | Guardian Center / trusted contacts | ✅ |
 | `/profile` | Profile | ✅ |
 | `/settings` | Settings | ✅ |
 | `/admin` | Admin dashboard (admin role only) | ⚠️ not screenshot-tested |
@@ -257,7 +343,7 @@ Theme, notification preferences (Guardian/SOS alerts, system updates, email dige
 3. On completion the app sends `POST /api/sos/trigger` with live GPS coordinates, battery level and the alert type.
 4. The backend saves the alert, creates notifications for all her guardians and attempts email alerts.
 5. The screen switches to the active-alert view: live timer, radar card, GPS accuracy and update time, and a green "Alert sent to N contacts" card.
-6. **Call 112** stays one tap away the whole time.
+6. **Call 112** stays one tap away the whole time, and Photo / Video evidence capture is on the same screen.
 7. When she is safe, **I'm Safe** resolves the alert (`PUT /api/sos/resolve/:id`); the alert moves to history with its final status.
 
 If GPS permission is denied, the app warns that only an approximate location is available before the SOS is sent. It never silently sends a wrong location without telling the user.
@@ -275,6 +361,9 @@ Base URL: `https://safeher-uugm.onrender.com/api`
 **Guardians** — `/guardians`
 `POST /add` · `GET /` · `GET /requests` · `POST /requests/respond` · `GET /monitored-users` · `DELETE /:id`
 
+**Journeys** — `/journeys`
+Start and manage timed journeys, public tracking by token, arrival confirmation and automatic time-up alerts.
+
 **Incidents** — `/incidents`
 `POST /` (with photo) · `GET /` · `GET /:id` · `PUT /:id` · `DELETE /:id`
 
@@ -290,49 +379,69 @@ Base URL: `https://safeher-uugm.onrender.com/api`
 **Admin** — `/admin` (admin role only)
 `GET /stats` · `GET /users` · `PUT /users/role` · `PUT /users/:id/block` · `DELETE /users/:id` · `GET /guardians` · `DELETE /guardians/:id` · `DELETE /reports/:id` · `GET /sos-logs`
 
+**News** — served under `/api` by the news routes module.
+
 **System**
 `GET /health` · `GET /status` (database connection state)
 
-51 REST endpoints in total across 9 route modules. Protected routes use JWT access tokens with a rotating refresh-token cookie; passwords are hashed with bcrypt.
+Protected routes use JWT access tokens with a rotating refresh-token cookie; passwords are hashed with bcrypt.
 
 ## Tech stack
 
-- **Frontend:** React + Vite, Tailwind CSS, React Router, Leaflet + marker clustering (map), Framer Motion, Lucide icons, Axios, React Hot Toast, Sentry.
-- **Backend:** Node.js + Express, MongoDB + Mongoose, JWT (access + refresh), bcrypt, Multer (photo/avatar uploads), Nodemailer, express-validator, Morgan logging, CORS + security middleware.
+- **Frontend:** React 18 + Vite, Tailwind CSS, React Router, Leaflet + react-leaflet + marker clustering (map), Framer Motion, Lucide icons, Axios, React Hook Form, React Hot Toast, React Markdown, Sentry.
+- **Backend:** Node.js + Express, MongoDB + Mongoose, JWT (access + refresh), bcrypt, Multer + Cloudinary (photo/avatar uploads), Nodemailer, express-validator, Helmet, CORS, rate limiting, Mongo sanitization, XSS cleaner, Winston logging.
 - **Hosting:** Render — static site for the frontend (safeher.live) and a web service for the backend; MongoDB Atlas database. Push to GitHub `main` auto-deploys both services.
-- **AI:** Google Gemini (when `GEMINI_API_KEY` is set) with a built-in rule-based safety fallback.
+- **AI:** Google Gemini (`@google/generative-ai`, when `GEMINI_API_KEY` is set) with a built-in rule-based safety fallback.
 
 ## Live data sources
 
 | Data | Source | Key needed |
 |------|--------|-----------|
-| Safe places | OpenStreetMap Overpass API (5 public mirrors raced in parallel; first non-empty answer wins) | No |
+| Map tiles | OpenStreetMap | No |
+| Safe places | Geoapify + OpenStreetMap Overpass API (backend races public mirrors; first non-empty answer wins) | No |
 | Disasters | GDACS (gdacsapi, per-event-type merge) | No |
 | Earthquakes | USGS GeoJSON feed | No |
 | Weather | Open-Meteo, wttr.in fallback | No |
 | Fire detections | NASA FIRMS | **Yes — not configured** |
-| Missing women stats | Verified statistics file shipped in the frontend | n/a (static) |
+| Missing women stats | Verified statistics file shipped in the frontend (MHA/NCRB) | n/a (static) |
+
+## Run it locally
+
+```bash
+# 1. Clone
+git clone https://github.com/iamartya15/SafeHer.git
+cd SafeHer
+
+# 2. Install everything (backend + frontend)
+npm run install:all
+
+# 3. Configure the backend: create backend/.env (see Environment variables below)
+
+# 4. Run both in dev mode
+npm run dev          # backend (nodemon, port 5000) + frontend (Vite)
+# or separately:
+npm run dev:backend
+npm run dev:frontend
+
+# 5. Production build of the frontend
+npm run build:frontend
+```
 
 ## Environment variables
 
-Backend (Render): `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `GEMINI_API_KEY` (optional, AI falls back without it), SMTP settings for mail (delivery unverified), `NASA_FIRMS_KEY` (**missing** — fire layer off), `OPENWEATHER_KEY` (no longer needed; weather is keyless now).
+Backend (Render / `backend/.env`): `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `GEMINI_API_KEY` (optional, AI falls back without it), Cloudinary settings for uploads, SMTP settings for mail (delivery unverified), `NASA_FIRMS_KEY` (**missing** — fire layer off).
 
 ## Test accounts created during QA
 
-Two throwaway QA accounts exist in the production database from live testing on 29 Nov 2026 (`safeherqa2911@gmail.com` and `safeherqa.deploy2911@gmail.com`). They hold no real user data and can be deleted from the admin panel or database at any time.
-
-## What changed on 29 Nov 2026
-
-- New **Hold-for-help** SOS panel (reel-inspired UI): 2-second hold, Unsafe/Threat/Police modes with their own colours, Call 112 button, live timer/radar/accuracy active-alert screen, I'm Safe resolve.
-- SOS alerts now store an **alert type** end to end (database, API, notifications, history).
-- Guardian page rebuilt as **Trusted Contacts** (avatar stack, "X of 5 people will be alerted", masked numbers).
-- Fixed: login crash for password-less (Google) accounts; wrong password now returns a clean 401.
-- Fixed: GDACS layer (the old feed URL was WAF-blocked and its HTML error page was being cached as data; now uses the official gdacsapi).
-- Fixed: safe places (the old code invented fake places when the map service failed — removed; the backend now races 5 Overpass mirrors and the page shows an honest "Live Data Unavailable" state instead of fake locations).
-- Fixed: weather (was dead waiting for an API key; now keyless).
-- Fixed: SOS now warns the user when only an approximate (fallback) location is available.
-- Fixed: Guest SOS copy button only claims "copied" when the copy actually succeeds.
+Throwaway QA accounts exist in the production database from live testing (`safeherqa2911@gmail.com` and `safeherqa.deploy2911@gmail.com`). They hold no real user data and can be deleted from the admin panel or database at any time. The screenshots in this README were taken with the second account.
 
 ---
 
-*Screenshots in this README were captured from the live site on 29 Nov 2026. Feature status was verified against the live API the same day; anything not verified is marked ⚠️ or ❌ above instead of being claimed as working.*
+## Author
+
+**Amartya Kushwaha** — B.Tech CSE (AI &amp; ML), R.R. Institute of Modern Technology, Lucknow.
+GitHub: [@iamartya15](https://github.com/iamartya15) · Live project: [safeher.live](https://safeher.live)
+
+---
+
+*Screenshots, GIFs and the walkthrough video in this README were captured from the live site on 7 December 2026 and are hosted in a [public Google Drive folder](https://drive.google.com/drive/folders/1vBpXhjmf3UOngDF-5WEWxfmetcnwPNBW) because this repository's upload path does not accept image binaries; the files are also kept with the project docs. Feature status was verified against the live site and API; anything not verified is marked ⚠️ or ❌ above instead of being claimed as working.*
